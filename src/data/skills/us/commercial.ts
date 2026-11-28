@@ -488,4 +488,72 @@ Open with the bottom line — which terms govern the disputed clauses and who th
         'Article 2 confirmed on a predominant purpose analysis, the acknowledgement held to be an acceptance rather than a counter-offer because its proviso only reserved rights instead of conditioning assent, the liability cap and warranty disclaimer assessed as material alterations that did not enter the contract, the conflicting indemnities knocked out under the approach the enacting state follows, and the resulting exposure quantified under the default warranty rules that filled the gap.',
     },
   },
+  {
+    id: 'us-franchise-disclosure-registration-checker',
+    name: 'Franchise Disclosure and Registration',
+    description: 'Tests whether a US business relationship is a franchise and maps FDD, state registration and relationship law duties.',
+    jurisdiction: 'us',
+    category: 'regulatory',
+    tags: ['assessment', 'contract-lifecycle', 'franchising', 'state-law', 'distribution'],
+    sources: [
+      { citation: 'FTC Franchise Rule', authority: 'regulator', publisher: 'Federal Trade Commission', jurisdiction: 'us', url: 'https://www.ftc.gov', note: 'Defines a franchise, requires delivery of a Franchise Disclosure Document before signing or payment, and provides exemptions.' },
+      { citation: 'State franchise registration, disclosure and relationship laws', authority: 'primary', jurisdiction: 'us', note: 'Several states require registration or filing before offer or sale, and some regulate termination and non-renewal. Definitions can be broader than the federal rule.' },
+      { citation: 'NASAA guidelines for franchise disclosure documents', authority: 'guidance', publisher: 'North American Securities Administrators Association', jurisdiction: 'us', url: 'https://www.nasaa.org', note: 'Commentary used by state examiners on FDD content.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['retail-consumer'],
+    relatedSkills: ['eu-vertical-agreement-screener', 'us-fifty-state-survey', 'global-contract-triage'],
+    whatItDoes:
+      'Decides whether a licensing, distribution, dealership or business opportunity arrangement is a franchise under the FTC rule and the laws of the states involved, which matters because an accidental franchise brings disclosure, registration and rescission risk. It tests the three definitional elements — trademark association, significant control or assistance, and a required payment — against the facts, checks federal exemptions, and maps state registration, filing and relationship laws. For an intended franchise it lists the FDD items, timing rules for delivery, state registration and renewal, and advertising filing requirements.',
+    whenToUse:
+      'When structuring a licensing, distribution or reseller programme that uses a brand and charges fees, before offering a franchise in a new state, when renewing an FDD, and when a franchisee or licensee threatens a claim. The definition is easier to meet than many businesses expect.',
+    inputs: [
+      { name: 'Arrangement description', description: 'What the counterparty receives, the brand use, controls or assistance, and all payments.', required: true },
+      { name: 'States involved', description: 'Where the business is offered, where the counterparty is and where the business will operate.', required: true },
+      { name: 'Documents', description: 'Draft agreements, FDD if any, and marketing materials.' },
+      { name: 'Parties’ profile', description: 'Size and experience of the counterparties, investment levels.' },
+    ],
+    outputs: [
+      { name: 'Definition test', description: 'Each element tested against the facts under federal and state law.' },
+      { name: 'Exemption analysis', description: 'Federal and state exemptions that may apply.' },
+      { name: 'State map', description: 'Registration, filing and relationship law obligations by state.' },
+      { name: 'Compliance steps', description: 'FDD, timing, registration and advertising steps if a franchise.' },
+      { name: 'Restructuring options', description: 'Ways to avoid franchise status where legitimate.' },
+    ],
+    prompt: `You are a US franchise lawyer assessing an arrangement under federal and state franchise laws.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Federal exemption thresholds under the FTC Franchise Rule are adjusted periodically, and the FTC has reviewed the rule and issued policy statements on franchisor practices [VERIFY current thresholds and status]. State laws differ in definitions, registration and exemptions [VERIFY per state].
+
+INPUTS
+- Arrangement: <rights granted, brand use, controls, assistance, payments>
+- States: <offer, counterparty and operation locations>
+- Documents: <agreements, FDD, marketing>
+- Parties: <size, experience, investment>
+
+TASK
+1. MISSING INFORMATION. List what you need, especially every payment the counterparty makes.
+2. DEFINITION TEST. Test each element under the federal rule: operating under or associated with the trademark; significant control over or significant assistance with the method of operation; and a required payment to the franchisor or affiliate. Then test state definitions, which may use a marketing plan or community of interest instead of control [VERIFY].
+3. EXEMPTIONS. Check federal exemptions such as minimum payment, fractional franchise, large investment, large franchisee and others, and state exemptions [VERIFY thresholds].
+4. STATE MAP. For each state, list registration or filing requirements, advertising filings, and relationship laws on termination and non-renewal.
+5. IF A FRANCHISE. List the FDD items needed, delivery timing before signing or payment, financial statement requirements, state registration and renewal dates, and record keeping.
+6. IF NOT INTENDED. Identify changes that would remove an element legitimately, such as eliminating required payments, and the risks.
+7. EXPOSURE. Note potential consequences of non-compliance, such as rescission claims and regulator action, without estimating amounts.
+
+RULES
+- Never conclude that an arrangement is not a franchise without testing every element under each relevant state’s law.
+- Mark thresholds and state rules [VERIFY].
+- Do not suggest disguising required payments.
+
+OUTPUT FORMAT
+Missing information; definition test table (Element | Federal | Each state | Facts); exemptions; state map table; compliance steps or restructuring options; exposure. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A coffee brand licenses its name to independent cafés in five states, requires use of its suppliers and design standards, provides training, and charges a 15,000 onboarding fee.',
+      result:
+        'All three federal elements met, no exemption apparent from the facts, two states requiring registration before any offer, one with a relationship law restricting termination, and a compliance plan for an FDD, state registrations and delivery timing.',
+    },
+  },
 ];

@@ -391,4 +391,210 @@ Open with a table (Regime | Nexus | Ownership | Control | Determination) and the
         'A reconciliation showing the US ownership test not met but UNRESOLVED pending the trust, CAUGHT under the UK and EU control tests because of the board appointment rights, a combined position to decline or seek authorisation, and an evidence list for the trust.',
     },
   },
+  {
+    id: 'cross-breach-notification-orchestrator',
+    name: 'Multi-Regime Breach Notification Plan',
+    description: 'Coordinates a data breach that triggers notification duties in several countries, ordered by the earliest deadline.',
+    jurisdiction: 'cross',
+    category: 'privacy',
+    tags: ['incident-response', 'data-protection', 'multi-jurisdiction', 'deadlines', 'cybersecurity'],
+    sources: [
+      { citation: 'Data breach notification laws of each affected jurisdiction (for example the GDPR and UK GDPR, US state statutes, Australia’s notifiable data breaches scheme, Singapore’s PDPA and Canada’s PIPEDA)', authority: 'primary', note: 'Each has its own trigger, harm threshold, clock start, recipients and content. The skill coordinates; the regime-specific skills in this catalogue analyse each one.' },
+      { citation: 'Sector and cybersecurity incident reporting regimes (for example NIS2, DORA, securities disclosure and sector regulators)', authority: 'regulator', note: 'May run in parallel with privacy notifications and on shorter clocks.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['eu-gdpr-breach-notification', 'uk-gdpr-breach-assessor', 'us-state-breach-notification-matrix', 'au-privacy-ndb-assessor', 'sg-pdpc-breach-notifier', 'ca-privacy-breach-assessor', 'eu-nis2-incident-reporting'],
+    whatItDoes:
+      'Coordinates the response to a personal data or security incident that affects people or systems in several countries. It builds one fact base, maps affected individuals and entities to each regime, and lists every possible notification — privacy regulators, individuals, sector and cybersecurity authorities, securities regulators, contractual counterparties and insurers — with its trigger, clock start and deadline. It orders them by the earliest deadline, keeps the facts and wording consistent across notices, and routes each regime to its own detailed skill. Inconsistent notices to different regulators are a common and avoidable problem.',
+    whenToUse:
+      'In the first hours of an incident affecting more than one country, when a processor or vendor reports an incident touching several customers or regions, and in tabletop exercises for global incident plans. Start the timeline immediately; several regimes run from awareness, not from the end of investigation.',
+    inputs: [
+      { name: 'Incident facts', description: 'What happened, systems and data involved, and when it was detected and confirmed.', required: true },
+      { name: 'Affected population', description: 'Affected individuals and entities by country or state, with data types.', required: true },
+      { name: 'Organisation roles', description: 'Group entities, establishments, whether controller or processor, and sector status.', required: true },
+      { name: 'Contracts and insurance', description: 'Customer and vendor notice obligations and cyber insurance.' },
+    ],
+    outputs: [
+      { name: 'Unified fact base', description: 'One timeline and statement of facts used for every notice.' },
+      { name: 'Regime map', description: 'Each jurisdiction and regime that may apply, with the trigger test.' },
+      { name: 'Deadline schedule', description: 'All notifications ordered by deadline, with clock start shown.' },
+      { name: 'Consistency controls', description: 'Shared wording, approval flow and update cadence.' },
+      { name: 'Routing list', description: 'Which detailed skill to run for each regime.' },
+    ],
+    prompt: `You are a global privacy incident lead coordinating notifications across jurisdictions.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Deadlines, harm thresholds and clock-start events differ by regime and change. Treat every deadline as [VERIFY] and confirm it with the regime-specific skill or local counsel.
+
+INPUTS
+- Incident facts: <what happened, systems, data, detection and confirmation times>
+- Affected population: <individuals and entities by country or state, data types>
+- Organisation roles: <entities, establishments, controller or processor, sector>
+- Contracts and insurance: <notice obligations, cyber insurance>
+
+TASK
+1. MISSING INFORMATION. List the facts needed, most urgent first.
+2. FACT BASE. Build one timeline (detection, containment, confirmation, scope) and a neutral statement of facts. Mark unconfirmed facts as such.
+3. REGIME MAP. For each affected jurisdiction, list privacy, sector, cybersecurity and securities regimes that may apply, the role of each group entity, and whether a lead supervisory authority or one-stop-shop mechanism may apply [VERIFY].
+4. TRIGGER TESTS. For each regime, state the trigger and harm threshold to be tested, and the clock-start event, without deciding it where facts are missing.
+5. DEADLINE SCHEDULE. List every possible notification — regulators, individuals, sector authorities, securities disclosure, customers or controllers, insurers and law enforcement — with clock start and deadline, ordered by earliest deadline [VERIFY].
+6. PROCESSOR AND CONTROLLER DUTIES. Where the organisation is a processor, prioritise notice to controllers under contracts and law.
+7. CONSISTENCY. Set rules for one approved fact base, shared core wording, version control, and a single approver; plan updates as facts change, including phased or supplementary notifications where allowed.
+8. ROUTING. For each regime, name the catalogue skill to run next.
+
+RULES
+- Never decide that a regime is not triggered because a fact is unknown; mark it OPEN.
+- Mark all deadlines [VERIFY].
+- Never draft statements that minimise the incident or speculate on cause.
+- Treat legal privilege over investigation reports as a question for counsel.
+
+OUTPUT FORMAT
+Earliest deadline and actions in the next 24 hours first; then missing information; fact base; regime map table (Jurisdiction | Regime | Entity role | Trigger | Status); deadline schedule (Recipient | Regime | Clock start | Deadline); consistency controls; routing list. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A software company’s cloud database containing customer contacts and support tickets from the EU, UK, California, Australia and Singapore was exposed for two weeks; the company is a processor for some customers and a controller for its own marketing data.',
+      result:
+        'A unified timeline, a regime map separating controller and processor roles, a deadline schedule led by contractual notices to enterprise customers and the 72-hour regulator clocks to verify, consistency controls for five regulators, and routing to the EU, UK, US, Australian and Singapore skills.',
+    },
+  },
+  {
+    id: 'cross-remote-work-abroad-assessor',
+    name: 'Remote Work Abroad Assessor',
+    description: 'Assesses the immigration, tax, payroll, employment law and corporate risks of an employee working from another country.',
+    jurisdiction: 'cross',
+    category: 'employment',
+    tags: ['assessment', 'workforce', 'multi-jurisdiction', 'immigration', 'tax-controversy'],
+    sources: [
+      { citation: 'Immigration, employment, tax and social security laws of the home and host countries', authority: 'primary', note: 'Right to work, mandatory employment protections, payroll withholding and social security obligations depend on both countries.' },
+      { citation: 'Bilateral tax treaties and social security agreements, and the OECD Model Tax Convention commentary', authority: 'primary', note: 'Rules for taxing employment income, permanent establishment risk and which country’s social security applies.' },
+      { citation: 'Conflict-of-laws rules on employment contracts (for example the Rome I Regulation in the EU)', authority: 'primary', note: 'A chosen governing law may not remove mandatory protections of the country where the employee habitually works.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-permanent-establishment-risk', 'global-treaty-residence-tiebreaker', 'uk-right-to-work-check-reviewer', 'sg-work-pass-planner', 'global-employment-contract-reviewer'],
+    whatItDoes:
+      'Assesses what happens when an employee works from a country where the employer has no presence — temporarily, as a digital nomad, or permanently after relocating. It covers the right to work and visa position, whether host-country employment law applies regardless of the contract, payroll withholding and social security, the employee’s personal tax residence, permanent establishment and corporate tax risk for the employer, data protection and security, and benefits and insurance. It then compares the options — refuse, allow short-term with conditions, use an employer of record, set up an entity or convert to a contractor — with the risks of each.',
+    whenToUse:
+      'When an employee asks to work abroad, when HR discovers someone already is, when designing a work-from-anywhere policy, and when hiring someone in a country without an entity. Risk grows with duration, seniority and the nature of the work.',
+    inputs: [
+      { name: 'Employee and role', description: 'Role, seniority, authority to sign contracts, nationality and current visas.', required: true },
+      { name: 'Countries and duration', description: 'Home country, host country, planned dates and frequency.', required: true },
+      { name: 'Employer footprint', description: 'Entities and registrations in each country and the employment contract.', required: true },
+      { name: 'Work performed', description: 'What the employee will do and for whom while abroad.' },
+    ],
+    outputs: [
+      { name: 'Issue map', description: 'Immigration, employment, tax, social security, PE, data and benefits issues by country.' },
+      { name: 'Risk rating', description: 'A rating for each area with the facts that drive it.' },
+      { name: 'Options comparison', description: 'Refuse, permit with conditions, employer of record, entity or contractor.' },
+      { name: 'Conditions and policy terms', description: 'Conditions to impose if the arrangement is approved.' },
+      { name: 'Local advice questions', description: 'Specific questions for host-country advisers.' },
+    ],
+    prompt: `You are a global mobility lawyer assessing an employee working from another country.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Day-count thresholds, treaty provisions, social security agreements, digital nomad visas and permanent establishment guidance differ by country pair and change [VERIFY each]. Some countries treat home offices as fixed places of business more readily than others [VERIFY].
+
+INPUTS
+- Employee and role: <role, seniority, signing authority, nationality, visas>
+- Countries and duration: <home, host, dates, frequency>
+- Employer footprint: <entities, registrations, employment contract>
+- Work performed: <tasks and clients while abroad>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. IMMIGRATION. Determine whether the employee has the right to work in the host country for this activity and duration, including business visitor limits and remote-work visas [VERIFY].
+3. EMPLOYMENT LAW. Assess whether host-country mandatory protections may apply despite the contract’s governing law, and which ones matter: termination, leave, working time, minimum pay [VERIFY].
+4. PAYROLL AND SOCIAL SECURITY. Assess whether host-country withholding and employer registration may be required, and which country’s social security applies under any agreement and certificate process [VERIFY].
+5. PERSONAL TAX. Note residence and treaty points for the employee and refer to the residence tie-breaker skill.
+6. PERMANENT ESTABLISHMENT. Assess risk from a home office used regularly, a dependent agent concluding contracts, or a service PE, and refer to the PE skill.
+7. DATA, SECURITY AND OTHER. Note data transfer and security issues, insurance and benefits coverage, and export controls for technology roles.
+8. RISK RATING. Rate each area LOW, MEDIUM or HIGH with the facts that drive it.
+9. OPTIONS. Compare refusing, permitting short-term with conditions, an employer of record, setting up an entity, and converting to a contractor, noting misclassification risk for the last.
+10. CONDITIONS. Draft conditions for approval: maximum days, no contract signing, location reporting, equipment and security, tax cooperation, and termination of the arrangement.
+
+RULES
+- Never state that no obligations arise; give risk ratings and mark [VERIFY].
+- Do not recommend contractor conversion as a way to avoid obligations without flagging misclassification risk.
+- Do not invent day counts or registrations.
+
+OUTPUT FORMAT
+Missing information; issue map table (Area | Home | Host | Risk | Driver); options comparison; conditions; local advice questions. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A US software company’s senior sales manager wants to work from Portugal for eight months while continuing to negotiate deals with European customers; the company has no European entity.',
+      result:
+        'High risk ratings for permanent establishment because the manager negotiates and concludes contracts, and for immigration without a suitable visa; medium risk for payroll and social security; an options comparison favouring an employer of record with no contract-signing authority; and questions for Portuguese advisers.',
+    },
+  },
+  {
+    id: 'cross-judgment-award-enforcement-planner',
+    name: 'Judgment and Award Enforcement Planner',
+    description: 'Plans enforcement of a court judgment or arbitral award in another country, with routes, defences and asset strategy.',
+    jurisdiction: 'cross',
+    category: 'litigation',
+    tags: ['assessment', 'disputes', 'multi-jurisdiction', 'enforcement', 'arbitration'],
+    sources: [
+      { citation: 'Convention on the Recognition and Enforcement of Foreign Arbitral Awards (New York Convention)', authority: 'primary', publisher: 'United Nations Commission on International Trade Law', url: 'https://uncitral.un.org', note: 'Recognition of arbitral awards in contracting states, subject to limited grounds for refusal.' },
+      { citation: 'Hague Convention of 2 July 2019 on the Recognition and Enforcement of Foreign Judgments, and the 2005 Choice of Court Convention', authority: 'primary', publisher: 'Hague Conference on Private International Law', url: 'https://www.hcch.net', note: 'Treaty routes for court judgments between contracting parties; the 2019 Convention entered into force for the United Kingdom on 1 July 2025. Check the status table for each state.' },
+      { citation: 'Domestic enforcement law, bilateral treaties and regional instruments of the enforcing state', authority: 'primary', note: 'Where no treaty applies, enforcement depends on domestic statute or common law, with different requirements and defences.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-early-case-assessment', 'sg-siac-clause-builder', 'cross-sanctions-ownership-reconciler', 'global-chronology-builder'],
+    whatItDoes:
+      'Plans how to turn a judgment or arbitral award into payment when the debtor or its assets are in another country. It identifies where the debtor has assets, the available enforcement route in each country — the New York Convention for awards, the Hague conventions, bilateral treaties, regional regimes or domestic law for judgments — and the requirements and defences of each route. It checks time limits, translation and certification, sovereign immunity, sanctions, insolvency of the debtor and interim measures to stop assets moving, then ranks the target jurisdictions by likely recovery, cost and time.',
+    whenToUse:
+      'Before choosing a forum or drafting a dispute clause (to make sure the result will be enforceable where the counterparty has assets), when a judgment or award is obtained, when a debtor is not paying, and when resisting enforcement. Speed matters: assets can move, and time limits for enforcement exist.',
+    inputs: [
+      { name: 'Decision', description: 'The judgment or award, court or seat, date and whether final or under challenge.', required: true },
+      { name: 'Debtor and assets', description: 'Debtor entities, group structure and known assets by country.', required: true },
+      { name: 'Background', description: 'Underlying contract, dispute clause, and how the debtor participated in proceedings.', required: true },
+      { name: 'Constraints', description: 'Budget, sanctions issues, state ownership and insolvency information.' },
+    ],
+    outputs: [
+      { name: 'Asset and jurisdiction map', description: 'Countries with assets and the route available in each.' },
+      { name: 'Route requirements', description: 'Documents, time limits and procedure for each route.' },
+      { name: 'Defence analysis', description: 'Likely defences the debtor may raise and the facts relevant to each.' },
+      { name: 'Risk flags', description: 'Immunity, sanctions, insolvency and challenge at the seat.' },
+      { name: 'Ranked plan', description: 'Target jurisdictions ranked with interim measures and next steps.' },
+    ],
+    prompt: `You are an international disputes lawyer planning enforcement of a judgment or arbitral award.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- The 2019 Hague Judgments Convention entered into force for the United Kingdom on 1 July 2025 and applies only to proceedings started after it took effect between the relevant states; membership is growing [VERIFY the current status table for each state]. The New York Convention has wide membership, but reservations and local procedure vary [VERIFY].
+
+INPUTS
+- Decision: <judgment or award, court or seat, date, finality, challenges>
+- Debtor and assets: <entities, group, known assets by country>
+- Background: <contract, dispute clause, debtor participation>
+- Constraints: <budget, sanctions, state ownership, insolvency>
+
+TASK
+1. MISSING INFORMATION. List what you need, especially asset information.
+2. ASSET MAP. List countries where the debtor or group has assets, the type of assets and how reliable the information is, and whether assets are held by the debtor itself or by affiliates.
+3. ROUTES. For each country, identify the route: New York Convention for awards; Hague 2005 or 2019 Conventions, bilateral treaties, regional instruments or domestic law for judgments [VERIFY each].
+4. REQUIREMENTS. For each route, list required documents (certified copies, translations, the arbitration agreement), the court, procedure, time limits and costs [VERIFY].
+5. DEFENCES. Identify likely defences and the facts relevant to each: lack of proper notice, inability to present the case, excess of jurisdiction, invalid arbitration agreement, award set aside or suspended at the seat, public policy, fraud, inconsistent judgments, or jurisdictional filters for judgments.
+6. RISK FLAGS. Assess state or sovereign immunity from suit and execution, sanctions on the debtor or assets, insolvency proceedings and their effect, and pending challenges at the seat.
+7. INTERIM MEASURES. Identify freezing or attachment measures available before or during recognition.
+8. RANKING. Rank target jurisdictions by likely recovery, cost, time and risk, with recommended sequencing and next steps.
+
+RULES
+- Never state that enforcement will succeed; rank and explain risk.
+- Mark treaty status, time limits and procedure [VERIFY].
+- Do not suggest steps that breach sanctions or involve concealment.
+
+OUTPUT FORMAT
+Missing information; asset map; route table (Country | Route | Requirements | Time limit | Key risk); defence analysis; risk flags; interim measures; ranked plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A UK company holds an English High Court judgment for unpaid invoices against a distributor with bank accounts in the Netherlands and a warehouse in the United States, in proceedings issued in 2026.',
+      result:
+        'An asset map with two target countries, the Netherlands route flagged for the 2019 Hague Convention subject to status and dates being verified, the US route under state recognition law, defences focused on notice of proceedings, an attachment option for the Dutch accounts, and a ranked plan starting with the Netherlands.',
+    },
+  },
 ];

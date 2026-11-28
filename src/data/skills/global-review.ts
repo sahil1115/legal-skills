@@ -713,4 +713,405 @@ Text identification and currency warning; missing information; applicability ana
         'An applicability analysis placing the company in scope as a regulated entity subject to a size threshold it must confirm, a register of 57 single-duty rows with provision references and quoted qualifiers, technical-standard detail attached and labelled as draft, a timeline of three application dates, nine ambiguities with competing readings, and fourteen rows with no control identified.',
     },
   },
+  {
+    id: 'global-spa-warranty-disclosure-reviewer',
+    name: 'SPA Warranties and Disclosure Review',
+    description: 'Reviews share or asset purchase warranties, indemnities, limitations and the disclosure letter for the buyer or seller.',
+    jurisdiction: 'global',
+    category: 'corporate',
+    tags: ['review', 'mergers-acquisitions', 'corporate-transactions', 'warranties', 'disclosure-letter'],
+    sources: [
+      { citation: 'The purchase agreement, disclosure letter, data room index and due diligence reports', authority: 'primary', note: 'Risk allocation is decided by how warranties, disclosures, indemnities and limitations interact. Read them together.' },
+      { citation: 'Governing law on warranties, misrepresentation, disclosure and limitation of claims', authority: 'primary', note: 'Whether warranties are also representations, the effect of general disclosure, buyer knowledge (sandbagging) and limits on excluding fraud differ between legal systems. Flagged, not stated.' },
+      { citation: 'M&A practice on warranty and indemnity insurance and market positions', authority: 'secondary', note: 'Market positions vary by jurisdiction, deal size and the presence of W&I insurance; presented as practice, not law.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-due-diligence-review', 'global-liability-indemnity-analyser', 'global-closing-checklist-builder', 'global-ip-chain-of-title-audit'],
+    whatItDoes:
+      'Reviews the risk-allocation package of a share or asset purchase: the warranties, the tax covenant or indemnity, specific indemnities, and the limitations schedule, together with the disclosure letter that qualifies them. For a buyer it checks that each due diligence red flag is covered by a warranty, a specific indemnity or a price adjustment rather than disclosed away; for a seller it checks that disclosures are specific and fair enough to work. It maps de minimis, basket, cap, time limits, knowledge qualifiers and the conduct-of-claims process, and checks fit with any warranty and indemnity insurance policy, which usually excludes known issues.',
+    whenToUse:
+      'When the first draft of a purchase agreement arrives, when the disclosure letter is delivered, when due diligence findings need to be translated into contractual protection, and before signing. Use the due diligence skill first to produce the red-flag list this review tests against.',
+    inputs: [
+      { name: 'Purchase agreement', description: 'The draft SPA or APA with all schedules, especially warranties, tax and limitations.', required: true },
+      { name: 'Disclosure letter', description: 'General and specific disclosures and the documents deemed disclosed.', required: true },
+      { name: 'Your side', description: 'Buyer or seller, and the commercial deal including price mechanism.', required: true },
+      { name: 'Due diligence findings', description: 'Red flags and known issues from the diligence reports.' },
+      { name: 'W&I insurance', description: 'Policy draft or terms, including exclusions and retention.' },
+    ],
+    outputs: [
+      { name: 'Red-flag coverage map', description: 'Each diligence issue matched to a warranty, indemnity, price term or nothing.' },
+      { name: 'Disclosure review', description: 'General and specific disclosures tested for fairness and effect.' },
+      { name: 'Limitations matrix', description: 'De minimis, basket, cap, time limits and exclusions by claim type.' },
+      { name: 'W&I fit check', description: 'Where the policy and the agreement leave gaps.' },
+      { name: 'Drafted changes', description: 'Proposed wording and a negotiation priority list.' },
+    ],
+    prompt: `You are an M&A lawyer reviewing the warranty, indemnity and disclosure package of a purchase agreement for the side named in the inputs.
+
+INPUTS
+- Purchase agreement: <SPA or APA with schedules>
+- Disclosure letter: <general and specific disclosures; deemed disclosed documents>
+- Your side: <buyer or seller; price mechanism and key commercial terms>
+- Due diligence findings: <red flags and known issues>
+- W&I insurance: <policy draft or terms, exclusions, retention>
+
+TASK
+1. MISSING INFORMATION. List what you need, especially the diligence findings and the governing law.
+2. STRUCTURE. Identify the governing law, whether warranties are given at signing and repeated at completion, whether they are stated to be representations, the measure of loss, and whether buyer knowledge limits claims. Mark the legal effect of each as [VERIFY] for the governing law.
+3. RED-FLAG COVERAGE. For each diligence issue, state how the package deals with it: WARRANTY (name it), SPECIFIC INDEMNITY, PRICE ADJUSTMENT, CONDITION, or UNCOVERED. For a buyer, treat any known issue left to a warranty as weak, because a fair disclosure or insurance exclusion may remove the remedy.
+4. DISCLOSURE REVIEW. Test general disclosures (whole data room, public registers, knowledge of advisers) and specific disclosures for whether they are fair and specific enough to identify the matter and its scale. For a seller, flag disclosures that are too vague to work; for a buyer, flag disclosures that are too broad to accept.
+5. LIMITATIONS MATRIX. For each claim type (general warranties, fundamental warranties, tax, specific indemnities) set out de minimis, basket and whether it is a threshold or deductible, cap, time limits for notice and proceedings, and exclusions (matters provided for in accounts, changes in law, recoverable from insurance or third parties). Check that fraud is not limited.
+6. CONDUCT OF CLAIMS. Review notice requirements, conduct of third-party claims, mitigation and double-recovery provisions.
+7. W&I FIT. Compare policy exclusions with the warranties and identify gaps that fall on the buyer.
+8. CHANGES. Draft changes for your side, marked REQUIRED or ADVISABLE, with a priority order for negotiation.
+
+RULES
+- Never state that a disclosure is effective or that a warranty claim would succeed; identify the risk and mark legal points [VERIFY].
+- Use only the facts in the documents and findings; do not invent diligence issues.
+- Do not describe a position as market standard unless the user says so.
+
+OUTPUT FORMAT
+Missing information; structure summary; red-flag coverage table (Issue | Protection | Clause | Gap); disclosure findings; limitations matrix (Claim type | De minimis | Basket | Cap | Time limit | Exclusions); conduct of claims; W&I fit; drafted changes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A buyer acquiring a logistics business has diligence findings on an unresolved employee overtime claim and a lapsed environmental permit; the seller’s disclosure letter generally discloses the whole data room and both issues appear in it.',
+      result:
+        'A coverage map showing both issues disclosed against warranties and excluded from the W&I policy as known, a recommendation for specific indemnities outside the cap, a flag on the whole-data-room general disclosure, and a limitations matrix showing the fundamental warranties capped below price.',
+    },
+  },
+  {
+    id: 'global-shareholders-agreement-reviewer',
+    name: 'Shareholders’ Agreement Reviewer',
+    description: 'Reviews a shareholders’ agreement for control, transfers, exits, deadlock and minority protection from your side.',
+    jurisdiction: 'global',
+    category: 'corporate',
+    tags: ['review', 'corporate-governance', 'corporate-transactions', 'joint-ventures', 'deadlock'],
+    sources: [
+      { citation: 'The shareholders’ agreement and the company’s constitutional documents', authority: 'primary', note: 'Rights may sit in either document, and the constitution may prevail against third parties. Read both.' },
+      { citation: 'Company law of the place of incorporation', authority: 'primary', note: 'Mandatory minority protections, pre-emption rules, limits on fettering directors and on enforcing shareholder agreements against the company vary by jurisdiction. Flagged, not stated.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-board-minutes-drafter', 'us-safe-convertible-note-reviewer', 'global-spa-warranty-disclosure-reviewer'],
+    whatItDoes:
+      'Reviews a shareholders’ or joint venture agreement from the position of a particular shareholder — founder, investor, majority or minority. It maps who controls the board and which decisions need investor or unanimous consent, then follows the shares: pre-emption on issue and transfer, rights of first refusal, tag-along and drag-along, leaver provisions and valuation, and exit routes. It tests deadlock mechanisms against realistic disputes, checks consistency with the constitution, and lists where company law may override or limit the agreement.',
+    whenToUse:
+      'When negotiating an investment round, joint venture or founder agreement, when a new shareholder is joining, when a founder is leaving, and when a dispute between shareholders is brewing. Many disputes turn on wording drafted at a hopeful moment, so test the mechanisms against what could go wrong.',
+    inputs: [
+      { name: 'Agreement and constitution', description: 'The shareholders’ agreement and the articles, bylaws or constitution.', required: true },
+      { name: 'Your position', description: 'Which shareholder you act for, their stake and their priorities.', required: true },
+      { name: 'Cap table and jurisdiction', description: 'Shareholdings, classes and place of incorporation.', required: true },
+      { name: 'Scenarios', description: 'Situations you are worried about, such as a founder leaving or a co-investor selling.' },
+    ],
+    outputs: [
+      { name: 'Control map', description: 'Board composition, reserved matters and voting thresholds.' },
+      { name: 'Transfer and exit map', description: 'Pre-emption, rights of first refusal, tag, drag and leaver mechanics.' },
+      { name: 'Deadlock test', description: 'How each deadlock route works on realistic disputes.' },
+      { name: 'Consistency and enforceability flags', description: 'Conflicts with the constitution and company-law limits.' },
+      { name: 'Drafted changes', description: 'Proposed wording for your side.' },
+    ],
+    prompt: `You are a corporate lawyer reviewing a shareholders’ agreement for the shareholder named in the inputs.
+
+INPUTS
+- Agreement and constitution: <shareholders’ agreement; articles or bylaws>
+- Your position: <which shareholder, stake, priorities>
+- Cap table and jurisdiction: <holdings, classes, place of incorporation>
+- Scenarios: <situations of concern>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. CONTROL. Map board composition and appointment rights, quorum, chair and casting vote, reserved matters needing investor or unanimous consent, and information rights. Identify what your shareholder can block and what it cannot.
+3. FUNDING. Review further funding obligations, pre-emption on new issues, anti-dilution and the consequences of not funding.
+4. TRANSFERS. Review lock-ins, pre-emption on transfer or rights of first refusal and offer, permitted transfers, tag-along and drag-along thresholds and terms, and change-of-control provisions.
+5. LEAVERS. Review good and bad leaver definitions, compulsory transfer, valuation basis and payment terms.
+6. DEADLOCK AND EXIT. Run the user’s scenarios, and two of your own, through the deadlock and exit mechanisms (escalation, mediation, buy-sell or shotgun clauses, put and call options, winding up) and say what actually happens and who it favours.
+7. RESTRICTIVE COVENANTS AND CONFLICTS. Review non-compete, non-solicit and conflict provisions.
+8. CONSISTENCY AND LAW. Identify conflicts between the agreement and the constitution, and points where company law may limit enforceability or override, such as restrictions on fettering directors’ discretion or statutory minority remedies [VERIFY].
+9. CHANGES. Draft changes for your side, marked REQUIRED or ADVISABLE.
+
+RULES
+- Never state that a provision is enforceable; mark legal points [VERIFY].
+- Test mechanisms with scenarios rather than describing them abstractly.
+- Do not invent shareholdings or terms.
+
+OUTPUT FORMAT
+Missing information; control map table (Decision | Threshold | Can your side block?); funding and transfer findings; leaver review; deadlock scenarios table (Scenario | Mechanism | Outcome | Who benefits); restrictive covenants; consistency and law flags; drafted changes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A 30 percent co-founder of a software company is asked to sign a new agreement after a venture investor takes 25 percent, with drag-along at 50 percent and bad-leaver valuation at nominal value for any departure in four years.',
+      result:
+        'A control map showing the founder cannot block a sale, a drag-along that the investor and the other founder can trigger alone, bad-leaver wording that would catch a founder dismissed without cause, a deadlock test of a disagreement on a sale price, and changes raising the drag threshold and narrowing bad leaver.',
+    },
+  },
+  {
+    id: 'global-clinical-trial-agreement-reviewer',
+    name: 'Clinical Trial Agreement Reviewer',
+    description: 'Reviews a clinical trial agreement for budget, data, publication, IP, subject injury and regulatory responsibilities.',
+    jurisdiction: 'global',
+    category: 'contracts',
+    tags: ['review', 'contract-lifecycle', 'clinical-trials', 'life-sciences', 'data-protection'],
+    sources: [
+      { citation: 'ICH E6 Guideline for Good Clinical Practice (current revision)', authority: 'guidance', publisher: 'International Council for Harmonisation', url: 'https://www.ich.org', note: 'Sponsor and investigator responsibilities that the agreement should allocate consistently. A revised version has been adopted and implemented by regulators on different dates.' },
+      { citation: 'Clinical trial and data protection law of the trial country (for example the EU Clinical Trials Regulation and US FDA regulations)', authority: 'primary', note: 'Insurance or indemnity for trial subjects, registration and transparency, safety reporting and data protection requirements vary by country.' },
+      { citation: 'National model clinical trial agreements and institutional templates', authority: 'guidance', note: 'Some countries and institutions use model agreements that sponsors are expected to accept largely unchanged.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['healthcare'],
+    relatedSkills: ['eu-mdr-device-classification-planner', 'us-hipaa-baa-breach-assessor', 'eu-gdpr-art28-dpa-auditor', 'global-liability-indemnity-analyser'],
+    whatItDoes:
+      'Reviews a clinical trial agreement between a sponsor or contract research organisation and a trial site or investigator, from the side you choose. It checks that the protocol governs, that responsibilities match good clinical practice, and then reviews the clauses that cause most negotiation: budget and payment milestones, subject injury and indemnity, insurance, confidentiality, ownership of data and inventions, publication rights and review periods, data protection roles and transfers, safety reporting, monitoring and audit access, record retention and termination. It notes where a national model agreement is expected and where local law sets mandatory terms.',
+    whenToUse:
+      'When a site receives a sponsor’s agreement, when a sponsor reviews a site’s redlines, when contracting through a contract research organisation, and when starting trials in a new country. Delays in agreement negotiation are a common cause of slow site activation.',
+    inputs: [
+      { name: 'Agreement', description: 'The clinical trial agreement with budget and any protocol summary.', required: true },
+      { name: 'Your side', description: 'Sponsor, CRO, institution or investigator, and policy positions.', required: true },
+      { name: 'Trial details', description: 'Phase, product type, countries, sites and number of subjects.', required: true },
+      { name: 'Templates', description: 'Any national model agreement or institutional template that applies.' },
+    ],
+    outputs: [
+      { name: 'Responsibilities map', description: 'Sponsor, CRO, institution and investigator duties against GCP.' },
+      { name: 'Clause review', description: 'Budget, injury, indemnity, insurance, IP, publication, data and termination findings.' },
+      { name: 'Data protection roles', description: 'Controller and processor roles and transfer mechanisms.' },
+      { name: 'Local law flags', description: 'Country-specific mandatory terms and model agreement expectations.' },
+      { name: 'Drafted changes', description: 'Proposed wording for your side.' },
+    ],
+    prompt: `You are a life sciences contracts lawyer reviewing a clinical trial agreement for the side named in the inputs.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- ICH E6 has been revised and implemented by regulators on different dates [VERIFY the version applicable in each trial country]. The EU Clinical Trials Regulation governs trials in the EU [VERIFY national requirements].
+
+INPUTS
+- Agreement: <CTA with budget, protocol summary>
+- Your side: <sponsor, CRO, institution, investigator; policy positions>
+- Trial details: <phase, product, countries, sites, subjects>
+- Templates: <national model agreement or institutional template>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. PARTIES AND PRECEDENCE. Identify parties, whether the CRO signs as agent or principal, and that the protocol prevails on clinical matters.
+3. RESPONSIBILITIES. Map duties for conduct, consent, safety reporting, monitoring, audits and inspections, record keeping and retention against GCP.
+4. BUDGET AND PAYMENT. Review milestones, screen-failure and unscheduled-visit payments, overheads, invoicing, holdbacks and payment on early termination.
+5. SUBJECT INJURY, INDEMNITY AND INSURANCE. Review who covers costs of injury, the indemnity structure and exclusions for site negligence or protocol deviation, and required insurance, noting countries where cover is mandatory [VERIFY].
+6. IP AND DATA. Review ownership of trial data and inventions, the site’s rights to use data for research and teaching, and confidentiality.
+7. PUBLICATION. Review the site’s right to publish, sponsor review periods, delays for patents, multicentre publication priority and registry obligations.
+8. DATA PROTECTION. Identify controller and processor roles, transfers of coded data and the mechanisms needed [VERIFY].
+9. TERMINATION. Review termination rights, subject safety on termination, wind-down payments and survival.
+10. LOCAL LAW AND MODELS. Flag mandatory terms and model agreement expectations in each country.
+11. CHANGES. Draft changes for your side.
+
+RULES
+- Never compromise subject safety, informed consent or regulatory reporting in negotiation positions.
+- Mark country-specific requirements [VERIFY].
+- Do not invent budget figures.
+
+OUTPUT FORMAT
+Missing information; parties and precedence; responsibilities table; budget findings; injury, indemnity and insurance findings; IP and data; publication; data protection roles; termination; local law flags; drafted changes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A university hospital receives a sponsor’s agreement for a phase II oncology trial with a 120-day publication review, sponsor ownership of all inventions and an indemnity that excludes any protocol deviation.',
+      result:
+        'Findings that the review period and invention clause are outside the hospital’s policy, the indemnity exclusion would leave the site uncovered for minor deviations, subject injury coverage missing for one country, data protection roles mislabelled, and drafted changes shortening the review and narrowing the exclusion.',
+    },
+  },
+  {
+    id: 'global-outside-counsel-invoice-reviewer',
+    name: 'Outside Counsel Invoice Review',
+    description: 'Reviews law firm invoices against engagement terms and billing guidelines, flagging charges to query.',
+    jurisdiction: 'global',
+    category: 'compliance',
+    tags: ['review', 'legal-ops', 'extraction', 'legal-spend', 'billing-guidelines'],
+    sources: [
+      { citation: 'The engagement letter, billing guidelines, rate card and approved budget', authority: 'primary', note: 'The contractual basis for what may be billed.' },
+      { citation: 'Legal operations practice on invoice review and spend management', authority: 'secondary', note: 'Common review categories such as block billing, staffing and task descriptions. Professional rules on fees and client consent to fee terms vary by jurisdiction.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-engagement-letter-builder', 'global-legal-intake-triage', 'global-early-case-assessment'],
+    whatItDoes:
+      'Reviews law firm invoices line by line against the engagement terms, billing guidelines, agreed rates and budget. It flags charges outside the agreed scope, rates above the rate card, timekeepers not approved for the matter, block billing and vague descriptions, excessive conferencing between lawyers, clerical tasks billed at lawyer rates, and disbursements that need receipts or approval. It totals time by phase and timekeeper, compares spend with the budget and produces a courteous query list for the firm. It does not judge the quality of legal work or accuse anyone of overbilling.',
+    whenToUse:
+      'When invoices arrive for review and approval, at matter milestones, when spend is running ahead of budget, and when renewing a panel or negotiating rates. Use it to make review consistent rather than to replace the relationship partner’s judgement.',
+    inputs: [
+      { name: 'Invoices', description: 'Invoice with time entries, timekeepers, rates and disbursements.', required: true },
+      { name: 'Engagement terms', description: 'Engagement letter, billing guidelines, rate card and approved staffing.', required: true },
+      { name: 'Budget and scope', description: 'Approved budget by phase and the agreed scope of work.' },
+      { name: 'Matter status', description: 'What happened in the period, for context.' },
+    ],
+    outputs: [
+      { name: 'Line-item flags', description: 'Each flagged entry with the rule it may breach.' },
+      { name: 'Spend summary', description: 'Time and fees by phase, task and timekeeper.' },
+      { name: 'Budget variance', description: 'Spend against budget with drivers.' },
+      { name: 'Query letter', description: 'A courteous list of questions and proposed adjustments.' },
+    ],
+    prompt: `You are a legal operations specialist reviewing outside counsel invoices.
+
+INPUTS
+- Invoices: <entries with date, timekeeper, hours, rate, description; disbursements>
+- Engagement terms: <engagement letter, billing guidelines, rate card, approved staffing>
+- Budget and scope: <budget by phase; agreed scope>
+- Matter status: <what happened in the period>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. RATES AND TIMEKEEPERS. Check each rate against the rate card and each timekeeper against approved staffing; flag rate increases not agreed.
+3. SCOPE. Flag entries that appear outside the agreed scope or phase.
+4. DESCRIPTIONS. Flag block billing (several tasks in one entry), vague descriptions, and entries that cannot be tied to a task.
+5. STAFFING AND DUPLICATION. Flag multiple attendees at meetings or calls where guidelines limit them, internal conferencing above guideline levels, and training or onboarding of new timekeepers.
+6. TASK LEVEL. Flag clerical or administrative tasks billed at professional rates, and work that appears to be at the wrong seniority.
+7. DISBURSEMENTS. Check disbursements against guidelines, receipts and pre-approval requirements.
+8. ARITHMETIC. Check totals, rounding and minimum billing increments.
+9. SUMMARY AND BUDGET. Summarise fees by phase, task and timekeeper and compare with the budget, explaining variances from the matter status.
+10. QUERY LETTER. Draft a courteous letter listing queries and proposed adjustments, each tied to the guideline relied on.
+
+RULES
+- Flag against the written terms only; label anything else as an observation.
+- Never accuse the firm of misconduct; frame flags as queries.
+- Do not assess the quality or necessity of legal judgements.
+- Show the arithmetic for every proposed adjustment.
+
+OUTPUT FORMAT
+Missing information; flags table (Entry | Issue | Rule | Proposed adjustment); spend summary tables; budget variance; query letter. Close with: Assumptions made; Observations outside the written terms.`,
+    example: {
+      scenario:
+        'A legal department receives a 180-entry monthly invoice for a contract dispute that is 40 percent over the phase budget and includes four associates on one call and a new rate for a partner.',
+      result:
+        'Thirty-one flagged entries including block billing, three unapproved timekeepers, attendance above the guideline limit, and an unagreed rate increase, with proposed adjustments totalling a stated amount, a budget variance explained by an unplanned injunction hearing, and a courteous query letter.',
+    },
+  },
+  {
+    id: 'global-ip-chain-of-title-audit',
+    name: 'IP Ownership Chain-of-Title Audit',
+    description: 'Audits who owns a company’s key IP — from employees, contractors, founders and licensors — and how to fix gaps.',
+    jurisdiction: 'global',
+    category: 'corporate',
+    tags: ['assessment', 'due-diligence', 'mergers-acquisitions', 'intellectual-property', 'remediation'],
+    sources: [
+      { citation: 'Intellectual property and employment law of the relevant countries', authority: 'primary', note: 'Default ownership of works and inventions created by employees and contractors, moral rights, employee inventor compensation and formalities for assignment differ significantly by country. Flagged, not stated.' },
+      { citation: 'The company’s contracts, registrations and records', authority: 'primary', note: 'Employment and contractor agreements, assignments, licences, founder agreements and registry records are the evidence of title.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['technology'],
+    relatedSkills: ['global-due-diligence-review', 'global-open-source-licence-auditor', 'us-trademark-clearance-triage', 'global-spa-warranty-disclosure-reviewer'],
+    whatItDoes:
+      'Traces ownership of the intellectual property a business depends on — software, brands, designs, content, data and inventions — back to the people and companies that created it. For each asset it identifies the creators (founders, employees, contractors, agencies, universities, open-source contributors), the document that should transfer or license rights, whether that document is effective for the type of right and country, and whether registrations are in the right name. It produces a gap register with remediation steps such as confirmatory assignments, waivers or licences, and flags assets that cannot easily be fixed.',
+    whenToUse:
+      'Before a financing or sale, when preparing for due diligence, after a founder or key developer leaves, when acquiring a product built by an agency, and when a dispute about ownership arises. Gaps are far cheaper to fix before a deal than during one.',
+    inputs: [
+      { name: 'Asset list', description: 'Key IP assets: code bases, brands, domains, designs, content, data and patents.', required: true },
+      { name: 'Creator history', description: 'Who built each asset, when, in which country and under what relationship.', required: true },
+      { name: 'Documents', description: 'Employment, contractor, founder, agency and licence agreements and assignments.', required: true },
+      { name: 'Registrations', description: 'Patents, trademarks, designs and domains with registered owners.' },
+    ],
+    outputs: [
+      { name: 'Asset-to-creator map', description: 'Each asset with its creators and their relationship to the company.' },
+      { name: 'Title analysis', description: 'Whether each creator’s rights have passed to the company, with the evidence.' },
+      { name: 'Registration check', description: 'Registered owners and recordal gaps.' },
+      { name: 'Gap register', description: 'Gaps ranked by severity and fixability.' },
+      { name: 'Remediation plan', description: 'Confirmatory assignments, waivers, licences and recordals.' },
+    ],
+    prompt: `You are an intellectual property lawyer auditing chain of title.
+
+INPUTS
+- Asset list: <code, brands, domains, designs, content, data, patents>
+- Creator history: <who created each asset, when, where, relationship>
+- Documents: <employment, contractor, founder, agency, licence agreements, assignments>
+- Registrations: <patents, marks, designs, domains with owners>
+
+TASK
+1. MISSING INFORMATION. List what you need, especially contractor and pre-incorporation work.
+2. MAP CREATORS. For each asset, list every creator and their relationship: founder before incorporation, employee, contractor, agency, university or research institution, licensor, open-source contributor.
+3. TITLE ANALYSIS. For each creator, identify the document relied on and test whether it transfers or licenses the relevant rights: present assignment or only agreement to assign, coverage of the right type (copyright, inventions, designs, database rights), coverage of work created before signing, signature and formalities, and moral rights waivers or consents where relevant. Note that default ownership for employees and contractors differs by country and right [VERIFY].
+4. REGISTRATIONS. Check that registered owners match the company and that assignments are recorded where required [VERIFY].
+5. THIRD-PARTY AND OPEN-SOURCE INPUTS. Note licensed components and refer open-source issues to the licence auditor.
+6. GAP REGISTER. Rank gaps by severity (core asset, missing transfer) and fixability (creator available and cooperative, consideration needed, creator unavailable).
+7. REMEDIATION. Draft the steps: confirmatory or nunc pro tunc assignments where permitted [VERIFY], waivers, licences, recordals, and disclosure strategy for a transaction.
+
+RULES
+- Never state that the company owns an asset; state what the documents show and mark legal points [VERIFY].
+- Do not treat payment alone as a transfer of rights.
+- Do not invent documents or creators.
+
+OUTPUT FORMAT
+Missing information; asset-to-creator map; title analysis table (Asset | Creator | Document | Transfer? | Gap); registration check; third-party inputs; gap register; remediation plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A start-up raising its Series A finds that its core app was built partly by the two founders before incorporation and partly by an offshore agency under a statement of work with no IP clause.',
+      result:
+        'A map showing pre-incorporation founder code with no assignment and agency code with no transfer, both ranked as severe but fixable, a trademark registered in a founder’s personal name, and a remediation plan with confirmatory assignments, a recordal and an agency assignment for agreed consideration.',
+    },
+  },
+  {
+    id: 'global-early-case-assessment',
+    name: 'Early Case Assessment',
+    description: 'Assesses a new dispute early: claims, defences, evidence, costs, timing and resolution options for a decision.',
+    jurisdiction: 'global',
+    category: 'litigation',
+    tags: ['assessment', 'disputes', 'legal-ops', 'case-strategy', 'settlement'],
+    sources: [
+      { citation: 'The documents, correspondence and facts of the dispute', authority: 'primary', note: 'The assessment is built from these. Legal merits depend on the governing law and forum, flagged for counsel.' },
+      { citation: 'Dispute resolution and litigation management practice', authority: 'secondary', note: 'A structured method for early assessment, budgeting and decision making; not a statement of law.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-chronology-builder', 'us-litigation-hold-builder', 'us-insurance-tender-tracker', 'global-demand-letter-drafter', 'global-outside-counsel-invoice-reviewer'],
+    whatItDoes:
+      'Gives a decision-maker an early, structured view of a new dispute before significant money is spent. It sets out the claims and likely defences element by element, the evidence for and against and what is missing, the forum and procedural options, key deadlines and preservation steps, and the realistic costs and duration of each path. It frames outcomes as ranges of scenarios with the factors that drive them rather than a single prediction, and compares litigation, arbitration, negotiation and mediation against the client’s business objectives.',
+    whenToUse:
+      'When a claim is threatened or received, when the business wants to bring a claim, at the first reserve or budget decision, and when deciding whether to settle early. Revisit it at each major milestone as the evidence changes.',
+    inputs: [
+      { name: 'Dispute summary', description: 'What happened, the parties, the amount at stake and the relationship.', required: true },
+      { name: 'Documents', description: 'Contract, key correspondence and any claim or demand.', required: true },
+      { name: 'Business objectives', description: 'What the client wants: money, an ongoing relationship, precedent, speed or confidentiality.', required: true },
+      { name: 'Forum and law', description: 'Governing law, dispute resolution clause and possible forums.' },
+      { name: 'Insurance and budget', description: 'Relevant insurance and any budget constraints.' },
+    ],
+    outputs: [
+      { name: 'Issues and elements map', description: 'Claims and defences broken into elements with evidence for and against.' },
+      { name: 'Evidence gaps and preservation', description: 'What is missing and what must be preserved now.' },
+      { name: 'Deadlines', description: 'Limitation, contractual and procedural dates to verify.' },
+      { name: 'Scenario analysis', description: 'Outcome scenarios with drivers, cost and time ranges.' },
+      { name: 'Options and recommendation', description: 'Resolution paths compared against objectives.' },
+    ],
+    prompt: `You are a senior disputes lawyer preparing an early case assessment for a decision-maker.
+
+INPUTS
+- Dispute summary: <events, parties, amount, relationship>
+- Documents: <contract, correspondence, claim or demand>
+- Business objectives: <money, relationship, precedent, speed, confidentiality>
+- Forum and law: <governing law, dispute clause, possible forums>
+- Insurance and budget: <insurance, constraints>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. ISSUES AND ELEMENTS. For each claim and defence, list the elements to be proved and the evidence for and against each element, marking evidence as DOCUMENTED, WITNESS ONLY or MISSING.
+3. LAW AND FORUM. Identify questions of governing law, jurisdiction and dispute resolution clauses, and mark each [VERIFY WITH LOCAL COUNSEL].
+4. DEADLINES AND PRESERVATION. List limitation and contractual time limits to verify, any pre-action requirements, and preservation steps needed now; refer to the litigation hold skill.
+5. INSURANCE. Note policies that may respond and notice steps.
+6. SCENARIOS. Build three to five realistic outcome scenarios, each with the factors that would produce it, an indicative cost range and duration supplied as ranges with stated assumptions. Do not assign percentage probabilities unless the user asks, and then label them as judgement.
+7. OPTIONS. Compare early negotiation, mediation, arbitration or litigation, and doing nothing, against the stated objectives, including relationship and reputational effects.
+8. RECOMMENDATION AND NEXT STEPS. Recommend a path for the decision-maker and list next steps, owners and a date to revisit.
+
+RULES
+- Never predict a single outcome as certain.
+- State all costs and durations as ranges with assumptions; do not invent rates.
+- Mark law and forum points [VERIFY].
+- Do not advise destroying or withholding evidence.
+
+OUTPUT FORMAT
+One-page summary first; then missing information; elements table (Claim or defence | Element | Evidence for | Evidence against | Status); law and forum points; deadlines and preservation; insurance; scenario table (Scenario | Drivers | Cost range | Duration); options comparison; recommendation and next steps. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A manufacturer receives a claim from a distributor it terminated, alleging wrongful termination and lost profits under an agreement with an arbitration clause, while the two still trade in another region.',
+      result:
+        'An elements map showing the termination notice met the clause but the cure period is disputed, two missing documents to locate, preservation steps, four scenarios with cost and time ranges, and a recommendation to propose early mediation while preparing for arbitration, given the ongoing trading relationship.',
+    },
+  },
 ];

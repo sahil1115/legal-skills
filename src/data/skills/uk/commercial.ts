@@ -230,4 +230,73 @@ Missing information; security of tenure finding; key terms table (Term | Provisi
         'A finding that the lease will be contracted out and the warning notice must precede exchange, a break conditioned on full compliance with all covenants and vacant possession flagged as high-risk with softened wording proposed, a recommendation for a photographic schedule of condition to limit repair liability, and a cap on service charge increases.',
     },
   },
+  {
+    id: 'uk-civil-disclosure-planner',
+    name: 'Civil Pre-Action and Disclosure Plan',
+    description: 'Plans pre-action steps and disclosure in English civil litigation, including the Business and Property Courts scheme.',
+    jurisdiction: 'uk',
+    category: 'litigation',
+    tags: ['programme-design', 'disputes', 'discovery', 'pre-litigation', 'deadlines'],
+    sources: [
+      { citation: 'Civil Procedure Rules, including Part 31 and the Practice Direction on Pre-Action Conduct and Protocols', authority: 'primary', publisher: 'Ministry of Justice', jurisdiction: 'uk', url: 'https://www.justice.gov.uk', note: 'Pre-action conduct, sanctions for non-compliance, and standard disclosure in most courts of England and Wales.' },
+      { citation: 'Practice Direction 57AD (Disclosure in the Business and Property Courts)', authority: 'primary', publisher: 'Ministry of Justice', jurisdiction: 'uk', url: 'https://www.justice.gov.uk', note: 'Preservation duties, Initial Disclosure, Extended Disclosure models, the Disclosure Review Document and certificates of compliance.' },
+      { citation: 'Limitation Act 1980', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Limitation periods that pre-action steps do not stop running.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-early-case-assessment', 'us-litigation-hold-builder', 'global-chronology-builder', 'us-privilege-log-builder'],
+    whatItDoes:
+      'Plans the early procedural steps of a civil dispute in England and Wales. It identifies whether a specific pre-action protocol or the general practice direction applies, sets out the letter of claim and response steps and timings, and checks limitation so that pre-action correspondence does not lead a claimant to miss it. It then plans disclosure: preservation duties that apply from when proceedings are contemplated, and, in the Business and Property Courts, Initial Disclosure and the choice of Extended Disclosure models issue by issue in the Disclosure Review Document, with custodians, data sources, search methods, privilege review and certification.',
+    whenToUse:
+      'When a commercial dispute is likely to be litigated in England and Wales, when sending or receiving a letter of claim, when preparing the Disclosure Review Document, and when planning document collection and review. Scotland and Northern Ireland have separate procedures.',
+    inputs: [
+      { name: 'Dispute summary', description: 'Parties, claims, amounts and key dates.', required: true },
+      { name: 'Court and stage', description: 'Likely court or list and the stage of the dispute.', required: true },
+      { name: 'Document landscape', description: 'Custodians, systems, data volumes, and anything held overseas.', required: true },
+      { name: 'Correspondence', description: 'Letters before claim or responses already exchanged.' },
+    ],
+    outputs: [
+      { name: 'Pre-action plan', description: 'Protocol, steps, timings and sanctions risks.' },
+      { name: 'Limitation check', description: 'Limitation questions and protective steps.' },
+      { name: 'Preservation plan', description: 'Preservation duties, notices and custodians.' },
+      { name: 'Disclosure plan', description: 'Initial and Extended Disclosure model choices by issue, search methods and timetable.' },
+      { name: 'Privilege and certification steps', description: 'Privilege review and compliance certificate requirements.' },
+    ],
+    prompt: `You are an English commercial litigator planning pre-action steps and disclosure.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Practice Direction 57AD governs disclosure in the Business and Property Courts; other courts use CPR Part 31. Pre-action requirements, including any consultation on reforms, should be checked [VERIFY current versions].
+
+INPUTS
+- Dispute summary: <parties, claims, amounts, dates>
+- Court and stage: <court or list, stage>
+- Document landscape: <custodians, systems, volumes, overseas data>
+- Correspondence: <letters already exchanged>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. PROTOCOL. Identify whether a specific pre-action protocol applies or the general practice direction, and set out steps: letter of claim content, response period, document exchange, consideration of ADR, and costs sanctions for non-compliance [VERIFY].
+3. LIMITATION. Identify limitation questions for each claim and whether a standstill agreement or protective issue of proceedings is needed; never assume pre-action steps stop time running [VERIFY].
+4. PRESERVATION. Set out preservation duties that apply once proceedings are contemplated, preservation notices to custodians and third parties, and suspension of deletion policies.
+5. DISCLOSURE PATHWAY. For the Business and Property Courts, plan Initial Disclosure and whether to seek to dispense with it, then propose Extended Disclosure models for each issue for disclosure with reasons; for other courts, plan standard disclosure.
+6. DATA PLAN. List custodians, sources, date ranges, search methods including technology-assisted review, overseas data and data protection issues.
+7. PRIVILEGE. Plan privilege review and logging, including litigation and legal advice privilege questions [VERIFY].
+8. CERTIFICATION. Note the certificate of compliance and the duties of the parties and their lawyers.
+9. TIMETABLE. Build a timetable with key dates.
+
+RULES
+- Never state limitation dates as settled; show the analysis and mark [VERIFY].
+- Never advise destroying or withholding documents.
+- Mark rules and timings [VERIFY].
+
+OUTPUT FORMAT
+Missing information; pre-action plan; limitation table (Claim | Period | Start | Issue); preservation plan; disclosure model table (Issue | Model | Reason); data plan; privilege steps; certification; timetable. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A UK manufacturer intends to sue a supplier in the Commercial Court for defective components delivered five and a half years ago, with relevant emails across three custodians and a supplier portal.',
+      result:
+        'A limitation flag requiring urgent analysis of contract and negligence periods and a possible standstill, a pre-action plan under the practice direction, preservation notices for three custodians and the portal, Extended Disclosure models proposed issue by issue, and a timetable.',
+    },
+  },
 ];

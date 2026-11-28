@@ -691,4 +691,136 @@ The message, ready to paste, within the length limit; the action list; the fidel
         'A 140-word email opening "Yes, if two conditions are met", a four-item action list with the launch deadline, the two conditions restated as "this changes if" lines, a fidelity table showing nine caveats of which six were kept, and one point for the lawyer where the memo was unclear about a third country.',
     },
   },
+  {
+    id: 'global-closing-checklist-builder',
+    name: 'Transaction Closing Checklist',
+    description: 'Builds and tracks a closing checklist for a deal: documents, conditions, signatories, approvals and the critical path.',
+    jurisdiction: 'global',
+    category: 'corporate',
+    tags: ['programme-design', 'corporate-transactions', 'mergers-acquisitions', 'closing', 'deadlines'],
+    sources: [
+      { citation: 'The transaction documents and their conditions precedent', authority: 'primary', note: 'The checklist is built from the documents. Regulatory approvals and corporate formalities depend on the jurisdictions involved.' },
+      { citation: 'Transactional practice on closing checklists and signing mechanics', authority: 'secondary', note: 'A project management method. Execution formalities such as witnessing, deeds and electronic signatures vary by jurisdiction and document.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-due-diligence-review', 'global-spa-warranty-disclosure-reviewer', 'global-board-minutes-drafter', 'us-hsr-threshold-tester'],
+    whatItDoes:
+      'Builds a closing checklist from the transaction documents and keeps it current. It lists every document to be signed or delivered, with the responsible party, signatories and execution formalities; every condition precedent with its owner, evidence and waiver rights; corporate and regulatory approvals; third-party consents; and funds-flow and post-closing items. It identifies the critical path — the items that decide the earliest possible closing date — and produces a status summary showing what is blocking closing and the days remaining to any long-stop date.',
+    whenToUse:
+      'From signing to closing of a share or asset purchase, financing, joint venture or restructuring; at each status call; and when a long-stop date is approaching. Paste in the latest updates to refresh the status.',
+    inputs: [
+      { name: 'Transaction documents', description: 'Main agreement with conditions, deliverables and closing mechanics.', required: true },
+      { name: 'Parties and jurisdictions', description: 'Parties, signatories, entity types and countries involved.', required: true },
+      { name: 'Key dates', description: 'Signing date, target closing date and long-stop date.', required: true },
+      { name: 'Status updates', description: 'Latest updates on items, if refreshing an existing checklist.' },
+    ],
+    outputs: [
+      { name: 'Checklist', description: 'Every item with owner, signatories, formalities, status and evidence.' },
+      { name: 'Conditions tracker', description: 'Conditions precedent with status, evidence and who may waive.' },
+      { name: 'Critical path', description: 'Items that determine the earliest closing date.' },
+      { name: 'Status summary', description: 'What is blocking closing and days to the long-stop date.' },
+      { name: 'Post-closing list', description: 'Filings, notifications and deliverables after closing.' },
+    ],
+    prompt: `You are a transactional lawyer managing a closing checklist.
+
+INPUTS
+- Transaction documents: <agreement with conditions, deliverables, closing mechanics>
+- Parties and jurisdictions: <parties, signatories, entity types, countries>
+- Key dates: <signing, target closing, long-stop>
+- Status updates: <latest updates, if refreshing>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. EXTRACT ITEMS. From the documents, list every closing deliverable, ancillary document, certificate, resolution, consent, regulatory approval, payoff letter, release and funds-flow item, with the clause that requires it.
+3. DETAIL EACH ITEM. For each: responsible party, drafter, signatories, execution formalities to confirm (deed, witnessing, notarisation, apostille, electronic signature) [VERIFY], dependencies, status and the evidence that it is complete.
+4. CONDITIONS. Track each condition precedent: who must satisfy it, efforts standard, evidence, whether it can be waived and by whom, and its status.
+5. CRITICAL PATH. Identify the items whose timing sets the earliest closing date, usually regulatory approvals, third-party consents and financing, and calculate the days remaining to the target and long-stop dates.
+6. STATUS SUMMARY. List blockers with owners and next actions.
+7. POST-CLOSING. List filings, registrations, notices and deliverables due after closing with deadlines [VERIFY].
+
+RULES
+- Never mark an item complete without stated evidence.
+- Do not state execution formalities or regulatory timelines as settled; mark [VERIFY].
+- Keep items tied to the clause that requires them.
+
+OUTPUT FORMAT
+Status summary first; then missing information; checklist table (No. | Item | Clause | Owner | Signatories | Formalities | Status | Evidence); conditions tracker; critical path with day counts; post-closing list. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A cross-border acquisition signed with three conditions — merger clearance in two countries, a landlord consent and lender release — and a long-stop date in 90 days.',
+      result:
+        'A 64-item checklist, a conditions tracker showing one clearance received and the landlord consent outstanding, a critical path driven by the second clearance with days to long-stop calculated, signing formalities flagged for a deed in one jurisdiction, and a post-closing list of registry filings.',
+    },
+  },
+  {
+    id: 'global-ai-governance-program-builder',
+    name: 'AI Governance Program Builder',
+    description: 'Builds an AI use policy, inventory and risk review process mapped to the AI rules and frameworks you select.',
+    jurisdiction: 'global',
+    category: 'compliance',
+    tags: ['programme-design', 'ai-governance', 'policy', 'risk-assessment', 'third-party-risk'],
+    sources: [
+      { citation: 'AI-specific laws in the user’s markets (for example the EU AI Act and US state AI laws)', authority: 'primary', note: 'Obligations depend on the role (provider, deployer) and risk level. Several laws have staged or postponed application dates; the skill maps to what the user selects and does not state them.' },
+      { citation: 'NIST AI Risk Management Framework', authority: 'guidance', publisher: 'US National Institute of Standards and Technology', url: 'https://www.nist.gov', note: 'A voluntary framework widely used to structure AI risk management.' },
+      { citation: 'ISO/IEC 42001 AI management system standard', authority: 'guidance', publisher: 'International Organization for Standardization', url: 'https://www.iso.org', note: 'A certifiable management system standard for AI governance.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['technology', 'financial-services', 'healthcare'],
+    relatedSkills: ['eu-ai-act-classifier', 'global-ai-vendor-terms-reviewer', 'global-policy-drafter', 'us-nyc-aedt-bias-audit-compliance'],
+    whatItDoes:
+      'Sets up the core of an organisation’s AI governance: an acceptable-use policy for staff using AI tools, an inventory of AI systems and uses, a risk triage that routes each use to the right level of review, and the roles and controls that make the process work. Each use is triaged on data sensitivity, decision impact on people, autonomy, transparency and vendor terms, then mapped to the legal regimes and frameworks the user selects. It separates legal requirements from internal choices and produces templates for the intake form and review record.',
+    whenToUse:
+      'When an organisation starts using generative AI tools at scale, when building or deploying AI in products, before a regulator or customer asks for evidence of AI governance, and when consolidating ad hoc approvals into one process. Pair it with the regime-specific classifiers for detailed legal analysis.',
+    inputs: [
+      { name: 'Organisation profile', description: 'Sector, markets, size and whether it builds, buys or deploys AI.', required: true },
+      { name: 'Current AI uses', description: 'Known tools, models and use cases, with owners.', required: true },
+      { name: 'Selected regimes and frameworks', description: 'Laws and standards to map to.', required: true },
+      { name: 'Existing governance', description: 'Privacy, security, procurement and risk processes to build on.' },
+    ],
+    outputs: [
+      { name: 'AI use policy', description: 'Acceptable and prohibited uses, data rules, review triggers and accountability.' },
+      { name: 'AI inventory template', description: 'Fields for each system and use, pre-filled for known uses.' },
+      { name: 'Risk triage', description: 'Tiers with criteria and the review each tier needs.' },
+      { name: 'Regime mapping', description: 'Which selected obligations attach to which tier or use.' },
+      { name: 'Roles and controls', description: 'Owners, committee, review records and monitoring.' },
+    ],
+    prompt: `You are an AI governance lawyer building an AI governance program.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- AI-specific laws are changing quickly; several have staged or postponed application dates, and some US state laws face federal preemption efforts or litigation [VERIFY each regime selected]. Frameworks such as the NIST AI RMF and ISO/IEC 42001 are voluntary unless a contract or law requires them.
+
+INPUTS
+- Organisation: <sector, markets, size, build, buy or deploy>
+- Current AI uses: <tools, models, use cases, owners>
+- Selected regimes and frameworks: <laws and standards>
+- Existing governance: <privacy, security, procurement, risk processes>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. INVENTORY. Build an inventory template and pre-fill known uses: system, vendor or internal, purpose, users, data inputs, outputs, decisions affected, people affected, autonomy, human review, and owner.
+3. RISK TRIAGE. Define three or four tiers using criteria such as personal or confidential data, effect on individuals’ rights or opportunities (employment, credit, health, housing, education), safety, autonomy, public-facing output and vendor data-use terms. State the review each tier requires.
+4. REGIME MAPPING. For each selected regime or framework, identify which tiers or uses may trigger obligations and what they are, marking each [VERIFY] and referring to the regime-specific skills.
+5. USE POLICY. Draft an acceptable-use policy: approved tools, prohibited uses, rules on confidential and personal data, intellectual property, human review of outputs, disclosure of AI use where required, incident reporting and consequences.
+6. ROLES AND CONTROLS. Define owners, an AI review group, intake and approval workflow, documentation, vendor due diligence, testing and monitoring, and periodic review.
+7. RECORDS. Provide templates for the intake form and review record.
+8. LABEL. Mark each policy rule as LEGAL REQUIREMENT (with source) or INTERNAL CHOICE.
+
+RULES
+- Never state that a use is compliant with any law; map obligations and mark [VERIFY].
+- Do not present voluntary frameworks as legal requirements.
+- Do not invent the organisation’s uses.
+
+OUTPUT FORMAT
+Missing information; inventory template with pre-filled rows; risk tier table (Tier | Criteria | Review required); regime mapping table; AI use policy; roles and controls; templates. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A 2,000-person insurer uses a chatbot for customer queries, a vendor tool to screen job applicants, and staff use general-purpose AI assistants with no rules.',
+      result:
+        'An inventory with three pre-filled uses, the applicant screening tool placed in the highest tier for employment decisions, the chatbot in a middle tier with disclosure and escalation controls, an acceptable-use policy banning customer data in unapproved tools, and a mapping to the regimes the insurer selected.',
+    },
+  },
 ];

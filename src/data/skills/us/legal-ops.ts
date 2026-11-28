@@ -527,4 +527,71 @@ Missing information; triage summary; barrier verification plan; response steps; 
         'Triage flagging the state statutory-damages exposure and a response deadline, a verification plan testing checkout with two screen readers, response steps including preservation and insurer notice, a remediation table prioritising unlabeled form fields and a keyboard trap at payment, and governance measures including vendor contract terms.',
     },
   },
+  {
+    id: 'us-cpsc-product-reporting-triage',
+    name: 'CPSC Product Safety Reporting Triage',
+    description: 'Triages whether a consumer product issue must be reported to the CPSC and plans the report, investigation and recall.',
+    jurisdiction: 'us',
+    category: 'regulatory',
+    tags: ['incident-response', 'assessment', 'product-safety', 'consumer-protection', 'deadlines'],
+    sources: [
+      { citation: 'Consumer Product Safety Act', authority: 'primary', publisher: 'United States Congress', jurisdiction: 'us', url: 'https://www.cpsc.gov', note: 'Duties of manufacturers, importers, distributors and retailers to report defects that could create a substantial product hazard, unreasonable risks of serious injury or death, and certain lawsuits.' },
+      { citation: 'CPSC regulations and guidance on reporting and recalls', authority: 'regulator', publisher: 'US Consumer Product Safety Commission', jurisdiction: 'us', url: 'https://www.cpsc.gov', note: 'How the Commission reads the reporting timing, the information to report, and the Fast Track recall program. Civil penalties for late reporting have been significant.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['retail-consumer'],
+    relatedSkills: ['eu-gpsr-product-safety-checker', 'eu-product-liability-directive-readiness', 'us-insurance-tender-tracker', 'us-litigation-hold-builder'],
+    whatItDoes:
+      'Triages a consumer product safety issue — an incident report, a pattern of complaints, a test failure or a lawsuit — and decides whether it may trigger a duty to report to the Consumer Product Safety Commission. It applies the reporting triggers, explains the short timing the Commission expects once a company has reportable information, and warns that a company is often treated as knowing what its employees know. It sets up the investigation the Commission allows before reporting, lists the information the initial report needs, and plans corrective action, including the Fast Track program, while preserving documents and coordinating with insurers and retailers.',
+    whenToUse:
+      'When a business that makes, imports, distributes or sells consumer products learns of an injury, near miss, fire, choking incident, complaint trend or failed test; when a lawsuit alleges a product caused serious injury; and when reviewing a product safety programme. Late reporting is a frequent basis for civil penalties.',
+    inputs: [
+      { name: 'Product and role', description: 'Product, units sold and distribution, and whether you manufacture, import, distribute or retail it.', required: true },
+      { name: 'Incident information', description: 'Incidents, injuries, complaints, test results and dates each became known and to whom.', required: true },
+      { name: 'Applicable standards', description: 'Mandatory or voluntary standards that apply to the product.' },
+      { name: 'Lawsuits and claims', description: 'Any lawsuits or claims involving the product.' },
+    ],
+    outputs: [
+      { name: 'Trigger analysis', description: 'Each reporting trigger tested against the facts.' },
+      { name: 'Knowledge and timing analysis', description: 'When reportable information arose and the timing that applies.' },
+      { name: 'Investigation plan', description: 'Steps and time limits for investigating before reporting.' },
+      { name: 'Initial report outline', description: 'Information to include in a report.' },
+      { name: 'Corrective action plan', description: 'Fast Track and recall options, communications and preservation.' },
+    ],
+    prompt: `You are a US product safety lawyer triaging a possible CPSC reporting obligation.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- The Commission expects a report promptly once a company obtains information that reasonably supports the conclusion that a product contains a defect that could create a substantial product hazard or creates an unreasonable risk of serious injury or death, and interprets this as a short period with a limited time for investigation [VERIFY the current regulations and guidance]. Separate requirements apply to reporting certain lawsuits [VERIFY].
+
+INPUTS
+- Product and role: <product, units, distribution, role>
+- Incident information: <incidents, injuries, complaints, tests; when known and by whom>
+- Standards: <mandatory and voluntary standards>
+- Lawsuits and claims: <details>
+
+TASK
+1. MISSING INFORMATION. List what you need, especially dates of first awareness.
+2. TRIGGERS. Test each trigger: failure to comply with a mandatory consumer product safety rule or ban; a defect that could create a substantial product hazard, considering pattern of defect, number of units, severity of risk and likelihood of injury; an unreasonable risk of serious injury or death; and lawsuit reporting triggers [VERIFY]. Do not conclude NO TRIGGER where information is missing.
+3. KNOWLEDGE AND TIMING. Identify when the company obtained information that may be reportable, counting information received by employees and agents, and calculate the timing that may apply [VERIFY].
+4. INVESTIGATION. Plan a focused investigation within the time the Commission allows, with owners and dates, and state that uncertainty is not a reason to delay reporting.
+5. INITIAL REPORT. Outline the information for the report: company, product identification, defect or failure, injuries, units and distribution, and corrective action contemplated.
+6. CORRECTIVE ACTION. Describe Fast Track and recall options, remedies, notices to retailers and consumers, and inventory holds.
+7. PRESERVATION AND COORDINATION. Preserve documents and samples, notify insurers, coordinate with suppliers and retailers, and prepare for litigation.
+
+RULES
+- Never advise against reporting where a trigger may be met; recommend escalation to counsel.
+- Mark timing and penalty statements [VERIFY].
+- Never suggest altering or discarding samples, test data or complaints.
+
+OUTPUT FORMAT
+Reporting recommendation and timing first; then missing information; trigger table (Trigger | Facts | Status); knowledge timeline; investigation plan; report outline; corrective action plan; preservation and coordination. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A kitchen appliance importer’s customer service team has logged eleven reports of a blender jar cracking during use over three months, including two lacerations, and an internal test reproduced the crack last week.',
+      result:
+        'Triggers for a possible substantial product hazard and unreasonable risk of serious injury flagged, knowledge dated to the customer service reports rather than the test, a recommendation to escalate and report promptly with timing to verify, a report outline, and a Fast Track recall option with retailer stop-sale notices.',
+    },
+  },
 ];

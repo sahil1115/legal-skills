@@ -918,4 +918,143 @@ Missing information; scope finding; role and obligation table; responsible-perso
         'The GPSR applies with no EU responsible person identified, so the product cannot lawfully be sold until one is appointed and named, listings missing manufacturer details and warnings, a risk analysis with no overheating scenario, and an incident plan treating the burn as an accident to notify through the Safety Business Gateway.',
     },
   },
+  {
+    id: 'eu-mica-casp-authorisation-triage',
+    name: 'MiCA Crypto Services Triage',
+    description: 'Triages whether a crypto business needs MiCA authorisation or a white paper, and its main post-authorisation duties.',
+    jurisdiction: 'eu',
+    category: 'regulatory',
+    tags: ['screening', 'financial-services', 'crypto', 'licensing', 'regulatory-change'],
+    sources: [
+      { citation: 'Regulation (EU) 2023/1114 on markets in crypto-assets (MiCA)', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Crypto-asset services requiring authorisation, white papers for offers and admissions to trading, asset-referenced and e-money tokens, conduct and prudential requirements, and market abuse rules.' },
+      { citation: 'ESMA and EBA technical standards, guidelines and statements under MiCA', authority: 'regulator', publisher: 'European Securities and Markets Authority', jurisdiction: 'eu', url: 'https://www.esma.europa.eu', note: 'Detailed requirements, the interim register and statements on the end of the transitional period.' },
+      { citation: 'Regulation (EU) 2023/1113 (transfer of funds and crypto-assets)', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Travel rule obligations for crypto-asset transfers.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['financial-services', 'technology'],
+    relatedSkills: ['sg-payment-services-licensing-triage', 'uk-financial-promotions-checker', 'eu-dora-third-party-reviewer', 'uk-aml-cdd-edd-assessor'],
+    whatItDoes:
+      'Triages a crypto business model under MiCA. It classifies the tokens involved — asset-referenced tokens, e-money tokens, other crypto-assets, or instruments outside MiCA such as financial instruments or genuinely unique non-fungible tokens — and maps each activity to the crypto-asset services that require authorisation, such as custody, operating a trading platform, exchange, execution, placing, transfer, advice and portfolio management. It flags that the transitional period has ended so only authorised providers may serve EU clients, checks reverse-solicitation limits, white paper duties for offers and admissions, and lists the main post-authorisation obligations.',
+    whenToUse:
+      'When launching or expanding a crypto product into the EU, when a non-EU firm has EU users, when issuing or listing a token, when partnering with a CASP, and when reviewing a licensing strategy after the transitional period ended. Non-authorised firms serving EU clients face enforcement and may need to wind down.',
+    inputs: [
+      { name: 'Business model', description: 'Services offered, tokens involved, custody arrangements and revenue model.', required: true },
+      { name: 'Customers and marketing', description: 'Where customers are, how they are acquired and marketing in the EU.', required: true },
+      { name: 'Corporate and licensing status', description: 'Entities, existing licences or registrations, and applications pending.', required: true },
+      { name: 'Token details', description: 'Token design, rights, backing and issuance plans.' },
+    ],
+    outputs: [
+      { name: 'Token classification', description: 'Each token classified with reasons.' },
+      { name: 'Service mapping', description: 'Activities mapped to crypto-asset services requiring authorisation.' },
+      { name: 'Authorisation status analysis', description: 'Whether the business may lawfully serve EU clients now.' },
+      { name: 'White paper and marketing duties', description: 'Requirements for offers, admissions and communications.' },
+      { name: 'Post-authorisation obligations', description: 'Conduct, prudential, custody, travel rule and DORA points.' },
+    ],
+    prompt: `You are an EU financial regulation lawyer triaging a crypto business under MiCA.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- MiCA’s transitional period for crypto-asset service providers ended on 1 July 2026; ESMA stated that only authorised CASPs may provide crypto-asset services in the EU after that date and that unauthorised providers should wind down in an orderly way [VERIFY current ESMA and national positions]. Use the ESMA interim register to confirm any provider’s status [VERIFY].
+
+INPUTS
+- Business model: <services, tokens, custody, revenue>
+- Customers and marketing: <locations, acquisition, EU marketing>
+- Corporate and licensing: <entities, licences, pending applications>
+- Token details: <design, rights, backing, issuance>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. TOKEN CLASSIFICATION. Classify each token as an asset-referenced token, e-money token, other crypto-asset, or outside MiCA (financial instrument, deposit, unique non-fungible token, other exclusions), with reasons [VERIFY borderline cases].
+3. SERVICE MAPPING. Map each activity to crypto-asset services: custody and administration, operating a trading platform, exchange for funds or other crypto-assets, execution of orders, placing, reception and transmission, advice, portfolio management and transfer services.
+4. AUTHORISATION STATUS. Decide whether the business holds authorisation, relies on another permitted entity, or cannot currently serve EU clients; note that pending applications do not permit service after the transitional period [VERIFY].
+5. REVERSE SOLICITATION. Assess whether non-EU firms are relying on reverse solicitation and whether marketing or conduct undermines it.
+6. WHITE PAPERS. Identify white paper, notification and liability duties for offers to the public or admission to trading.
+7. OBLIGATIONS. List main obligations after authorisation: governance, prudential requirements, safeguarding and custody, conflicts, complaints, marketing communications, market abuse, travel rule, AML and DORA.
+8. NEXT STEPS. Recommend steps, including wind-down planning if unauthorised.
+
+RULES
+- Never state that a business may serve EU clients without authorisation; assess and mark [VERIFY].
+- Do not recommend reverse solicitation as a business model.
+- Mark technical requirements [VERIFY].
+
+OUTPUT FORMAT
+Missing information; token classification table; service mapping table (Activity | Service | Authorisation needed); authorisation status; reverse solicitation assessment; white paper duties; obligations list; next steps. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A Singapore-based exchange has 40,000 EU users, runs EU-language marketing, custodies client assets and has a pending MiCA application in one member state.',
+      result:
+        'Exchange, custody and trading platform services mapped as requiring authorisation, the pending application noted as not permitting service after the transitional period ended, reverse solicitation undermined by targeted EU marketing, and next steps including stopping EU onboarding and orderly wind-down planning pending authorisation.',
+    },
+  },
+  {
+    id: 'eu-mdr-device-classification-planner',
+    name: 'EU MDR Device Classification Planner',
+    description: 'Qualifies and classifies a medical device or software under the EU MDR and plans the conformity route and timelines.',
+    jurisdiction: 'eu',
+    category: 'regulatory',
+    tags: ['assessment', 'life-sciences', 'medical-devices', 'regulatory-change', 'software'],
+    sources: [
+      { citation: 'Regulation (EU) 2017/745 on medical devices (MDR)', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Qualification, classification rules, conformity assessment, economic operator duties, clinical evaluation and post-market surveillance. Transitional provisions were extended by Regulation (EU) 2023/607.' },
+      { citation: 'Medical Device Coordination Group guidance, including on qualification and classification of software', authority: 'guidance', publisher: 'European Commission (MDCG)', jurisdiction: 'eu', url: 'https://health.ec.europa.eu', note: 'Widely relied on for software and borderline products.' },
+      { citation: 'Commission proposal for a targeted revision of the MDR and IVDR (December 2025)', authority: 'guidance', publisher: 'European Commission', jurisdiction: 'eu', url: 'https://health.ec.europa.eu', note: 'A proposal, not law. Track its status before relying on any change.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['healthcare', 'technology'],
+    relatedSkills: ['eu-ai-act-classifier', 'eu-product-liability-directive-readiness', 'global-clinical-trial-agreement-reviewer', 'eu-cyber-resilience-act-readiness'],
+    whatItDoes:
+      'Works out whether a product is a medical device under the EU MDR — including standalone software and apps — and, if so, its risk class under the classification rules, with particular attention to the software rule that places many decision-support tools above the lowest class. It then plans the conformity assessment route, whether a notified body is needed, the technical documentation and clinical evaluation required, economic operator roles, registration, and post-market obligations. For devices already on the market under earlier directives it checks eligibility for the extended transitional periods, and it flags interaction with the AI Act for AI-enabled devices.',
+    whenToUse:
+      'When designing a health product or app with a medical purpose, before claims are made in marketing, when planning EU market entry, when transitioning legacy devices, and when adding AI features to a device. Marketing claims can change qualification, so review them together with the product.',
+    inputs: [
+      { name: 'Product description', description: 'What it does, how it works, inputs and outputs, and users.', required: true },
+      { name: 'Intended purpose and claims', description: 'Intended use statement, labelling and marketing claims.', required: true },
+      { name: 'Market status', description: 'Whether already on the market under earlier directives, and certificates held.' },
+      { name: 'Organisation roles', description: 'Manufacturer, authorised representative, importer and distributors.' },
+    ],
+    outputs: [
+      { name: 'Qualification analysis', description: 'Medical device or not, with the medical purpose test.' },
+      { name: 'Classification', description: 'Applicable rules and resulting class, with reasons.' },
+      { name: 'Conformity route', description: 'Notified body involvement, documentation and clinical evidence.' },
+      { name: 'Transition analysis', description: 'Eligibility for extended deadlines for legacy devices.' },
+      { name: 'Obligations plan', description: 'Registration, vigilance, post-market surveillance and AI Act overlap.' },
+    ],
+    prompt: `You are an EU medical device regulatory lawyer qualifying and classifying a product under the MDR.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Transitional periods for legacy devices were extended by Regulation (EU) 2023/607, with deadlines in 2027 and 2028 depending on risk class and conditions [VERIFY]. The Commission proposed a targeted revision of the MDR and IVDR in December 2025; adoption was reported as expected in 2027 [VERIFY status].
+
+INPUTS
+- Product: <function, operation, inputs, outputs, users>
+- Intended purpose and claims: <intended use, labelling, marketing claims>
+- Market status: <legacy status, certificates>
+- Roles: <manufacturer, representative, importer, distributors>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. QUALIFICATION. Decide whether the product has a medical purpose within the device definition (diagnosis, prevention, monitoring, prediction, prognosis, treatment or alleviation of disease or injury, and others), based on intended purpose and claims; for software, apply MDCG qualification guidance; consider accessories and Annex XVI products [VERIFY].
+3. CLASSIFICATION. Apply the classification rules with reasons, including the software rule for information used to take decisions with diagnosis or therapeutic purposes, and state the class [VERIFY borderline cases].
+4. CONFORMITY ROUTE. Identify whether a notified body is required and the conformity assessment options, technical documentation, clinical evaluation and investigation needs, and quality management system.
+5. TRANSITION. For legacy devices, check eligibility for the extended deadlines and conditions such as quality management system and notified body application [VERIFY].
+6. OPERATORS AND REGISTRATION. Map economic operator roles, the person responsible for regulatory compliance, UDI and registration in the EU database.
+7. POST-MARKET. Outline post-market surveillance, vigilance reporting and periodic reports by class.
+8. AI ACT. For AI-enabled devices, flag the AI Act high-risk interaction and refer to the AI Act classifier.
+9. CLAIMS. Identify marketing claims that change the qualification or class.
+
+RULES
+- Never state the final class as settled; mark borderline reasoning [VERIFY].
+- Do not recommend narrowing claims solely to avoid regulation while keeping the medical function.
+- Mark transitional dates and the revision status [VERIFY].
+
+OUTPUT FORMAT
+Missing information; qualification analysis; classification table (Rule | Application | Result); conformity route; transition analysis; operators and registration; post-market plan; AI Act flags; claims review. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A start-up’s smartphone app analyses photos of skin lesions with an AI model and tells users whether to see a dermatologist, and it plans to sell across the EU.',
+      result:
+        'The app qualified as a medical device software because it supports diagnosis, classified above the lowest class under the software rule pending verification, requiring a notified body, clinical evaluation and a quality management system, with AI Act high-risk interaction flagged and a marketing claim of "detects cancer" identified as raising the risk further.',
+    },
+  },
 ];

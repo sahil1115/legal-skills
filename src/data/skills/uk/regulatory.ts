@@ -238,4 +238,141 @@ Open with the scope conclusion and whether children's assessments are required. 
         'Scope confirmed as a user-to-user service with UK links, the illegal content assessment updated with grooming risk rated higher because of the new video feature, the children’s access assessment concluding children are likely to access the service because self-declared age checks are not effective, a children’s risk assessment by age band, measures mapped to Ofcom codes with one documented alternative measure, and the feature launch flagged as a significant change requiring reassessment first.',
     },
   },
+  {
+    id: 'uk-procurement-act-bid-checker',
+    name: 'Procurement Act Bid Checker',
+    description: 'Checks a supplier’s bid or a contracting authority’s process under the Procurement Act 2023, with exclusion risk.',
+    jurisdiction: 'uk',
+    category: 'regulatory',
+    tags: ['assessment', 'review', 'public-procurement', 'deadlines', 'exclusions'],
+    sources: [
+      { citation: 'Procurement Act 2023', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'In force for procurements started on or after 24 February 2025. Covers procedures, conditions of participation, award, exclusion and debarment, standstill, remedies and contract management.' },
+      { citation: 'Procurement Regulations 2024 and Cabinet Office guidance', authority: 'regulator', publisher: 'Cabinet Office', jurisdiction: 'uk', url: 'https://www.gov.uk', note: 'Notice requirements, the central digital platform and guidance on exclusions, debarment and payments compliance. Guidance is updated periodically.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['public-sector'],
+    relatedSkills: ['us-far-dfars-flowdown', 'uk-bribery-act-reviewer', 'uk-failure-to-prevent-fraud', 'uk-modern-slavery-statement-builder'],
+    whatItDoes:
+      'Supports either side of a public contract under the Procurement Act 2023. For a supplier it checks registration on the central digital platform, conditions of participation, the award criteria and how the bid answers them, and the exclusion grounds — mandatory and discretionary — that could disqualify the supplier or associated persons and subcontractors, with evidence of self-cleaning. For an authority it checks the procedure, notices, timelines, assessment summaries and the standstill period. Both sides get a remedies timeline so that a challenge is not lost to time limits.',
+    whenToUse:
+      'When bidding for a UK public contract, when a supplier has a history that might trigger an exclusion ground, when an authority is designing a procurement, after an award decision is announced, and when considering a challenge. The 2023 Act replaced the previous regulations, and some older procurements still run under the old rules.',
+    inputs: [
+      { name: 'Procurement documents', description: 'Tender notice, tender documents, award criteria and any assessment summary.', required: true },
+      { name: 'Your side', description: 'Supplier or contracting authority, and the stage of the procurement.', required: true },
+      { name: 'Supplier history', description: 'For suppliers: relevant convictions, breaches, poor performance, insolvency, and associated persons and subcontractors.' },
+      { name: 'Award information', description: 'Award notice and dates, if after award.' },
+    ],
+    outputs: [
+      { name: 'Regime and procedure check', description: 'Whether the Act applies and the procedure used.' },
+      { name: 'Exclusion risk analysis', description: 'Mandatory and discretionary grounds tested, with self-cleaning evidence.' },
+      { name: 'Bid or process review', description: 'Criteria, weightings, notices and assessment summaries.' },
+      { name: 'Timeline and remedies', description: 'Standstill and challenge deadlines with calculations.' },
+      { name: 'Action list', description: 'Steps for the supplier or authority.' },
+    ],
+    prompt: `You are a UK public procurement lawyer advising under the Procurement Act 2023.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- The Act applies to procurements started on or after 24 February 2025; earlier procurements continue under the previous regulations. The standstill period after a contract award notice is reported as eight working days, and the debarment list and payments compliance notices are operating, with guidance updated in 2026 [VERIFY each].
+
+INPUTS
+- Procurement documents: <tender notice, documents, criteria, assessment summary>
+- Your side: <supplier or authority; stage>
+- Supplier history: <convictions, breaches, poor performance, insolvency, associated persons, subcontractors>
+- Award information: <award notice and dates>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. REGIME. Confirm whether the Act or the previous regulations apply, and whether the contract is covered, exempted or a light-touch or defence contract [VERIFY].
+3. PROCEDURE AND NOTICES. Identify the procedure and check required notices on the central digital platform and their timing.
+4. CONDITIONS AND CRITERIA. Review conditions of participation and award criteria with weightings, and for a supplier map each criterion to the bid response.
+5. EXCLUSIONS. Test mandatory and discretionary exclusion grounds for the supplier, connected persons, associated persons and subcontractors. For each ground present, record the facts, whether the circumstances are likely to occur again, and evidence of self-cleaning. Check the debarment list [VERIFY].
+6. ASSESSMENT SUMMARIES. After award, check the assessment summary for the reasons and scores provided.
+7. TIMELINE AND REMEDIES. Calculate standstill and challenge time limits from the relevant dates, showing the calculation [VERIFY], and note automatic suspension where applicable.
+8. ACTIONS. List steps for your side.
+
+RULES
+- Never state that a supplier will or will not be excluded; assess risk and evidence.
+- Mark time limits and thresholds [VERIFY].
+- Do not suggest concealing exclusion-relevant information; it can itself be a ground.
+
+OUTPUT FORMAT
+Missing information; regime finding; procedure and notice check; criteria review; exclusion table (Ground | Mandatory or discretionary | Facts | Self-cleaning | Risk); assessment summary review; timeline table; actions. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'An IT services company bidding for a council contract had a director convicted of a fraud offence four years ago and a contract terminated early by another authority last year.',
+      result:
+        'The conviction analysed as a possible mandatory ground and the termination as a discretionary poor-performance ground, a self-cleaning evidence list (director removed, new controls, remediation), a check of the debarment list, and a bid timeline with the standstill calculation after award.',
+    },
+  },
+  {
+    id: 'uk-financial-promotions-checker',
+    name: 'UK Financial Promotions Checker',
+    description: 'Checks marketing for financial products and crypto against the UK financial promotion restriction and FCA rules.',
+    jurisdiction: 'uk',
+    category: 'regulatory',
+    tags: ['review', 'financial-services', 'advertising', 'consumer-protection', 'crypto'],
+    sources: [
+      { citation: 'Financial Services and Markets Act 2000 and the Financial Promotion Order', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'The restriction on communicating financial promotions unless made or approved by an authorised person or exempt, including the regime for approving promotions of unauthorised firms.' },
+      { citation: 'FCA Handbook rules on financial promotions, including COBS 4, and the Consumer Duty', authority: 'regulator', publisher: 'Financial Conduct Authority', jurisdiction: 'uk', url: 'https://www.fca.org.uk', note: 'Fair, clear and not misleading standard, risk warnings, restricted mass market investment rules, cryptoasset promotion rules and consumer understanding expectations.' },
+      { citation: 'FCA guidance on social media and finfluencers', authority: 'guidance', publisher: 'Financial Conduct Authority', jurisdiction: 'uk', url: 'https://www.fca.org.uk', note: 'How the rules apply to social media and to promoters paid by firms.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['financial-services'],
+    relatedSkills: ['uk-fca-consumer-duty-outcome-assessment', 'global-marketing-claims-reviewer', 'eu-mica-casp-authorisation-triage'],
+    whatItDoes:
+      'Reviews marketing for financial products and services aimed at UK audiences — ads, web pages, apps, emails, social posts and influencer content. It first decides whether the communication is a financial promotion and whether it can lawfully be communicated: by an authorised firm with the right permission, approved by an authorised approver, or under an exemption. It then checks content against the fair, clear and not misleading standard, required risk warnings and balance, rules for restricted investments and cryptoassets (including cooling-off and appropriateness steps where required), and the Consumer Duty’s focus on consumer understanding.',
+    whenToUse:
+      'Before publishing marketing for investments, lending, payments, insurance or cryptoassets in the UK, when using influencers or affiliates, when an unauthorised firm needs a promotion approved, and after an FCA intervention. Communicating an unlawful financial promotion can be a criminal offence.',
+    inputs: [
+      { name: 'Promotion', description: 'The content in full, with format, placement and audience.', required: true },
+      { name: 'Product and firm', description: 'The product, the firm’s authorisation and permissions, and any approver.', required: true },
+      { name: 'Audience', description: 'Retail or professional, targeting and channels.', required: true },
+      { name: 'Journey', description: 'What happens after a consumer clicks, including onboarding steps.' },
+    ],
+    outputs: [
+      { name: 'Gateway analysis', description: 'Whether it is a financial promotion and the lawful route to communicate it.' },
+      { name: 'Content review', description: 'Fair, clear and not misleading findings, balance and warnings.' },
+      { name: 'Product-specific rules', description: 'Restricted investment, crypto, credit or other specific requirements.' },
+      { name: 'Consumer Duty check', description: 'Consumer understanding and target market fit.' },
+      { name: 'Required changes', description: 'Drafted changes and approval steps.' },
+    ],
+    prompt: `You are a UK financial regulation lawyer reviewing a financial promotion.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Approvers of promotions for unauthorised firms need specific permission since 2024, and cryptoasset promotions have been within the regime since 2023, with further changes as the UK cryptoasset regulatory regime is introduced [VERIFY current rules and commencement]. The Consumer Duty applies to retail customers [VERIFY].
+
+INPUTS
+- Promotion: <content, format, placement, audience>
+- Product and firm: <product, authorisation, permissions, approver>
+- Audience: <retail or professional, targeting, channels>
+- Journey: <post-click steps>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. IS IT A PROMOTION. Decide whether the communication is an invitation or inducement to engage in investment activity or claims management in the course of business, and whether it is real-time or non-real-time.
+3. LAWFUL ROUTE. Identify the route: communicated by an authorised firm with relevant permission, approved by an authorised approver with the needed permission, or within an exemption, testing each condition [VERIFY].
+4. CONTENT. Check fair, clear and not misleading; balance of benefits and risks; prominence of risk warnings; past performance and projections; comparisons; and suitability for the medium, including character-limited social posts.
+5. PRODUCT RULES. Apply product-specific rules: restricted mass market investments, cryptoassets (risk warnings, personalised risk warning, cooling-off and appropriateness), consumer credit, and others [VERIFY].
+6. CONSUMER DUTY. Assess whether the promotion supports consumer understanding for the target market and avoids foreseeable harm.
+7. INFLUENCERS AND AFFILIATES. Check responsibility, approval and record keeping for third-party promoters.
+8. CHANGES. Draft changes and list approval and record-keeping steps.
+
+RULES
+- Never state that a promotion is compliant; give findings.
+- Mark rules and dates [VERIFY].
+- Do not suggest routes that avoid the restriction by artificial structuring.
+
+OUTPUT FORMAT
+Missing information; gateway analysis; content findings; product-specific rules; Consumer Duty check; influencer points; required changes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A fintech app with an e-money licence plans TikTok ads by paid creators promoting a new crypto investment feature provided through a partner exchange.',
+      result:
+        'The ads treated as cryptoasset financial promotions requiring a lawful route, the e-money licence noted as not covering them so approval or the partner’s communication must be confirmed, missing risk warnings in the creator scripts, cooling-off and appropriateness checks in the journey, and creator contract and record-keeping steps.',
+    },
+  },
 ];

@@ -930,4 +930,71 @@ Missing information; facts matrix (Factor | Facts for employment | Facts against
         'A facts matrix weighing heavily toward employment, a likely employee finding for CPP and EI and employment standards, a dependent-contractor analysis at minimum for notice purposes, an exposure list including source deductions, and options for conversion or restructuring.',
     },
   },
+  {
+    id: 'ca-competition-act-merger-notification-planner',
+    name: 'Competition Act Merger Notification',
+    description: 'Tests Canadian pre-merger notification thresholds and plans the filing, waiting period and substantive review risk.',
+    jurisdiction: 'ca',
+    category: 'corporate',
+    tags: ['assessment', 'corporate-transactions', 'mergers-acquisitions', 'transaction-clearance', 'competition-law'],
+    sources: [
+      { citation: 'Competition Act (Canada), Part IX and merger provisions', authority: 'primary', publisher: 'Parliament of Canada', jurisdiction: 'ca', url: 'https://laws-lois.justice.gc.ca', note: 'Notifiable transactions, party-size and transaction-size thresholds, waiting periods, exemptions and advance ruling certificates. Amended substantially in 2023 and 2024.' },
+      { citation: 'Competition Bureau merger guidelines, procedures guide and annual threshold announcements', authority: 'guidance', publisher: 'Competition Bureau Canada', jurisdiction: 'ca', url: 'https://competition-bureau.canada.ca', note: 'The transaction-size threshold is set annually; it was announced as unchanged at C$93 million for 2026. Filing fees are adjusted annually.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['ca-investment-canada-act-planner', 'us-hsr-threshold-tester', 'au-accc-merger-notification-planner', 'eu-foreign-subsidies-regulation-screener'],
+    whatItDoes:
+      'Decides whether a transaction with a Canadian connection must be notified to the Competition Bureau before closing. It applies the party-size and transaction-size thresholds to the specific deal type — asset purchase, share acquisition, amalgamation, combination or acquisition of an interest in an unincorporated entity — and the shareholding percentages that trigger notification, then checks exemptions and the option of an advance ruling certificate. It sets out the waiting periods and supplementary information requests, flags the longer look-back period during which the Bureau can challenge non-notified mergers, and lists the substantive risk factors the Bureau weighs under the amended law.',
+    whenToUse:
+      'At the start of any acquisition, merger or joint venture involving Canadian assets, revenues or businesses; when setting the deal timetable and conditions; and when a transaction is below the thresholds but could raise competition concerns. Pair it with the Investment Canada Act planner for foreign buyers.',
+    inputs: [
+      { name: 'Transaction structure', description: 'Deal type, parties, target, percentage acquired and consideration.', required: true },
+      { name: 'Financial data', description: 'Canadian assets and revenues of the parties and affiliates, and of the target.', required: true },
+      { name: 'Market information', description: 'Overlaps, market shares, customers and competitors in Canada.' },
+      { name: 'Timetable', description: 'Signing, target closing and other filings.' },
+    ],
+    outputs: [
+      { name: 'Threshold analysis', description: 'Party-size, transaction-size and shareholding tests with calculations.' },
+      { name: 'Exemptions and ruling options', description: 'Available exemptions and advance ruling certificate strategy.' },
+      { name: 'Timeline', description: 'Waiting periods, supplementary information request risk and closing conditions.' },
+      { name: 'Substantive risk flags', description: 'Factors the Bureau may consider, including any structural presumptions.' },
+      { name: 'Coordination plan', description: 'Alignment with Investment Canada Act and other filings.' },
+    ],
+    prompt: `You are a Canadian competition lawyer assessing pre-merger notification.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- The transaction-size threshold was announced as unchanged at C$93 million for 2026, with the party-size threshold at C$400 million [VERIFY]. Amendments in 2023 and 2024 extended the period during which non-notified mergers can be challenged, changed the substantive test and introduced structural presumptions based on market shares and concentration [VERIFY current law]. The filing fee is adjusted annually [VERIFY].
+
+INPUTS
+- Transaction: <deal type, parties, target, percentage, consideration>
+- Financial data: <Canadian assets and revenues of parties, affiliates and target>
+- Market information: <overlaps, shares, customers, competitors>
+- Timetable: <signing, closing, other filings>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. PARTY-SIZE TEST. Calculate combined Canadian assets and revenues in, from and into Canada of the parties and affiliates against the threshold, showing the calculation [VERIFY].
+3. TRANSACTION-SIZE TEST. Apply the test for the deal type, based on the target’s Canadian assets or revenues from those assets, and the shareholding thresholds for public and private corporations, unincorporated entities and combinations [VERIFY].
+4. EXEMPTIONS. Check exemptions such as affiliate transactions and certain ordinary-course or financing transactions, and assess whether an advance ruling certificate or no-action letter is suitable [VERIFY].
+5. TIMELINE. Set out the initial waiting period, supplementary information request risk and its effect, and closing conditions.
+6. SUBSTANTIVE RISK. Identify horizontal and vertical overlaps, market shares, and whether structural presumptions may apply, and list factors the Bureau considers, including effects on labour markets [VERIFY].
+7. NON-NOTIFIABLE DEALS. If below thresholds, note the Bureau’s ability to review within the look-back period and whether voluntary notification may be advisable [VERIFY].
+8. COORDINATION. Align with the Investment Canada Act and other filings.
+
+RULES
+- Never state that a deal is not notifiable without data for each test.
+- Mark thresholds, periods and fees [VERIFY].
+- Do not suggest structuring solely to stay below thresholds.
+
+OUTPUT FORMAT
+Missing information; threshold table (Test | Figure | Threshold | Result); exemptions and ruling options; timeline; substantive risk flags; non-notifiable deal notes; coordination plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A US building-products company plans to buy all the shares of a private Ontario distributor whose Canadian assets are about C$120 million, and both companies sell to the same Canadian retailers.',
+      result:
+        'Party-size and transaction-size thresholds both met subject to verification, no exemption available, an advance ruling certificate request recommended given a horizontal overlap, a timeline with the waiting period and supplementary information request risk, and coordination with an Investment Canada Act notification.',
+    },
+  },
 ];

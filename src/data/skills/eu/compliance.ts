@@ -620,4 +620,72 @@ Missing information; framework analysis; block exemption finding; hardcore table
         'A selective system eligible for the safe harbour subject to shares, the marketplace ban flagged as potentially permissible with justification while a ban on dealers’ own websites would not be, the minimum advertised price policy flagged as high risk of indirect resale price maintenance, and the five-year non-compete flagged as excluded, with replacement wording.',
     },
   },
+  {
+    id: 'eu-foreign-subsidies-regulation-screener',
+    name: 'Foreign Subsidies Regulation Screener',
+    description: 'Screens an EU acquisition or public tender for Foreign Subsidies Regulation notification and data needs.',
+    jurisdiction: 'eu',
+    category: 'corporate',
+    tags: ['screening', 'corporate-transactions', 'mergers-acquisitions', 'transaction-clearance', 'public-procurement'],
+    sources: [
+      { citation: 'Regulation (EU) 2022/2560 on foreign subsidies distorting the internal market', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Mandatory notification of concentrations and public procurement procedures above thresholds, standstill obligations, and the Commission’s ex officio powers.' },
+      { citation: 'Implementing Regulation and Commission guidance under the FSR, and the first review report', authority: 'regulator', publisher: 'European Commission', jurisdiction: 'eu', url: 'https://competition-policy.ec.europa.eu', note: 'Notification forms, information on foreign financial contributions, and planned targeted adjustments. Thresholds remain as legislated until amended.' },
+    ],
+    lastReviewed: '2026-11-28',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['public-sector', 'energy-infrastructure'],
+    relatedSkills: ['us-hsr-threshold-tester', 'uk-nsi-transaction-screener', 'ca-competition-act-merger-notification-planner', 'global-closing-checklist-builder'],
+    whatItDoes:
+      'Screens whether an acquisition, merger, joint venture or bid in an EU public procurement must be notified under the Foreign Subsidies Regulation. It tests the concentration thresholds based on the EU turnover of the target or joint venture and the foreign financial contributions received by the parties from non-EU states, and the procurement thresholds based on contract value and contributions per third country. It explains what counts as a foreign financial contribution — far broader than subsidies — and plans the data collection across the group, the standstill effect on closing or award, and the timetable alongside merger control and foreign investment filings.',
+    whenToUse:
+      'At the start of any deal involving a target with significant EU turnover where the buyer group, including state-owned or fund investors, receives contributions from non-EU governments, and before bidding in large EU public tenders. Data collection on foreign financial contributions takes time, so start early.',
+    inputs: [
+      { name: 'Transaction or tender', description: 'Structure, parties, target or joint venture, or the procurement and its estimated value.', required: true },
+      { name: 'Turnover data', description: 'EU turnover of the target or joint venture and the relevant parties.', required: true },
+      { name: 'Foreign financial contributions', description: 'Contributions from non-EU states and public entities over the look-back period, by country.', required: true },
+      { name: 'Timetable', description: 'Signing, target closing or bid deadline, and other filings.' },
+    ],
+    outputs: [
+      { name: 'Threshold analysis', description: 'Concentration or procurement thresholds tested with calculations.' },
+      { name: 'FFC data plan', description: 'What contributions to collect, from which entities, for which period.' },
+      { name: 'Notification and standstill effects', description: 'Filing, review periods and effect on closing or award.' },
+      { name: 'Coordination plan', description: 'Timing with merger control and foreign investment filings.' },
+      { name: 'Risk notes', description: 'Ex officio review risk and points for counsel.' },
+    ],
+    prompt: `You are an EU competition and regulatory lawyer screening a deal or tender under the Foreign Subsidies Regulation.
+
+CURRENT-LAW STATUS (as drafted 2026-11-28 — confirm each point before relying on it)
+- Concentration notification is required where the target, a merging party or a joint venture is established in the EU with EU turnover at or above a stated threshold and the parties received foreign financial contributions above a combined threshold over the look-back period; procurement notification applies above a contract value threshold with contributions above a per-country threshold [VERIFY current figures]. The Commission’s first review proposed targeted adjustments, possibly including higher thresholds, with adoption expected in 2027; current rules apply until amended [VERIFY].
+
+INPUTS
+- Transaction or tender: <structure, parties, target or JV; or procurement and value>
+- Turnover data: <EU turnover of target or JV and parties>
+- Foreign financial contributions: <contributions by non-EU state, entity and year>
+- Timetable: <signing, closing or bid deadline, other filings>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. SCOPE. For a deal, decide whether it is a concentration and identify the target or joint venture and the notifying parties. For a tender, confirm whether the procedure is in scope and the bidding group, main subcontractors and suppliers.
+3. THRESHOLDS. Test the turnover and contribution thresholds for concentrations, or the contract value and per-country contribution thresholds for procurement, showing the calculations and the period used [VERIFY figures].
+4. FFC MEANING. Explain what counts as a foreign financial contribution, such as capital injections, grants, loans, tax exemptions, and contracts with public entities on non-market terms, and how contributions to fund vehicles and sovereign-owned investors are attributed.
+5. DATA PLAN. List entities, years and categories of contributions to collect, with responsibilities and a timetable.
+6. NOTIFICATION AND STANDSTILL. Describe the filing, review periods and the prohibition on closing or awarding before clearance, and pre-notification contacts [VERIFY].
+7. COORDINATION. Align with EU and national merger control, foreign direct investment screening and other filings in the deal timetable.
+8. RISK. Note the Commission’s power to review below-threshold transactions ex officio and the factors that raise concern.
+
+RULES
+- Never state that notification is not required without testing each threshold with data.
+- Mark thresholds and periods [VERIFY].
+- Do not suggest structuring solely to stay below thresholds.
+
+OUTPUT FORMAT
+Missing information; scope finding; threshold table (Test | Figure | Threshold | Result); FFC explanation; data plan; notification and standstill; coordination timetable; risk notes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'An infrastructure fund backed by a Gulf sovereign wealth fund plans to acquire a German utility services company with EU turnover above the threshold and will close in four months.',
+      result:
+        'The concentration threshold met on turnover, contributions from the sovereign investor to be attributed with data collected across the fund structure, a notification and standstill plan that may extend the timetable, and coordination with German merger control and foreign investment screening.',
+    },
+  },
 ];
