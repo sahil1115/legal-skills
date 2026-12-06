@@ -597,4 +597,72 @@ Missing information; asset map; route table (Country | Route | Requirements | Ti
         'An asset map with two target countries, the Netherlands route flagged for the 2019 Hague Convention subject to status and dates being verified, the US route under state recognition law, defences focused on notice of proceedings, an attachment option for the Dutch accounts, and a ranked plan starting with the Netherlands.',
     },
   },
+  {
+    id: 'cross-employee-monitoring-assessor',
+    name: 'Employee Monitoring Assessor',
+    description: 'Assesses a planned employee monitoring tool against data protection, notice and works council rules in each country.',
+    jurisdiction: 'cross',
+    category: 'privacy',
+    tags: ['assessment', 'data-protection', 'workforce', 'employee-monitoring', 'multi-jurisdiction'],
+    sources: [
+      { citation: 'General Data Protection Regulation (EU) 2016/679, Articles 5, 6, 13, 35 and 88, and national employee data laws', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Lawful basis, transparency, data protection impact assessments and national rules on employment data, including works council rights in some states.' },
+      { citation: 'ICO guidance on monitoring workers under UK GDPR', authority: 'regulator', publisher: 'Information Commissioner’s Office', jurisdiction: 'uk', url: 'https://ico.org.uk', note: 'Expectations for necessity, proportionality, transparency and impact assessments when monitoring workers.' },
+      { citation: 'Employee monitoring notice and policy laws, for example New York Civil Rights Law § 52-c, the Ontario Employment Standards Act written policy requirement and the Workplace Surveillance Act 2005 (NSW)', authority: 'primary', note: 'Notice, acknowledgement and written policy requirements outside Europe. Coverage and thresholds vary.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['technology', 'financial-services', 'professional-services'],
+    relatedSkills: ['eu-dpia-ropa-builder', 'eu-legitimate-interests-assessment', 'global-workplace-investigation-planner', 'ca-pipeda-privacy-program-assessor', 'cross-four-regime-gap-analyzer'],
+    whatItDoes:
+      'Assesses a planned or existing employee monitoring tool, such as email and web monitoring, keystroke or screen capture, productivity analytics, location tracking, CCTV or biometrics, across each country where it will be used. For each country it tests the lawful basis and proportionality, whether an impact assessment is needed, notice, acknowledgement and written policy requirements, works council or union consultation or co-determination rights, special rules for sensitive data and covert monitoring, and retention and access. It then recommends a configuration and rollout plan that works across the countries, with country-specific adjustments.',
+    whenToUse:
+      'Before buying or switching on monitoring or productivity software, when extending monitoring to remote or hybrid workers, when an investigation needs targeted monitoring, and when a works council, regulator or employee challenges existing monitoring.',
+    inputs: [
+      { name: 'Tool and purpose', description: 'What the tool collects, how, and why the business wants it.', required: true },
+      { name: 'Countries and workforce', description: 'Countries, headcount, roles, remote working and any representation.', required: true },
+      { name: 'Configuration', description: 'Settings, who can see the data, retention and use in decisions about people.' },
+      { name: 'Existing policies', description: 'Current IT, acceptable use and privacy notices and any prior consultations.' },
+    ],
+    outputs: [
+      { name: 'Country matrix', description: 'Lawful basis, notice, policy, consultation and impact assessment needs by country.' },
+      { name: 'Proportionality findings', description: 'Features that go further than the purpose requires.' },
+      { name: 'Configuration recommendations', description: 'Settings and limits that work across countries.' },
+      { name: 'Notice and policy content', description: 'What employees must be told and when.' },
+      { name: 'Rollout plan', description: 'Consultation, assessment and communication steps in order.' },
+    ],
+    prompt: `You are a privacy and employment lawyer assessing employee monitoring across several countries.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- In the EU and UK, monitoring needs a lawful basis (rarely consent), must be necessary and proportionate, usually requires a data protection impact assessment, and may trigger works council co-determination or consultation, for example in Germany and France; the ICO published guidance on monitoring workers in 2023 [VERIFY]. In the United States, New York, Connecticut and Delaware have electronic monitoring notice laws, and California privacy law applies to employee data [VERIFY]. In Canada, Ontario employers with 25 or more employees must have a written electronic monitoring policy, and Quebec privacy law applies [VERIFY]. In Australia, New South Wales and the Australian Capital Territory regulate workplace surveillance with advance notice requirements [VERIFY]. Covert monitoring is heavily restricted almost everywhere.
+
+INPUTS
+- Tool and purpose: <what is collected, how, why>
+- Countries and workforce: <countries, headcount, roles, remote work, representation>
+- Configuration: <settings, access, retention, use in decisions>
+- Existing policies: <IT, acceptable use, privacy notices, consultations>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. PURPOSE AND FEATURES. Break the tool into features and map each to a stated purpose; flag features with no clear purpose.
+3. COUNTRY ANALYSIS. For each country, set out the lawful basis, proportionality, impact assessment, notice, acknowledgement and written policy requirements, works council or union rights, and sensitive data or biometric rules [VERIFY].
+4. COVERT AND TARGETED MONITORING. Explain when, if ever, covert or targeted monitoring is allowed, and the safeguards needed, for example in an investigation.
+5. USE IN DECISIONS. Flag risks where monitoring data feeds performance, discipline or automated decisions, including discrimination and automated decision-making rules.
+6. CONFIGURATION. Recommend settings, such as disabling keystroke logging or screen capture, aggregation, access limits and retention, that work in the strictest country, with local adjustments.
+7. ROLLOUT. Order the steps: impact assessment, consultation, policy and notice, training, go-live and review.
+
+RULES
+- Apply the strictest country’s rule only where a single global configuration is wanted; say so.
+- Mark every country rule [VERIFY].
+- Do not recommend covert monitoring without an identified legal basis and safeguards.
+
+OUTPUT FORMAT
+Missing information; feature-purpose table; country matrix (Country | Lawful basis | Notice/policy | Consultation | DPIA | Notes); covert monitoring notes; decision-use risks; configuration recommendations; rollout plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A global insurer wants to roll out keystroke and screen-capture monitoring software to remote claims handlers in Germany, the UK, New York and Ontario.',
+      result:
+        'Keystroke logging and continuous screen capture flagged as disproportionate in Germany and the UK, works council co-determination required in Germany, New York written notice and acknowledgement and an Ontario written policy subject to verification, a configuration using aggregated activity data, and a rollout plan starting with an impact assessment.',
+    },
+  },
 ];

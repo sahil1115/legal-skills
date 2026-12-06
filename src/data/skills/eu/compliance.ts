@@ -688,4 +688,72 @@ Missing information; scope finding; threshold table (Test | Figure | Threshold |
         'The concentration threshold met on turnover, contributions from the sovereign investor to be attributed with data collected across the fund structure, a notification and standstill plan that may extend the timetable, and coordination with German merger control and foreign investment screening.',
     },
   },
+  {
+    id: 'eu-representative-actions-readiness',
+    name: 'Representative Actions Exposure Assessor',
+    description: 'Assesses exposure to EU consumer representative actions and plans the response to a threatened collective claim.',
+    jurisdiction: 'eu',
+    category: 'litigation',
+    tags: ['assessment', 'disputes', 'collective-redress', 'consumer-protection', 'transposition'],
+    sources: [
+      { citation: 'Directive (EU) 2020/1828 on representative actions for the protection of the collective interests of consumers', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Qualified entities, injunctive and redress measures, the Annex I list of EU laws covered, third-party funding safeguards and cross-border actions. Applies to actions brought on or after 25 June 2023.' },
+      { citation: 'European Commission page on the Representative Actions Directive and the list of qualified entities', authority: 'regulator', publisher: 'European Commission', jurisdiction: 'eu', url: 'https://commission.europa.eu', note: 'Implementation status and qualified entities designated for cross-border actions.' },
+      { citation: 'National transposing laws and collective redress procedures of the Member States', authority: 'primary', note: 'Opt-in or opt-out redress, funding, admissibility filters and limitation differ by Member State. Secondary sources reported in 2026 that Spain had not completed transposition.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['retail-consumer', 'financial-services', 'technology'],
+    relatedSkills: ['eu-member-state-delta', 'global-early-case-assessment', 'global-marketing-claims-reviewer', 'eu-gdpr-breach-notification', 'global-settlement-agreement-reviewer'],
+    whatItDoes:
+      'Maps where a consumer-facing business could face collective claims under the EU Representative Actions Directive and national collective redress laws. It identifies which practices may breach the EU laws listed in the Directive’s annex — consumer, data protection, product safety, travel, financial services and digital rules among them — and where the affected consumers are, then compares how those Member States implemented the regime: opt-in or opt-out redress, who may sue, funding, admissibility and limitation. When an action is threatened it plans the response: the claimant’s standing, funder conflicts, parallel regulatory exposure, settlement and the effect on individual claims.',
+    whenToUse:
+      'When planning products or practices sold to consumers in several Member States, after a regulator finding or data breach that could seed a collective claim, and immediately on receiving a letter or claim from a consumer organisation or other qualified entity.',
+    inputs: [
+      { name: 'Practices at issue', description: 'The product, term, practice or incident that could found a claim.', required: true },
+      { name: 'Markets and consumers', description: 'Member States, numbers of consumers affected and revenue.', required: true },
+      { name: 'Claim or threat', description: 'Any letter or claim, the qualified entity and the relief sought.' },
+      { name: 'Regulatory history', description: 'Regulator findings, complaints and previous litigation.' },
+    ],
+    outputs: [
+      { name: 'Exposure map', description: 'Practices linked to the EU laws they may breach and the consumers affected.' },
+      { name: 'Member State comparison', description: 'Opt-in or opt-out, funding, admissibility and limitation for each state.' },
+      { name: 'Standing and funding check', description: 'Whether the claimant qualifies and any funder conflicts.' },
+      { name: 'Response plan', description: 'Preservation, insurer notice, admissibility objections and remediation.' },
+      { name: 'Settlement considerations', description: 'Court approval, binding effect and interaction with individual claims.' },
+    ],
+    prompt: `You are an EU disputes lawyer assessing a business’s exposure to consumer representative actions.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- Directive (EU) 2020/1828 applies to representative actions brought on or after 25 June 2023. Secondary sources reported in 2026 that every Member State except Spain had completed transposition [VERIFY]. Member States chose opt-in or opt-out redress (some use both), and their rules on funding, admissibility and limitation differ [VERIFY each state]. Annex I lists the EU laws whose breach can found an action and has been extended by later EU instruments [VERIFY current annex].
+
+INPUTS
+- Practices at issue: <product, term, practice or incident>
+- Markets: <Member States, consumers affected, revenue>
+- Claim or threat: <letter or claim, the qualified entity, relief sought>
+- Regulatory history: <findings, complaints, previous litigation>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. LEGAL HOOKS. Identify which Annex I laws the practice may breach, and any national collective procedure outside the Directive, for example for competition or data protection claims [VERIFY].
+3. MEMBER STATE COMPARISON. For each relevant state, set out the transposing law, opt-in or opt-out, qualified entities, funding and cost rules, admissibility filters, suspension of limitation and the evidential effect of a final infringement decision [VERIFY].
+4. STANDING AND FUNDING. Test whether the claimant meets the criteria for domestic or cross-border qualified entities, and whether third-party funding raises conflicts the court may review.
+5. PARALLEL EXPOSURE. Note regulator action, individual claims and actions in other states, and how a final decision in one forum may be used in another.
+6. RESPONSE PLAN. Set out early steps: preservation, holding statements, insurer notice, admissibility objections, disclosure risk, and remedial steps that limit loss.
+7. SETTLEMENT. Explain court approval of collective settlements, their binding effect, opt-out options and the interaction with individual claims.
+
+RULES
+- Do not predict outcomes as certain; give ranges and the factors that drive them.
+- Mark every national rule [VERIFY] unless the user supplies the source.
+- Do not suggest steps to deter consumers or obstruct a qualified entity.
+
+OUTPUT FORMAT
+Missing information; legal hooks; Member State table (State | Law | Opt-in/out | Funding | Admissibility | Limitation); standing and funding findings; parallel exposure; response plan; settlement notes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A subscription streaming service with users in Germany, the Netherlands and Portugal receives a letter from a Dutch consumer foundation alleging unfair price-increase terms and threatening a collective claim.',
+      result:
+        'Legal hooks under the unfair contract terms rules, a comparison showing opt-out routes in the Netherlands and Portugal and an opt-in route in Germany subject to verification, a standing and funding check on the foundation, insurer notice and preservation steps, and settlement options including a court-approved collective settlement.',
+    },
+  },
 ];

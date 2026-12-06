@@ -997,4 +997,139 @@ Missing information; threshold table (Test | Figure | Threshold | Result); exemp
         'Party-size and transaction-size thresholds both met subject to verification, no exemption available, an advance ruling certificate request recommended given a horizontal overlap, a timeline with the waiting period and supplementary information request risk, and coordination with an Investment Canada Act notification.',
     },
   },
+  {
+    id: 'ca-cra-notice-of-objection-planner',
+    name: 'CRA Notice of Objection Planner',
+    description: 'Plans a Canadian income tax or GST/HST objection: deadlines, extensions, issues, collection and the Tax Court route.',
+    jurisdiction: 'ca',
+    category: 'tax',
+    tags: ['assessment', 'tax-controversy', 'deadlines', 'tax-appeal', 'objection'],
+    sources: [
+      { citation: 'Income Tax Act (Canada), ss. 152, 165, 166.1, 169 and 225.1', authority: 'primary', publisher: 'Parliament of Canada', jurisdiction: 'ca', url: 'https://laws-lois.justice.gc.ca', note: 'Reassessment periods, objections, extensions of time, appeals to the Tax Court and collection restrictions, including rules for large corporations.' },
+      { citation: 'Excise Tax Act (Canada), Part IX, ss. 301 to 306', authority: 'primary', publisher: 'Parliament of Canada', jurisdiction: 'ca', url: 'https://laws-lois.justice.gc.ca', note: 'Objections and appeals for GST/HST assessments, which follow different collection rules.' },
+      { citation: 'Canada Revenue Agency guidance on objections and appeals', authority: 'guidance', publisher: 'Canada Revenue Agency', jurisdiction: 'ca', url: 'https://www.canada.ca', note: 'How to file an objection, what the appeals officer reviews and how to request an extension.' },
+      { citation: 'Tax Court of Canada Rules (General Procedure) and informal procedure', authority: 'primary', publisher: 'Tax Court of Canada', jurisdiction: 'ca', url: 'https://www.tcc-cci.gc.ca', note: 'Filing an appeal and the monetary limits for the informal procedure.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-tax-dispute-strategy', 'us-irs-appeals-protest-builder', 'uk-hmrc-tax-appeal-planner', 'global-map-apa-planner', 'global-transfer-pricing-audit-defense'],
+    whatItDoes:
+      'Plans the response to a Canadian income tax or GST/HST assessment or reassessment that the taxpayer disputes. It calculates the objection deadline from the date of the notice, flags the extended period for individuals and the route for late objections, and checks the extra requirements for large corporations to describe each issue, the relief sought and the amounts. It frames the issues and evidence for the appeals officer, explains whether collection is held back while the objection is pending, and maps the next step to the Tax Court of Canada, including which procedure applies and the time limits after confirmation or delay.',
+    whenToUse:
+      'As soon as a notice of assessment, reassessment or determination arrives that the taxpayer disagrees with, and when a proposal letter suggests a reassessment is coming. Deadlines run from the date of the notice, so start immediately.',
+    inputs: [
+      { name: 'Notice', description: 'The notice of assessment or reassessment, its date, tax type and years.', required: true },
+      { name: 'Taxpayer profile', description: 'Individual, trust, corporation or registrant, and whether a large corporation.', required: true },
+      { name: 'Issues and evidence', description: 'The adjustments disputed, the audit file and the supporting documents.', required: true },
+      { name: 'Amounts and payment', description: 'Tax, interest and penalties assessed and anything already paid.' },
+    ],
+    outputs: [
+      { name: 'Deadline calculation', description: 'Objection deadline, extension window and Tax Court time limits.' },
+      { name: 'Issue framing', description: 'Each issue with the facts, law and relief sought.' },
+      { name: 'Evidence list', description: 'Documents and witnesses to support each issue.' },
+      { name: 'Collection position', description: 'Whether collection is restricted pending the objection, and payment options.' },
+      { name: 'Appeal route', description: 'The Tax Court procedure and settlement considerations.' },
+    ],
+    prompt: `You are a Canadian tax controversy lawyer planning a notice of objection.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- An income tax objection is generally due within 90 days of the date of the notice; individuals (other than trusts) and graduated rate estates have until the later of that date and one year after their filing-due date. An extension can be requested from the Minister within one year after the deadline, then from the Tax Court. A large corporation must reasonably describe each issue, the relief sought and the amount, and is generally limited to those issues on appeal. An appeal to the Tax Court can be filed after the Minister confirms or reassesses, or after 90 days without a decision. Collection of disputed income tax is generally restricted while an objection is pending, except that large corporations must pay half; GST/HST collection is not restricted in the same way [VERIFY each point and the current informal procedure limit].
+
+INPUTS
+- Notice: <type, date, tax, years>
+- Taxpayer: <type; large corporation?>
+- Issues and evidence: <adjustments disputed, audit file, documents>
+- Amounts and payment: <tax, interest, penalties, payments made>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. DEADLINES. Calculate the objection deadline from the notice date, the extension window, and the Tax Court time limits after confirmation or delay [VERIFY].
+3. LARGE CORPORATION CHECK. State whether the special requirements apply and how to describe each issue, relief and amount.
+4. ISSUE FRAMING. For each issue, set out the facts, the provisions relied on and the relief sought, without conceding points.
+5. EVIDENCE. List documents, records and witnesses for each issue, and gaps to fill before the appeals officer review.
+6. COLLECTION. Explain whether collection is held back, interest exposure, and whether paying now to stop interest makes sense [VERIFY].
+7. NEXT STEPS. Map the appeals officer process, the Tax Court informal or general procedure, settlement and waiver issues, and taxpayer relief requests for penalties and interest as a separate route.
+
+RULES
+- Treat every deadline as critical; if the date of the notice is unknown, say so first.
+- Mark periods, thresholds and limits [VERIFY].
+- Do not suggest arguments unsupported by the facts provided.
+
+OUTPUT FORMAT
+Missing information; deadline table (Step | Date | Basis); large corporation finding; issue framing; evidence list; collection position; next steps. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A Canadian-controlled private corporation received a notice of reassessment 70 days ago denying C$400,000 of scientific research and experimental development expenditure and wants to object.',
+      result:
+        'An objection deadline 20 days away flagged as urgent, no large corporation requirements, issues framed with evidence lists for each project, collection of the disputed income tax generally held back pending the objection subject to verification, and the Tax Court route if the reassessment is confirmed.',
+    },
+  },
+  {
+    id: 'ca-franchise-disclosure-reviewer',
+    name: 'Provincial Franchise Disclosure Reviewer',
+    description: 'Reviews a franchise disclosure document against Canadian provincial law and flags rescission and fair-dealing risk.',
+    jurisdiction: 'ca',
+    category: 'contracts',
+    tags: ['review', 'contract-lifecycle', 'franchising', 'distribution', 'rescission'],
+    sources: [
+      { citation: 'Arthur Wishart Act (Franchise Disclosure), 2000 (Ontario) and its General Regulation', authority: 'primary', publisher: 'Government of Ontario', jurisdiction: 'ca', url: 'https://www.ontario.ca', note: 'Disclosure timing and content, rescission rights, the duty of fair dealing, the right to associate and liability for misrepresentation.' },
+      { citation: 'Franchise statutes of Alberta, British Columbia, Manitoba, New Brunswick, Prince Edward Island and Saskatchewan', authority: 'primary', note: 'Broadly similar regimes with differences in definitions, exemptions and rescission periods. Saskatchewan’s legislation was reported to take effect on 30 June 2026. Quebec has no franchise statute, and the Civil Code applies.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['retail-consumer'],
+    relatedSkills: ['us-franchise-disclosure-registration-checker', 'global-contract-key-terms-summary', 'global-termination-notice-planner', 'ca-advertising-claims-reviewer'],
+    whatItDoes:
+      'Reviews a franchisor’s disclosure document and franchise agreement against the franchise laws of the Canadian provinces where franchises will be granted. It tests whether the arrangement is a franchise and whether an exemption applies, checks the timing of delivery before any agreement is signed or money is paid, and compares the document against the required content: financial statements, material facts, earnings claims, litigation and bankruptcy history, renewal and termination terms, and the signed certificate. It flags deficiencies that could give the franchisee a statutory right to rescind, and terms and practices that raise fair-dealing or right-to-associate risk.',
+    whenToUse:
+      'Before a franchisor first grants franchises in a Canadian province, when updating a disclosure document for a new year or a material change, when a franchisee seeks to rescind, and when a US franchisor adapts its federal disclosure document for Canada.',
+    inputs: [
+      { name: 'Disclosure document', description: 'The full disclosure document with financial statements and certificate.', required: true },
+      { name: 'Franchise agreement and ancillary agreements', description: 'The agreement, leases, guarantees and other documents the franchisee signs.', required: true },
+      { name: 'Provinces and timing', description: 'Where franchises will be granted and the planned delivery and signing dates.' },
+      { name: 'Material facts', description: 'Litigation, financial position, system changes and earnings data.' },
+    ],
+    outputs: [
+      { name: 'Scope and exemptions', description: 'Whether each province’s law applies and any exemption.' },
+      { name: 'Content gap table', description: 'Required items, where addressed and gaps.' },
+      { name: 'Rescission risk rating', description: 'Deficiencies that could support rescission, by severity.' },
+      { name: 'Fair-dealing flags', description: 'Terms or practices that may breach the duty of fair dealing or the right to associate.' },
+      { name: 'Remediation plan', description: 'Changes to the document and delivery process.' },
+    ],
+    prompt: `You are a Canadian franchise lawyer reviewing a franchise disclosure document.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- Alberta, British Columbia, Manitoba, New Brunswick, Ontario and Prince Edward Island have franchise disclosure statutes, and Saskatchewan’s was reported to take effect on 30 June 2026 [VERIFY]. In Ontario, disclosure must generally be delivered at least 14 days before the franchisee signs any agreement relating to the franchise or pays any consideration; a franchisee may rescind within 60 days of receiving late or deficient disclosure, or within two years if none was given; and every party owes a duty of fair dealing [VERIFY current wording and recent amendments, including on financial statements]. Other provinces differ in definitions, exemptions and periods [VERIFY].
+
+INPUTS
+- Disclosure document: <document, financial statements, certificate>
+- Agreements: <franchise agreement, leases, guarantees, ancillary documents>
+- Provinces and timing: <provinces, delivery and signing dates>
+- Material facts: <litigation, finances, system changes, earnings data>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. SCOPE. Test whether the arrangement is a franchise in each province, and whether an exemption applies, such as a sale by a franchisee or a large investment [VERIFY].
+3. TIMING AND DELIVERY. Check the delivery method and the gap before signing or payment, including deposits and confidentiality agreements.
+4. CONTENT. Compare the document with required content, including material facts, financial statements, earnings claims and their basis, litigation history, renewal and termination, territory, and the certificate signed by the required officers [VERIFY].
+5. RESCISSION RISK. Rate each deficiency by whether it could make the document materially deficient or amount to no disclosure, and the consequences, including damages and joint liability of associates.
+6. FAIR DEALING. Flag terms or practices, such as unilateral system changes or restrictions on franchisee associations, that raise fair-dealing or right-to-associate risk.
+7. REMEDIATION. Propose document changes, a delivery protocol and an update process for material changes.
+
+RULES
+- Treat Quebec separately; do not apply provincial franchise statutes there.
+- Mark periods, exemptions and content requirements [VERIFY].
+- Do not suggest backdating delivery or receipts.
+
+OUTPUT FORMAT
+Missing information; scope and exemptions by province; timing findings; content gap table (Requirement | Where addressed | Gap); rescission risk rating; fair-dealing flags; remediation plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A US quick-service restaurant brand plans to grant its first franchises in Ontario and Alberta using a disclosure document adapted from its US federal disclosure document, including an earnings claim and US GAAP financial statements.',
+      result:
+        'Both provincial laws applying with no exemption, gaps in the Ontario statements and risk warnings, an earnings claim lacking a stated basis and assumptions, a high rescission risk if these are not fixed, financial statement acceptability to be verified, and a remediation plan with a 14-day delivery protocol.',
+    },
+  },
 ];

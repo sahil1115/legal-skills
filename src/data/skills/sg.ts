@@ -807,4 +807,71 @@ Missing information; process plan table (Step | Timing | Owner); union consultat
         'A process plan requiring union consultation before the announcement, a selection review flagging a "last in, first out" plus age-linked criterion, benefits calculated from the collective agreement, work pass cancellation steps, and the MOM notification deadline calculated from the date employees are told.',
     },
   },
+  {
+    id: 'sg-cpfta-consumer-protection-checker',
+    name: 'CPFTA Unfair Practices Checker',
+    description: 'Checks Singapore consumer practices against CPFTA unfair practices, lemon law and price transparency rules.',
+    jurisdiction: 'sg',
+    category: 'compliance',
+    tags: ['screening', 'consumer-protection', 'advertising', 'pricing', 'singapore'],
+    sources: [
+      { citation: 'Consumer Protection (Fair Trading) Act 2003, including the Second Schedule and Part 3A', authority: 'primary', publisher: 'Singapore Statutes Online', jurisdiction: 'sg', url: 'https://sso.agc.gov.sg', note: 'Unfair practices, the list of specific unfair practices, the lemon law for defective goods and consumer remedies.' },
+      { citation: 'CCCS guidance on the CPFTA, including the price transparency guidelines', authority: 'regulator', publisher: 'Competition and Consumer Commission of Singapore', jurisdiction: 'sg', url: 'https://www.ccs.gov.sg', note: 'CCCS administers the CPFTA and took over consumer product safety functions on 1 July 2025. A Consumer Protection Review Panel consulted in March 2026, with recommendations expected in the second half of 2026.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['retail-consumer', 'technology'],
+    relatedSkills: ['global-marketing-claims-reviewer', 'sg-pdpa-dnc-marketing-checker', 'au-acl-unfair-terms', 'uk-consumer-rights-checker', 'us-auto-renewal-auditor'],
+    whatItDoes:
+      'Screens how a business sells to consumers in Singapore against the Consumer Protection (Fair Trading) Act. It checks advertising, pricing, sales scripts, online checkout flows and terms against the general prohibition on unfair practices and the specific practices listed in the Act, such as misleading claims about price or discounts, drip pricing, pressure selling and taking advantage of vulnerable consumers. It also covers the lemon law remedies for defective goods, how CCCS enforces the Act, and the consumer’s civil routes, then proposes practical fixes.',
+    whenToUse:
+      'Before launching a campaign, promotion, pricing model or checkout flow aimed at Singapore consumers, when reviewing refund and warranty processes, and on receiving a consumer complaint, a CASE referral or a CCCS enquiry.',
+    inputs: [
+      { name: 'Practices', description: 'Advertisements, pricing displays, scripts, checkout screens and promotions.', required: true },
+      { name: 'Terms and policies', description: 'Terms of sale, refund, return and warranty policies.', required: true },
+      { name: 'Products and channels', description: 'Goods or services sold and the online or in-store channels.' },
+      { name: 'Complaints', description: 'Consumer complaints, CASE referrals or CCCS correspondence.' },
+    ],
+    outputs: [
+      { name: 'Practice findings', description: 'Each practice tested against the general test and listed unfair practices.' },
+      { name: 'Pricing review', description: 'Drip pricing, discount claims and price display against CCCS guidance.' },
+      { name: 'Lemon law map', description: 'Repair, replacement, price reduction and refund rights and process.' },
+      { name: 'Exposure summary', description: 'Enforcement and civil claim risk.' },
+      { name: 'Remediation plan', description: 'Fixes to wording, flows and processes.' },
+    ],
+    prompt: `You are a Singapore consumer protection lawyer reviewing practices under the Consumer Protection (Fair Trading) Act.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- The CPFTA prohibits unfair practices and lists specific ones in its Second Schedule. Its lemon law gives consumers repair, replacement, price reduction or refund remedies for goods that do not conform at delivery, with a presumption for defects found within six months [VERIFY]. CCCS administers the Act and can seek court orders against persistent offenders; consumers may claim through the Small Claims Tribunals within monetary limits [VERIFY current limits]. A Consumer Protection Review Panel consulted in March 2026, and its recommendations, expected in the second half of 2026, may lead to amendments [VERIFY status].
+
+INPUTS
+- Practices: <ads, pricing, scripts, checkout, promotions>
+- Terms and policies: <terms, refunds, returns, warranty>
+- Products and channels: <what is sold and how>
+- Complaints: <complaints, CASE referrals, CCCS correspondence>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. GENERAL TEST. For each practice, ask whether it could deceive or mislead a consumer, make a false claim, or take advantage of a consumer who cannot understand the transaction [VERIFY].
+3. LISTED PRACTICES. Compare each practice with the specific unfair practices in the Second Schedule, such as misrepresenting a price benefit, undisclosed charges and pressure tactics [VERIFY].
+4. PRICING. Review discount claims, reference prices, mandatory charges and price display against CCCS price transparency guidance.
+5. DIGITAL FLOWS. Check online flows for pre-ticked add-ons, hidden charges, false urgency and hard-to-cancel subscriptions.
+6. LEMON LAW. Map the consumer’s remedies and the business’s process for defective goods, including the presumption period.
+7. EXPOSURE AND FIXES. Summarise enforcement and civil claim risk, and propose wording, flow and process changes.
+
+RULES
+- Quote the practice being assessed before giving a finding.
+- Mark listed practices, limits and periods [VERIFY].
+- Do not suggest wording designed to mislead while appearing accurate.
+
+OUTPUT FORMAT
+Missing information; findings table (Practice | General test | Listed practice | Risk); pricing review; digital flow findings; lemon law map; exposure summary; remediation plan. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'An online furniture retailer in Singapore shows a "was S$1,999, now S$999" banner all year, adds a delivery surcharge only at checkout, and refuses refunds for sofas with defects reported after three months.',
+      result:
+        'A likely misleading discount claim, drip pricing against the price transparency guidance subject to verification, lemon law rights favouring the consumer for defects reported within six months, and a plan with a revised banner, all-in pricing and a repair-or-replace process.',
+    },
+  },
 ];

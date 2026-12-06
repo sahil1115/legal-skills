@@ -299,4 +299,71 @@ Missing information; pre-action plan; limitation table (Claim | Period | Start |
         'A limitation flag requiring urgent analysis of contract and negligence periods and a possible standstill, a pre-action plan under the practice direction, preservation notices for three custodians and the portal, Extended Disclosure models proposed issue by issue, and a timetable.',
     },
   },
+  {
+    id: 'uk-statutory-demand-winding-up-response',
+    name: 'Statutory Demand and Winding-Up Response',
+    description: 'Plans the response to a statutory demand or threatened winding-up or bankruptcy petition in England and Wales.',
+    jurisdiction: 'uk',
+    category: 'litigation',
+    tags: ['incident-response', 'disputes', 'insolvency', 'deadlines', 'pre-litigation'],
+    sources: [
+      { citation: 'Insolvency Act 1986, ss. 122, 123, 127, 267 and 268', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Grounds for winding up, deemed inability to pay debts after a statutory demand, void dispositions after a petition, and bankruptcy petition conditions.' },
+      { citation: 'Insolvency (England and Wales) Rules 2016, including the rules on setting aside statutory demands', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Form and service of statutory demands, applications by individuals to set aside, and petition procedure.' },
+      { citation: 'Practice Direction on Insolvency Proceedings', authority: 'primary', publisher: 'Ministry of Justice', jurisdiction: 'uk', url: 'https://www.justice.gov.uk', note: 'Procedure for applications to restrain presentation or advertisement of winding-up petitions and for validation orders.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-demand-letter-drafter', 'uk-civil-disclosure-planner', 'global-settlement-agreement-reviewer', 'uk-companies-act-corporate-actions', 'global-early-case-assessment'],
+    whatItDoes:
+      'Plans the response when a creditor serves a statutory demand or threatens a winding-up or bankruptcy petition in England and Wales. It checks the demand’s form, service and the debt claimed, then tests whether the debt is genuinely disputed on substantial grounds or met by a cross-claim. For a company it plans the request for an undertaking not to petition and, if refused, an urgent application to restrain the petition. For an individual it calculates the deadline to apply to set the demand aside. It also covers the effect of a petition on bank accounts and dispositions, validation orders and directors’ duties.',
+    whenToUse:
+      'Immediately on receiving a statutory demand or a letter threatening a petition, when a petition has been presented or advertised, and when a creditor proposes to use the insolvency route to collect a debt that is disputed.',
+    inputs: [
+      { name: 'Demand or threat', description: 'The statutory demand or letter, the date and method of service, and the amount claimed.', required: true },
+      { name: 'Debtor', description: 'Company or individual, solvency position and bank arrangements.', required: true },
+      { name: 'Dispute', description: 'Why the debt is disputed, cross-claims and the contract and correspondence.', required: true },
+      { name: 'Creditor conduct', description: 'Previous dealings and any offers or admissions.' },
+    ],
+    outputs: [
+      { name: 'Deadline table', description: 'Key dates from service, including set-aside and petition windows.' },
+      { name: 'Dispute assessment', description: 'Whether the debt is disputed on substantial grounds or met by a cross-claim.' },
+      { name: 'Response letter', description: 'A letter seeking withdrawal and an undertaking not to petition.' },
+      { name: 'Court route', description: 'Set-aside or injunction application plan with evidence.' },
+      { name: 'Protective steps', description: 'Bank, validation order, payment and director-duty considerations.' },
+    ],
+    prompt: `You are an English insolvency and commercial litigation lawyer responding to a statutory demand or threatened petition.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- A company is deemed unable to pay its debts if a statutory demand for over £750 is unpaid, and not secured or compounded, for three weeks after service. A company cannot apply to set aside a statutory demand; it may seek an injunction to restrain a petition where the debt is disputed in good faith on substantial grounds. An individual may apply to set aside a statutory demand, generally within 18 days of service, and the bankruptcy petition threshold is £5,000. Dispositions of a company’s property after presentation of a winding-up petition are void unless the court validates them [VERIFY each point].
+
+INPUTS
+- Demand or threat: <document, service date and method, amount>
+- Debtor: <company or individual, solvency, banking>
+- Dispute: <grounds, cross-claims, contract and correspondence>
+- Creditor conduct: <dealings, offers, admissions>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. DEADLINES. Calculate key dates from service: the three-week period, any set-aside deadline for an individual, and the earliest petition date [VERIFY].
+3. FORM AND SERVICE. Check the demand’s form, the amount, and whether service was valid.
+4. DISPUTE. Assess whether the debt is disputed in good faith on substantial grounds, or met by a genuine cross-claim of at least the debt, citing the evidence.
+5. RESPONSE LETTER. Draft a letter setting out the dispute and requesting withdrawal and an undertaking not to present or advertise a petition by a set time.
+6. COURT ROUTE. For a company, plan an urgent injunction application if no undertaking is given; for an individual, plan the set-aside application and evidence [VERIFY].
+7. PROTECTIVE STEPS. Cover banks’ reaction to a petition, validation orders, whether to pay into court or offer security, and directors’ duties if solvency is in doubt.
+
+RULES
+- Treat service dates as critical; if unknown, say so first.
+- Do not describe a debt as disputed without identifying the evidence.
+- Mark thresholds and periods [VERIFY].
+
+OUTPUT FORMAT
+Missing information; deadline table (Step | Date | Basis); form and service findings; dispute assessment; response letter; court route; protective steps. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A construction subcontractor in England is served with a statutory demand for £85,000 by a steel supplier whose deliveries it says were defective, and the supplier threatens a winding-up petition after 21 days.',
+      result:
+        'A finding that the debt appears disputed on substantial grounds subject to the evidence, a letter seeking an undertaking not to petition, an urgent injunction plan if none is given, bank and director-duty points, and a deadline table from the date of service.',
+    },
+  },
 ];

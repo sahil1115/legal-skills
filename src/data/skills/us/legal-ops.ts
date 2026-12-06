@@ -594,4 +594,72 @@ Reporting recommendation and timing first; then missing information; trigger tab
         'Triggers for a possible substantial product hazard and unreasonable risk of serious injury flagged, knowledge dated to the customer service reports rather than the test, a recommendation to escalate and report promptly with timing to verify, a report outline, and a Fast Track recall option with retailer stop-sale notices.',
     },
   },
+  {
+    id: 'us-foia-confidential-treatment-planner',
+    name: 'FOIA Request and Confidential Treatment',
+    description: 'Plans a federal FOIA request, or protects business information submitted to an agency from FOIA release.',
+    jurisdiction: 'us',
+    category: 'regulatory',
+    tags: ['assessment', 'public-records', 'foia', 'trade-secrets', 'government-contracts'],
+    sources: [
+      { citation: 'Freedom of Information Act, 5 U.S.C. § 552', authority: 'primary', publisher: 'Office of the Law Revision Counsel', jurisdiction: 'us', url: 'https://uscode.house.gov', note: 'Request handling, response time limits, fees, expedited processing, the nine exemptions, the foreseeable harm standard and judicial review.' },
+      { citation: 'Executive Order 12600 and agency regulations on predisclosure notification to submitters', authority: 'primary', note: 'Notice to submitters of confidential commercial information and the chance to object before release.' },
+      { citation: 'Department of Justice Office of Information Policy guidance, including on Exemption 4 after Food Marketing Institute v. Argus Leader Media (2019)', authority: 'guidance', publisher: 'U.S. Department of Justice', jurisdiction: 'us', url: 'https://www.justice.gov', note: 'How agencies decide whether commercial information is confidential, and guidance on requests, fees and appeals.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['public-sector', 'healthcare', 'energy-infrastructure'],
+    relatedSkills: ['us-far-dfars-flowdown', 'us-regulatory-investigation-response', 'us-subpoena-triage', 'global-legal-research'],
+    whatItDoes:
+      'Works from either side of the federal Freedom of Information Act. As a requester, it scopes and drafts a request that is specific enough to process quickly, sets out fee category and waiver arguments, and plans follow-up, administrative appeal and litigation if the agency is late or withholds records. As a submitter, it protects trade secrets and confidential commercial information given to an agency: marking and confidentiality requests at submission, the response to a predisclosure notice, an Exemption 4 analysis based on how the information is actually kept private, proposed redactions, and options if the agency decides to release.',
+    whenToUse:
+      'When seeking records from a federal agency for litigation, bids or research; when submitting sensitive information in a bid, application, filing or investigation; and immediately on receiving a submitter notice that someone has requested your information.',
+    inputs: [
+      { name: 'Role and goal', description: 'Requester or submitter, and what you want to obtain or protect.', required: true },
+      { name: 'Agency and records', description: 'The agency, the records or information and how they were created or submitted.', required: true },
+      { name: 'Confidentiality facts', description: 'How the information is kept private, who has seen it and any assurances given.' },
+      { name: 'Correspondence and dates', description: 'The request, acknowledgements, submitter notice and deadlines.' },
+    ],
+    outputs: [
+      { name: 'Request or objection draft', description: 'A FOIA request or a submitter objection letter.' },
+      { name: 'Exemption analysis', description: 'Exemptions that may apply, with Exemption 4 analysed in detail.' },
+      { name: 'Redaction proposal', description: 'Proposed redactions with the reason for each.' },
+      { name: 'Timeline', description: 'Agency response periods, appeal deadlines and litigation options.' },
+      { name: 'Escalation options', description: 'Appeal, mediation, suit or a reverse-FOIA challenge.' },
+    ],
+    prompt: `You are a US administrative law lawyer working on a federal Freedom of Information Act matter.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- Agencies generally must decide on a FOIA request within 20 working days, extendable by 10 working days in unusual circumstances. Records may be withheld only under nine exemptions, and the FOIA Improvement Act of 2016 added a foreseeable harm standard. Under Food Marketing Institute v. Argus Leader Media (2019), commercial information is confidential for Exemption 4 at least where it is customarily and actually kept private by its owner and, possibly, provided under an assurance of privacy. Submitters of confidential commercial information generally receive notice and an opportunity to object under Executive Order 12600 and agency regulations, and may challenge a release decision in court [VERIFY each point and the agency’s regulations]. State public records laws differ and are out of scope unless stated.
+
+INPUTS
+- Role and goal: <requester or submitter; what to obtain or protect>
+- Agency and records: <agency, records, how created or submitted>
+- Confidentiality facts: <how kept private, who has access, assurances>
+- Correspondence and dates: <request, acknowledgements, notices, deadlines>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. ROLE. Confirm whether you act as requester or submitter, and the agency’s FOIA regulations that apply [VERIFY].
+3. FOR A REQUESTER. Draft a reasonably described request with date ranges and custodians, fee category and any waiver or expedited processing argument, and a follow-up and appeal plan.
+4. FOR A SUBMITTER. Identify the information at risk, explain how it is customarily and actually kept private, and any assurance of confidentiality; draft the objection letter and proposed redactions within the notice deadline.
+5. OTHER EXEMPTIONS. Consider other exemptions, such as those for statutes prohibiting disclosure, personal privacy and law enforcement records, without overclaiming.
+6. TIMELINE. Set out response periods, appeal deadlines and when a requester may sue [VERIFY].
+7. ESCALATION. Explain administrative appeal, mediation through the Office of Government Information Services, suit, or a reverse-FOIA challenge to a release decision.
+
+RULES
+- Do not claim an exemption without explaining the facts that support it.
+- Mark periods and deadlines [VERIFY]; treat a submitter notice deadline as critical.
+- Do not overstate confidentiality for information that is public.
+
+OUTPUT FORMAT
+Missing information; role finding; request or objection draft; exemption analysis; redaction table (Passage | Exemption | Reason); timeline; escalation options. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A medical device maker submitted clinical and manufacturing data to a federal agency and has received a submitter notice that a competitor requested the records under FOIA.',
+      result:
+        'An objection plan within the notice deadline, an Exemption 4 analysis showing how the data is customarily and actually kept private, proposed redactions with an outline supporting declaration, and reverse-FOIA options if the agency decides to release.',
+    },
+  },
 ];

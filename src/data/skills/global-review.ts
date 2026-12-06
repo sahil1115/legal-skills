@@ -1114,4 +1114,71 @@ One-page summary first; then missing information; elements table (Claim or defen
         'An elements map showing the termination notice met the clause but the cure period is disputed, two missing documents to locate, preservation steps, four scenarios with cost and time ranges, and a recommendation to propose early mediation while preparing for arbitration, given the ongoing trading relationship.',
     },
   },
+  {
+    id: 'global-force-majeure-hardship-assessor',
+    name: 'Force Majeure and Hardship Assessor',
+    description: 'Tests whether a disruptive event excuses or adjusts performance under the contract and governing law, and plans notices.',
+    jurisdiction: 'global',
+    category: 'contracts',
+    tags: ['assessment', 'contract-lifecycle', 'force-majeure', 'notice', 'supply-chain'],
+    sources: [
+      { citation: 'Doctrines of frustration, impossibility, commercial impracticability and hardship under the governing law', authority: 'primary', note: 'For example English frustration, UCC § 2-615 in the United States and civil-code hardship provisions such as Article 1195 of the French Civil Code. Outcomes depend on the clause and the governing law.' },
+      { citation: 'United Nations Convention on Contracts for the International Sale of Goods, Article 79', authority: 'primary', publisher: 'UNCITRAL', url: 'https://uncitral.un.org', note: 'Exemption from liability for damages for failures caused by impediments beyond a party’s control, where the convention applies.' },
+      { citation: 'UNIDROIT Principles of International Commercial Contracts, Articles 6.2.1 to 6.2.3 and 7.1.7', authority: 'secondary', publisher: 'UNIDROIT', url: 'https://www.unidroit.org', note: 'Model rules on hardship and force majeure often chosen or referred to in international contracts.' },
+      { citation: 'ICC Force Majeure and Hardship Clauses (2020)', authority: 'guidance', publisher: 'International Chamber of Commerce', url: 'https://iccwbo.org', note: 'Model clauses that many contracts incorporate or adapt.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-termination-notice-planner', 'global-liability-indemnity-analyser', 'global-contract-key-terms-summary', 'us-insurance-tender-tracker', 'global-demand-letter-drafter'],
+    whatItDoes:
+      'Tests whether an event such as a fire, cyber attack, sanctions, strike, pandemic measure, supplier failure or extreme weather excuses or adjusts a party’s performance. It reads the force majeure and hardship clauses closely, covering the listed events, catch-all wording, causation, the reasonable control and foreseeability tests, mitigation and notice requirements. It then explains what the governing law adds where the clause does not apply, such as frustration, impracticability or hardship doctrines. It works through the consequences, including suspension, extension, renegotiation, termination and allocation of cost, and drafts compliant notices for whichever side the user is on.',
+    whenToUse:
+      'As soon as a disruption threatens performance, when a counterparty claims force majeure or demands renegotiation, before serving or answering a notice, and when drafting or negotiating these clauses with recent disruptions in mind.',
+    inputs: [
+      { name: 'Contract', description: 'The full contract, including force majeure, hardship, notice, termination and liability clauses.', required: true },
+      { name: 'Event and impact', description: 'What happened, when, and how it affects performance, with evidence.', required: true },
+      { name: 'Side and goal', description: 'Whether you are claiming relief or responding, and the outcome you want.', required: true },
+      { name: 'Governing law', description: 'The governing law and dispute resolution clause, if not in the contract excerpt.' },
+    ],
+    outputs: [
+      { name: 'Clause analysis', description: 'Each element of the clause tested against the facts.' },
+      { name: 'Governing law fallback', description: 'Doctrines that may apply if the clause does not.' },
+      { name: 'Consequences map', description: 'Suspension, extension, renegotiation, termination and cost allocation.' },
+      { name: 'Notice draft', description: 'A notice or response meeting the contract’s formal requirements.' },
+      { name: 'Evidence and mitigation log', description: 'What to record to support or test the claim.' },
+    ],
+    prompt: `You are a commercial contracts lawyer assessing a force majeure or hardship claim.
+
+INPUTS
+- Contract: <full text or the relevant clauses>
+- Event and impact: <what happened, when, effect on performance, evidence>
+- Side and goal: <claiming relief or responding; desired outcome>
+- Governing law: <law and dispute resolution clause>
+
+TASK
+1. MISSING INFORMATION. List what you need, and state the governing law you are applying.
+2. CLAUSE ELEMENTS. Test each element against the facts: a listed event or catch-all, beyond reasonable control, not reasonably foreseeable or avoidable if required, causation (prevented, hindered or merely more expensive), and duty to mitigate. Quote the wording.
+3. EXCLUSIONS. Check carve-outs, such as payment obligations, lack of funds, market changes or events affecting subcontractors, and whether an alternative supply was required.
+4. NOTICE. Identify notice requirements, including timing, content, form, recipient and updates, and whether compliance is a condition of relief.
+5. HARDSHIP. If there is a hardship or change-in-circumstances clause, test its trigger and the renegotiation or adaptation process.
+6. GOVERNING LAW FALLBACK. Explain doctrines that may apply if the clause does not, such as frustration, impossibility, impracticability, hardship or CISG Article 79, and their usually strict thresholds [VERIFY for the governing law].
+7. CONSEQUENCES. Map suspension, extension of time, renegotiation, termination rights after prolonged events, cost allocation and interaction with liability caps and insurance.
+8. NOTICE DRAFT. Draft a notice or response that meets the formal requirements and reserves rights.
+
+RULES
+- Rely on the clause first; do not assume a general force majeure doctrine exists in the governing law.
+- Quote every clause you rely on.
+- Mark points of governing law and case law [VERIFY].
+- Do not overstate the strength of a claim; increased cost alone rarely excuses performance.
+
+OUTPUT FORMAT
+Missing information; clause analysis table (Element | Clause wording | Facts | Met?); exclusions; notice requirements; hardship analysis; governing law fallback; consequences map; notice draft; evidence and mitigation log. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A packaging supplier cannot deliver under a three-year supply contract governed by English law after a fire at its main resin supplier’s plant, and the customer demands delivery or damages.',
+      result:
+        'An analysis finding the fire is a listed event but that relief may fail if alternative resin was reasonably available, a missed notice deadline flagged as the main risk, frustration unlikely to apply under English law subject to verification, and a notice reserving rights with a mitigation log.',
+    },
+  },
 ];

@@ -857,4 +857,71 @@ Missing information; designated service table (Service | Designated? | Basis); t
         'Conveyancing, trust and company formation and handling client money mapped as likely designated services, an enrolment plan with dates to verify, gaps across the risk assessment, policies and compliance officer appointment, a CDD process for beneficial owners of trusts, and a note on how privilege claims interact with suspicious matter reporting.',
     },
   },
+  {
+    id: 'au-ato-objection-review-planner',
+    name: 'ATO Objection and Review Planner',
+    description: 'Plans an objection to an ATO decision and the next step to the Administrative Review Tribunal or the Federal Court.',
+    jurisdiction: 'au',
+    category: 'tax',
+    tags: ['assessment', 'tax-controversy', 'deadlines', 'tax-appeal', 'objection'],
+    sources: [
+      { citation: 'Taxation Administration Act 1953 (Cth), Part IVC and Schedule 1', authority: 'primary', publisher: 'Australian Government', jurisdiction: 'au', url: 'https://www.legislation.gov.au', note: 'Objection periods, late objections, objection decisions, the burden of proof and review or appeal of objection decisions.' },
+      { citation: 'Administrative Review Tribunal Act 2024 (Cth)', authority: 'primary', publisher: 'Australian Government', jurisdiction: 'au', url: 'https://www.legislation.gov.au', note: 'The Administrative Review Tribunal replaced the Administrative Appeals Tribunal on 14 October 2024 and reviews taxation objection decisions.' },
+      { citation: 'ATO guidance and practice statements on objections, independent review and disputed debts', authority: 'guidance', publisher: 'Australian Taxation Office', jurisdiction: 'au', url: 'https://www.ato.gov.au', note: 'How to lodge an objection, independent review before amended assessments, and payment arrangements for disputed debts.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-tax-dispute-strategy', 'ca-cra-notice-of-objection-planner', 'uk-hmrc-tax-appeal-planner', 'us-irs-appeals-protest-builder', 'au-payday-super-compliance'],
+    whatItDoes:
+      'Plans the challenge to an Australian Taxation Office assessment, amended assessment, penalty or other objectable decision. It works out the objection period that applies to the taxpayer and decision type, and the route for a late objection. It frames each ground with the facts and law, keeping in mind that the taxpayer must prove the assessment is excessive or otherwise incorrect and what it should have been. It covers independent review during an audit, the time for the ATO to decide and how to force a decision, payment of disputed debts, and the choice between review by the Administrative Review Tribunal and appeal to the Federal Court.',
+    whenToUse:
+      'When a position paper or audit finalisation suggests an amended assessment is coming, as soon as an assessment or penalty decision arrives that the taxpayer disputes, and when an objection decision has been received and the next forum must be chosen.',
+    inputs: [
+      { name: 'Decision', description: 'The notice of assessment or decision, its date, tax type and income years.', required: true },
+      { name: 'Taxpayer profile', description: 'Individual, small business, company, trust or large business, and its affairs.', required: true },
+      { name: 'Grounds and evidence', description: 'The adjustments disputed, the audit file and the supporting documents.', required: true },
+      { name: 'Debt position', description: 'Primary tax, penalties and interest charges, and any payment arrangement.' },
+    ],
+    outputs: [
+      { name: 'Deadline calculation', description: 'Objection period, decision timing and the deadline for review or appeal.' },
+      { name: 'Grounds of objection', description: 'Each ground stated fully and in detail with the facts and law.' },
+      { name: 'Evidence plan', description: 'Documents and witnesses needed to discharge the burden of proof.' },
+      { name: 'Debt strategy', description: 'Payment arrangements and the effect on interest and recovery.' },
+      { name: 'Forum comparison', description: 'Administrative Review Tribunal review versus Federal Court appeal.' },
+    ],
+    prompt: `You are an Australian tax controversy lawyer planning an objection to an ATO decision.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- Objection periods for income tax assessments are generally two years from the notice for individuals and small business entities with simpler affairs and four years for others, with shorter periods, often 60 days, for some decisions; a late objection must be lodged with a request and reasons. The ATO generally has 60 days to decide once it has the information it needs, and the taxpayer may give notice requiring a decision. The taxpayer bears the burden of proving the assessment is excessive or otherwise incorrect. Review by the Administrative Review Tribunal, which replaced the AAT on 14 October 2024, or appeal to the Federal Court is generally due within 60 days of the objection decision [VERIFY each period and current ATO practice on independent review and disputed debts].
+
+INPUTS
+- Decision: <notice, date, tax, years>
+- Taxpayer: <type and size>
+- Grounds and evidence: <adjustments disputed, audit file, documents>
+- Debt position: <tax, penalties, interest, arrangements>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. OBJECTABILITY AND DEADLINES. Confirm the decision is objectable, calculate the objection period and flag a late objection request if needed [VERIFY].
+3. PRE-ASSESSMENT OPTIONS. If the audit is not finalised, consider independent review and how to put evidence before the ATO now.
+4. GROUNDS. State each ground fully and in detail, linking facts, provisions and the correct amount, and address penalties and shortfall interest separately.
+5. BURDEN OF PROOF. Identify the evidence needed to show both that the assessment is excessive and what it should be, and gaps to fill.
+6. DEBT. Explain the effect of the dispute on recovery and interest, and options such as a payment arrangement for disputed debts [VERIFY].
+7. NEXT FORUM. Compare Administrative Review Tribunal review and Federal Court appeal on cost, evidence, publicity, precedent and timing, with deadlines.
+
+RULES
+- Treat deadlines as critical; if the notice date is unknown, say so first.
+- Mark periods and procedures [VERIFY].
+- Do not suggest grounds unsupported by the facts provided.
+
+OUTPUT FORMAT
+Missing information; deadline table (Step | Date | Basis); pre-assessment options; grounds of objection; burden of proof and evidence plan; debt strategy; forum comparison. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'An Australian private company received amended assessments after an ATO audit denying deductions for management fees paid to an offshore related party, totalling A$1.2 million in tax plus penalties.',
+      result:
+        'A four-year objection period subject to verification, grounds addressing deductibility, transfer pricing and penalties separately, an evidence plan to prove the arm’s length amount, a disputed debt arrangement to manage recovery, and a comparison of Tribunal review and Federal Court appeal.',
+    },
+  },
 ];

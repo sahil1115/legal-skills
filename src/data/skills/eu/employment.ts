@@ -166,4 +166,73 @@ Open with the transposition matrix summary and the first reporting date. Then th
         'A transposition matrix showing two countries transposed with one imposing a lower reporting threshold than the directive and two still in draft, adverts found to omit pay ranges and application forms asking current salary, job architecture assessed as unable to compare work of equal value across store and warehouse roles, first reporting dates mapped per country, one category flagged at or near the joint pay assessment threshold, and a plan separating no-regret actions from those awaiting national detail.',
     },
   },
+  {
+    id: 'eu-collective-redundancy-ewc-planner',
+    name: 'Collective Redundancy and EWC Planner',
+    description: 'Plans an EU collective redundancy: thresholds, consultation, authority notification and European Works Council duties.',
+    jurisdiction: 'eu',
+    category: 'employment',
+    tags: ['assessment', 'workforce', 'redundancy', 'information-consultation', 'multi-jurisdiction'],
+    sources: [
+      { citation: 'Council Directive 98/59/EC on collective redundancies', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Minimum thresholds, information and consultation of workers’ representatives, notification to the competent public authority and the waiting period. Member States may set stricter rules.' },
+      { citation: 'Directive 2009/38/EC on European Works Councils, as amended by Directive (EU) 2025/2450', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Information and consultation on transnational matters. The amending directive was published on 11 December 2025, with transposition reported as due around the end of 2027.' },
+      { citation: 'Directive 2002/14/EC establishing a general framework for informing and consulting employees', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'National information and consultation duties that can apply alongside collective redundancy rules.' },
+    ],
+    lastReviewed: '2026-12-06',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['uk-redundancy-consultation-planner', 'sg-retrenchment-exercise-planner', 'us-warn-act-trigger-spotter', 'eu-member-state-delta', 'global-employment-contract-reviewer'],
+    whatItDoes:
+      'Plans workforce reductions affecting one or more EU Member States. It tests the collective redundancy thresholds in the Directive and each state’s stricter national rules, counting dismissals and other terminations at the employer’s initiative over the reference period by establishment or employer as national law requires. It then sets out who must be informed and consulted, what must be given to them in writing, the notification to the public authority and the waiting period before dismissals take effect, and whether the European Works Council must be informed and consulted on a transnational matter, and in what order relative to local consultation.',
+    whenToUse:
+      'As soon as a restructuring that could lead to job losses in the EU is being considered, before any decision is taken or announced, and whenever a group with a European Works Council plans changes affecting employees in two or more Member States.',
+    inputs: [
+      { name: 'Proposal', description: 'The business reasons, roles affected, locations and proposed dates.', required: true },
+      { name: 'Workforce data', description: 'Headcount by establishment and entity in each Member State, and other recent or planned terminations.', required: true },
+      { name: 'Representation', description: 'Works councils, unions, collective agreements and any EWC agreement.' },
+      { name: 'Timetable and communications', description: 'Board dates, announcement plans and any global or investor disclosures.' },
+    ],
+    outputs: [
+      { name: 'Threshold analysis', description: 'Whether collective redundancy rules apply in each state, with the counting shown.' },
+      { name: 'Consultation map', description: 'Bodies to inform and consult at local, national and European level.' },
+      { name: 'Information pack checklist', description: 'The written information each body must receive.' },
+      { name: 'Sequenced timeline', description: 'EWC and local processes, authority notification and earliest dismissal dates.' },
+      { name: 'Risk notes', description: 'Consequences of getting the process or order wrong.' },
+    ],
+    prompt: `You are a European employment lawyer planning a collective redundancy across one or more EU Member States.
+
+CURRENT-LAW STATUS (as drafted 2026-12-06 — confirm each point before relying on it)
+- Directive 98/59/EC sets minimum thresholds over a 30-day period (at least 10 dismissals where 20 to 99 workers are normally employed, 10% where 100 to 299, and 30 where 300 or more) or, at a Member State’s option, at least 20 dismissals over 90 days whatever the size. Consultation must start in good time with a view to reaching agreement, and projected dismissals generally take effect no earlier than 30 days after notification to the authority. Many states apply lower thresholds, longer periods or extra steps [VERIFY each state].
+- Directive (EU) 2025/2450, amending the European Works Council Directive, was published on 11 December 2025, with transposition reported as due around the end of 2027. It is reported to clarify when a matter is transnational and to require a reasoned response to the EWC’s opinion before decisions are adopted, with stronger remedies [VERIFY].
+
+INPUTS
+- Proposal: <reasons, roles, locations, dates>
+- Workforce data: <headcount by establishment and entity; other terminations>
+- Representation: <works councils, unions, collective agreements, EWC agreement>
+- Timetable and communications: <board dates, announcements, disclosures>
+
+TASK
+1. MISSING INFORMATION. List what you need.
+2. THRESHOLDS. For each Member State, count dismissals and other employer-initiated terminations within the reference period at the level national law uses, and state whether collective rules apply, showing the count [VERIFY].
+3. CONSULTATION MAP. Identify each body to inform and consult, including works councils, unions, and the EWC or a special negotiating body, and whether the EWC agreement or the subsidiary requirements govern.
+4. TRANSNATIONAL TEST. Decide whether the matter concerns the group as a whole or at least two Member States, and what the EWC must receive and when [VERIFY].
+5. INFORMATION. List the written information required: reasons, numbers and categories, period, selection criteria and calculation of payments.
+6. AUTHORITY NOTIFICATION. State what must be filed, when, and the waiting period before dismissals take effect [VERIFY].
+7. SEQUENCE. Build a timeline that informs bodies before decisions are final, respects any EWC and local order rules, and aligns announcements with consultation.
+8. RISKS. Note risks such as injunctions, invalid dismissals, protective awards or penalties for defective process [VERIFY].
+
+RULES
+- Do not treat a decision as already taken; consultation must be able to influence the outcome.
+- Mark national thresholds, periods and sanctions [VERIFY].
+- Flag where the plan engages selection criteria that may be discriminatory.
+
+OUTPUT FORMAT
+Missing information; threshold table (State | Headcount | Dismissals | Threshold | Applies?); consultation map; transnational finding; information checklist; authority notifications; sequenced timeline; risk notes. Close with: Assumptions made; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A US-owned software group plans to close its Irish support centre with 150 staff and cut 40 roles in France, and has a European Works Council under a 2015 agreement.',
+      result:
+        'Collective redundancy rules applying in both countries subject to verification, local consultation and authority notification steps with dates, a finding that the plan is transnational and needs EWC information and consultation before final decisions, and a timeline aligning the EWC and local processes.',
+    },
+  },
 ];
