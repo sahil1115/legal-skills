@@ -1672,6 +1672,296 @@ kbd {
 }
 
 /* --------------------------------------------------------------------------
+   Shelves — the unfiltered catalogue grouped by practice area
+   -------------------------------------------------------------------------- */
+
+.shelves {
+  display: flex;
+  flex-direction: column;
+  gap: 48px;
+}
+
+.shelves__index {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+
+.shelves__index-label {
+  flex: none;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.shelves__index-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shelves__jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.shelves__jump:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.shelves__jump-count {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Clears the sticky top bar and catalogue toolbar when jumped to. */
+.shelf {
+  scroll-margin-top: 136px;
+}
+
+/* Focused only as a jump target; the controls inside show their own rings. */
+.shelf:focus {
+  outline: none;
+}
+
+.shelf__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shelf__icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.shelf__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.shelf__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  font-size: 21px;
+  font-weight: 660;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.shelf__count {
+  font-size: 13px;
+  font-weight: 520;
+  letter-spacing: 0;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.shelf__blurb {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+
+.shelf__covers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
+}
+
+.shelf__flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--ink-muted);
+}
+
+.shelf__all {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 620;
+  color: var(--accent);
+  white-space: nowrap;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.shelf__all:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.shelf__row {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
+  gap: 14px;
+}
+
+/* The shelf heading already names the practice area; each card keeps only its jurisdiction. */
+.shelf__row .card__chips .meta-chip:first-child {
+  display: none;
+}
+
+/* The trailing "+N more" card only exists in the swipeable phone row. */
+.shelf__more {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .shelves {
+    gap: 36px;
+  }
+
+  .shelves__index {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 0 12px 12px;
+  }
+
+  .shelves__index-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-right: 12px;
+    scrollbar-width: none;
+  }
+
+  .shelves__index-list::-webkit-scrollbar,
+  .shelf__row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .shelf {
+    scroll-margin-top: 128px;
+  }
+
+  .shelf__head {
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+  }
+
+  .shelf__icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+  }
+
+  .shelf__title {
+    font-size: 18px;
+  }
+
+  .shelf__blurb {
+    font-size: 13px;
+  }
+
+  .shelf__all {
+    height: 30px;
+    padding: 0 11px;
+    font-size: 12.5px;
+  }
+
+  /* One swipeable row per shelf, bleeding to the screen edges. */
+  .shelf__row {
+    display: flex;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 2px 16px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 16px;
+    scrollbar-width: none;
+  }
+
+  .shelf__row > * {
+    flex: 0 0 82%;
+    scroll-snap-align: start;
+  }
+
+  /* Cards in a row stretch to the tallest, so no fixed height is needed. */
+  .shelf__row .card {
+    min-height: 0;
+    gap: 14px;
+  }
+
+  .shelf__more {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 4px;
+    flex-basis: 46%;
+    padding: 18px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--surface-sunken);
+    color: var(--accent);
+    text-align: left;
+  }
+
+  .shelf__more-count {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  .shelf__more-label {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 380px) {
+  .shelf__icon {
+    display: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
    List view
    -------------------------------------------------------------------------- */
 

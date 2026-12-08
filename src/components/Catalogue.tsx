@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import type { FacetId, Skill, SortId, ViewMode } from '../types/skill';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { CategoryId, FacetId, Skill, SortId, ViewMode } from '../types/skill';
 import type { SkillFilters } from '../hooks/useSkillFilters';
 import { useDialog } from '../hooks/useDialog';
 import { getJurisdiction } from '../data/jurisdictions';
@@ -9,6 +9,8 @@ import { WORKFLOW_LABELS } from '../data/tags';
 import { FilterPanel } from './FilterPanel';
 import { JurisdictionFlag } from './Flag';
 import { SkillCard, SkillRow } from './SkillCard';
+import { CatalogueShelves } from './CatalogueShelves';
+import { trackShelfSeeAll } from '../lib/analytics';
 import {
   ChevronDownIcon,
   CloseIcon,
@@ -44,11 +46,33 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
     isFiltered,
     setQuery,
     setSort,
+    toggle,
     clearFilters,
   } = api;
   const [view, setView] = useState<ViewMode>(getInitialView);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
+
+  // With nothing searched or filtered, the grid is grouped into practice-area
+  // shelves instead of one wall of every skill. Choosing a sort order or the
+  // list layout says "give me everything", so those show the flat list, and
+  // so does the explicit "Show as one list".
+  const [oneList, setOneList] = useState(false);
+  const unfiltered = !isFiltered && sort === 'relevance' && view === 'grid';
+  const shelved = unfiltered && !oneList;
+  const areaCount = new Set(results.map(({ skill }) => skill.category)).size;
+  const shelfSkills = useMemo(() => results.map(({ skill }) => skill), [results]);
+
+  const seeAll = useCallback(
+    (id: CategoryId) => {
+      toggle('categories', id);
+      trackShelfSeeAll(id);
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      mainRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    },
+    [toggle],
+  );
 
   useEffect(() => {
     try {
@@ -93,7 +117,7 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
         <FilterPanel api={api} />
       </aside>
 
-      <div className="catalogue__main">
+      <div className="catalogue__main" ref={mainRef}>
         <div className="toolbar">
           <div className="search">
             <SearchIcon className="search__icon" />
@@ -181,22 +205,35 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
                 No exact match, so showing the <strong>{results.length}</strong> closest{' '}
                 {results.length === 1 ? 'skill' : 'skills'}, best first
               </>
+            ) : shelved ? (
+              <>
+                <strong>{results.length}</strong> skills in <strong>{areaCount}</strong> practice
+                areas
+              </>
             ) : (
               <>
                 Showing <strong>{results.length}</strong> of <strong>{total}</strong> skills
               </>
             )}
           </span>
-          {isFiltered && (
+          {isFiltered ? (
             <button type="button" className="link-btn" onClick={clearFilters}>
               Reset all
             </button>
+          ) : (
+            unfiltered && (
+              <button type="button" className="link-btn" onClick={() => setOneList(!oneList)}>
+                {oneList ? 'Group by practice area' : 'Show as one list'}
+              </button>
+            )
           )}
         </div>
 
         <ActiveFilters api={api} />
 
-        {results.length === 0 ? (
+        {shelved ? (
+          <CatalogueShelves skills={shelfSkills} onOpen={onOpen} onSeeAll={seeAll} />
+        ) : results.length === 0 ? (
           <div className="empty">
             <div className="empty__icon">
               <FilterOffIcon />

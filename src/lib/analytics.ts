@@ -1,4 +1,4 @@
-import type { Skill } from '../types/skill';
+import type { CategoryId, Skill } from '../types/skill';
 
 /**
  * Privacy-friendly analytics via GoatCounter.
@@ -280,6 +280,14 @@ export function trackFinderResultOpened(skill: Skill): void {
     title: `Finder: ${skillLabel(skill)}`,
     event: true,
   });
+}
+
+/**
+ * "See all" on a practice-area shelf of the grouped catalogue. The id comes
+ * from the static category registry, so nothing typed can reach it.
+ */
+export function trackShelfSeeAll(category: CategoryId): void {
+  send({ path: `shelf/${category}`, title: `Shelf: see all ${category}`, event: true });
 }
 
 /** The finder's "see all matches" hand-off to the catalogue. Query not recorded. */

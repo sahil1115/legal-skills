@@ -111,6 +111,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
 | Event | `finder/see-all` | `Finder: see all matches` | Finder handed off to the catalogue |
+| Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
 | Event | `download-json/eu-ai-act-classifier` | `Download json: …` | JSON download started |
 | Event | `outbound/github-repo` | `Outbound: github-repo` | Repository link clicked |
@@ -130,6 +131,7 @@ never a path or query string.
 | Which skills people open | **Paths**, filter `#` — each skill is its own path |
 | Which skills people copy | **Paths**, filter `copy` (`copy-filled/` for copies with answers filled in) |
 | Which skills people share | **Paths**, filter `share-` |
+| Which practice areas people browse into | **Paths**, filter `shelf/` |
 | Which download SKILL.md | **Paths**, filter `download-skill-md/` |
 | Which download JSON | **Paths**, filter `download-json/` |
 | Which jurisdiction / category | Titles carry both, e.g. `(eu / regulatory)`. Jurisdiction is also the skill id prefix, so filtering `copy/eu-` gives EU copies |
