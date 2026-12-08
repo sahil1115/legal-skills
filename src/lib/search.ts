@@ -55,19 +55,50 @@ function terms(query: string): string[] {
   return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-function scoreTerm(entry: IndexedSkill, term: string): number {
+type Matcher = (haystack: string) => boolean;
+
+/** Terms this short match inside too many unrelated words to use as substrings. */
+const SHORT_TERM = 3;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * How a term is matched. Longer terms match anywhere, so "notif" finds
+ * "notification". A short term as a substring is noise: "ai" sits inside
+ * "claim" and "maintain" and matched nearly every skill. So a short term must
+ * be a whole word ("AI", "UK", "NDA"), allowing simple inflections of
+ * three-letter terms ("taxes", "taxation", "laws") but not unrelated words that
+ * merely start the same way ("sec" is not "section"), when the corpus has it
+ * as one. Otherwise it may be
+ * the start of a word, so a half-typed "gd" still finds "gdpr".
+ */
+function makeMatcher(index: IndexedSkill[], term: string): Matcher {
+  if (term.length > SHORT_TERM || !/^[a-z0-9]+$/.test(term)) return (h) => h.includes(term);
+  // Inflections only from three letters: "us" + "es" is "uses", not a form of "US".
+  const inflections = term.length === SHORT_TERM ? '(?:s|es|ed|ations?)?' : '';
+  const whole = new RegExp(`\\b${escapeRegExp(term)}${inflections}\\b`);
+  const corpusHasWord = index.some(
+    (e) => whole.test(e.name) || whole.test(e.description) || whole.test(e.body),
+  );
+  const re = corpusHasWord ? whole : new RegExp(`\\b${escapeRegExp(term)}`);
+  return (h) => re.test(h);
+}
+
+function scoreTerm(entry: IndexedSkill, term: string, matches: Matcher): number {
   let score = 0;
-  if (entry.name.includes(term)) {
+  if (matches(entry.name)) {
     score += WEIGHTS.name;
     // A prefix match on the name is a stronger signal than a match mid-word.
     if (entry.name.startsWith(term)) score += 40;
   }
-  if (entry.tags.some((t) => t.includes(term))) score += WEIGHTS.tag;
-  if (entry.description.includes(term)) score += WEIGHTS.description;
-  if (entry.skill.category.includes(term)) score += WEIGHTS.category;
-  if (entry.whatItDoes.includes(term)) score += WEIGHTS.whatItDoes;
-  if (entry.whenToUse.includes(term)) score += WEIGHTS.whenToUse;
-  if (entry.body.includes(term)) score += WEIGHTS.body;
+  if (entry.tags.some((t) => matches(t))) score += WEIGHTS.tag;
+  if (matches(entry.description)) score += WEIGHTS.description;
+  if (matches(entry.skill.category)) score += WEIGHTS.category;
+  if (matches(entry.whatItDoes)) score += WEIGHTS.whatItDoes;
+  if (matches(entry.whenToUse)) score += WEIGHTS.whenToUse;
+  if (matches(entry.body)) score += WEIGHTS.body;
   return score;
 }
 
@@ -83,13 +114,14 @@ export interface SearchResult {
 export function matchQuery(index: IndexedSkill[], query: string): SearchResult[] {
   const queryTerms = terms(query);
   if (queryTerms.length === 0) return index.map(({ skill }) => ({ skill, score: 0 }));
+  const matchers = queryTerms.map((term) => makeMatcher(index, term));
 
   const results: SearchResult[] = [];
   for (const entry of index) {
     let total = 0;
     let matchedAll = true;
-    for (const term of queryTerms) {
-      const termScore = scoreTerm(entry, term);
+    for (const [i, term] of queryTerms.entries()) {
+      const termScore = scoreTerm(entry, term, matchers[i]);
       if (termScore === 0) {
         matchedAll = false;
         break;
