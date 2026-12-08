@@ -28,6 +28,10 @@
   --accent-soft: #e8f0ed;
   --accent-soft-strong: #d3e3dd;
   --accent-ink: #0d3d33;
+
+  /* Fill-in placeholders still waiting for an answer */
+  --slot-bg: #fbf0d9;
+  --slot-ink: #7a4f06;
   --on-accent: #ffffff;
 
   --focus-ring: #14584a;
@@ -74,6 +78,9 @@
   --accent-soft: #1d302b;
   --accent-soft-strong: #26433b;
   --accent-ink: #a5dccc;
+
+  --slot-bg: #3a2e17;
+  --slot-ink: #f0c879;
   --on-accent: #0c221c;
 
   --focus-ring: #63b8a1;
@@ -2697,6 +2704,211 @@ button.tag:hover {
 @media (max-width: 640px) {
   .sheet__foot .btn {
     padding: 0 12px;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Fill-in form — answers written into the prompt's INPUTS block
+   -------------------------------------------------------------------------- */
+
+.fill {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  padding: 16px;
+}
+
+.fill__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-bottom: 14px;
+}
+
+.fill__intro {
+  flex: 1 1 320px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--ink-secondary);
+}
+
+.fill__status {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.fill__progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 560;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.fill__meter {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--border);
+  overflow: hidden;
+}
+
+.fill__meter-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s var(--ease);
+}
+
+.fill__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fill__field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fill__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13.5px;
+  font-weight: 620;
+  color: var(--ink);
+}
+
+/* A small check once a field has an answer. */
+.fill__tick {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  -webkit-mask: radial-gradient(circle, #000 64%, transparent 66%);
+  mask: radial-gradient(circle, #000 64%, transparent 66%);
+  position: relative;
+}
+
+.fill__tick::after {
+  content: '';
+  position: absolute;
+  left: 4.5px;
+  top: 2.5px;
+  width: 4px;
+  height: 7px;
+  border: solid var(--on-accent);
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+.fill__help {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.fill__input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 0.12s var(--ease), box-shadow 0.12s var(--ease);
+}
+
+.fill__input::placeholder {
+  color: var(--ink-faint);
+}
+
+.fill__input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.fill__privacy {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+/* Live prompt preview: the user's answers and the slots still open. */
+.prompt__filled {
+  background: var(--accent-soft-strong);
+  color: var(--accent-ink);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.prompt__slot {
+  background: var(--slot-bg);
+  color: var(--slot-ink);
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.prompt__key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 14px;
+}
+
+.prompt__key::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.prompt__key--filled::before {
+  background: var(--accent-soft-strong);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.prompt__key--empty::before {
+  background: var(--slot-bg);
+  box-shadow: inset 0 0 0 1px var(--slot-ink);
+}
+
+.sheet__foot-note {
+  align-self: center;
+  margin-left: auto;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+}
+
+.sheet__foot-note:empty {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .fill {
+    padding: 14px 12px;
+  }
+  .fill__input {
+    font-size: 16px; /* stops iOS zooming on focus */
+  }
+  .sheet__foot-note {
+    flex-basis: 100%;
+    margin-left: 0;
+    text-align: center;
   }
 }
 

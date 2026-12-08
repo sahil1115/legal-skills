@@ -43,6 +43,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - Shareable filtered views: selections are kept in the query string (search text never is)
 - Grid or list layout, sorting by relevance, name or last review date, and a filter drawer on mobile
 - Per-skill detail view with **Copy Prompt**, **Download SKILL.md** and **Download JSON**
+- **Fill in your details** in every skill: each line of the prompt's INPUTS block becomes a field, answers are written into the prompt in place of its placeholders with a live highlighted preview, and blank fields stay as placeholders for the model to ask about. Answers live in memory for the tab only — never stored or sent
 - **Agents** that chain skills into one workflow, copied as a single prompt — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. First up: the Contract Review Agent (triage → redline → obligations → reviewer briefing)
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
 - Light and dark themes, responsive from 320px
@@ -170,6 +171,7 @@ src/
 ├── lib/
 │   ├── search.ts           # Keyword and situation search, facet filtering and counts, sorting
 │   ├── export.ts           # SKILL.md / JSON transforms + download
+│   ├── fill.ts             # Fill-in fields parsed from a prompt's INPUTS block
 │   └── analytics.ts        # Optional GoatCounter hits; no-ops when unconfigured
 ├── hooks/
 │   ├── useSkillFilters.ts  # All filter state in one place, mirrored to the URL

@@ -186,11 +186,16 @@ export function trackSkillViewed(skill: Skill): void {
   trackPageView(skillLabel(skill));
 }
 
-/** Fires only after the clipboard write actually succeeded. */
-export function trackPromptCopied(skill: Skill): void {
+/**
+ * Fires only after the clipboard write actually succeeded. `filled` says
+ * whether any fill-in field had an answer — recorded as a separate path so
+ * the dashboard shows how often people use the fields. The answers
+ * themselves are never sent.
+ */
+export function trackPromptCopied(skill: Skill, filled = false): void {
   send({
-    path: `copy/${skill.id}`,
-    title: `Copy: ${skillLabel(skill)}`,
+    path: `${filled ? 'copy-filled' : 'copy'}/${skill.id}`,
+    title: `${filled ? 'Copy filled' : 'Copy'}: ${skillLabel(skill)}`,
     event: true,
   });
 }

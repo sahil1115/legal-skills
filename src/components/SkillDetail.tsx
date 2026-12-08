@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReviewStatus, Skill, SourceAuthority } from '../types/skill';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { getIndustry } from '../data/industries';
 import { DEFAULT_DISCLAIMER } from '../data/disclaimer';
-import { composePrompt } from '../data/safety';
+import { composePrompt, LEGAL_SAFETY_BLOCK } from '../data/safety';
 import { getSkill } from '../data/skills';
 import { downloadSkillJson, downloadSkillMarkdown } from '../lib/export';
+import { fillPrompt, isFilled, promptFields, promptSegments, type FieldValues } from '../lib/fill';
+import { PromptFields } from './PromptFields';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { useDialog } from '../hooks/useDialog';
 import { JurisdictionFlag } from './Flag';
@@ -57,6 +59,14 @@ const REVIEW_EXPLAINER: Record<ReviewStatus, string> = {
     'Checked by a lawyer qualified in this jurisdiction as at the review date. Law changes — confirm currency before relying on it.',
 };
 
+/**
+ * Fill-in answers per skill, kept in memory for the life of the tab so closing
+ * a skill and coming back does not lose them. Deliberately not localStorage:
+ * these are client facts and must not outlive the session or reach disk.
+ */
+const drafts = new Map<string, FieldValues>();
+const NO_VALUES: FieldValues = Object.freeze({});
+
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
@@ -72,9 +82,35 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   const category = getCategory(skill.category);
   const disclaimer = skill.disclaimer ?? DEFAULT_DISCLAIMER;
 
-  // The prompt shown and copied is the composed one, so what a user reads on
-  // screen is byte-for-byte what lands on their clipboard and in their exports.
-  const fullPrompt = useMemo(() => composePrompt(skill), [skill]);
+  // Answers belong to a skill. The sheet stays mounted when moving to a
+  // related skill, so the stored id decides which answers are current.
+  const [draft, setDraft] = useState(() => ({
+    id: skill.id,
+    values: drafts.get(skill.id) ?? NO_VALUES,
+  }));
+  const values = useMemo(
+    () => (draft.id === skill.id ? draft.values : (drafts.get(skill.id) ?? NO_VALUES)),
+    [draft, skill.id],
+  );
+  const setValues = useCallback(
+    (next: FieldValues) => {
+      drafts.set(skill.id, next);
+      setDraft({ id: skill.id, values: next });
+    },
+    [skill.id],
+  );
+
+  const fields = useMemo(() => promptFields(skill.prompt), [skill.prompt]);
+  const filledCount = fields.filter((f) => isFilled(values[f.key])).length;
+
+  // The prompt shown and copied is the composed one, with any answers written
+  // in, so what a user reads on screen is byte-for-byte what lands on their
+  // clipboard. Exports stay unfilled: they are templates.
+  const fullPrompt = useMemo(
+    () => composePrompt({ ...skill, prompt: fillPrompt(skill.prompt, values) }),
+    [skill, values],
+  );
+  const segments = useMemo(() => promptSegments(skill.prompt.trimEnd(), values), [skill.prompt, values]);
 
   const sortedSources = useMemo(
     () =>
@@ -91,6 +127,19 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
 
   useDialog(sheetRef, closeRef, onClose);
 
+  // Once answers go in, keep the preview showing the INPUTS block, which
+  // otherwise sits below the fold of the prompt box. Only the box scrolls;
+  // the page and the field being typed in stay where they are.
+  const preRef = useRef<HTMLPreElement>(null);
+  useEffect(() => {
+    const pre = preRef.current;
+    if (!pre || filledCount === 0) return;
+    const first = pre.querySelector('.prompt__filled, .prompt__slot');
+    if (!first) return;
+    const offset = first.getBoundingClientRect().top - pre.getBoundingClientRect().top;
+    pre.scrollTop += offset - 48;
+  }, [values, filledCount]);
+
   // Reset scroll when navigating between skills without unmounting the sheet.
   const bodyRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -102,9 +151,9 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   // prompt text itself.
   const handleCopy = useCallback(() => {
     void copy(fullPrompt).then((ok) => {
-      if (ok) trackPromptCopied(skill);
+      if (ok) trackPromptCopied(skill, filledCount > 0);
     });
-  }, [copy, fullPrompt, skill]);
+  }, [copy, fullPrompt, skill, filledCount]);
 
   // Reported only once the browser has actually been handed the file.
   const handleDownloadMarkdown = useCallback(() => {
@@ -116,7 +165,13 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   }, [skill]);
 
   const copyLabel =
-    status === 'copied' ? 'Prompt copied' : status === 'error' ? 'Copy failed' : 'Copy prompt';
+    status === 'copied'
+      ? 'Prompt copied'
+      : status === 'error'
+        ? 'Copy failed'
+        : filledCount > 0
+          ? 'Copy filled prompt'
+          : 'Copy prompt';
 
   return (
     <div
@@ -203,20 +258,33 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             <p className="section__text">{skill.whenToUse}</p>
           </section>
 
-          <section className="section">
-            <h3 className="section__label">Inputs</h3>
-            <div className="deflist">
-              {skill.inputs.map((input) => (
-                <div className="deflist__item" key={input.name}>
-                  <div className="deflist__term">
-                    {input.name}
-                    {!input.required && <span className="deflist__optional">optional</span>}
+          {fields.length > 0 ? (
+            <section className="section">
+              <h3 className="section__label">Fill in your details</h3>
+              <PromptFields
+                fields={fields}
+                values={values}
+                inputs={skill.inputs}
+                onChange={(key, value) => setValues({ ...values, [key]: value })}
+                onClear={() => setValues({})}
+              />
+            </section>
+          ) : (
+            <section className="section">
+              <h3 className="section__label">Inputs</h3>
+              <div className="deflist">
+                {skill.inputs.map((input) => (
+                  <div className="deflist__item" key={input.name}>
+                    <div className="deflist__term">
+                      {input.name}
+                      {!input.required && <span className="deflist__optional">optional</span>}
+                    </div>
+                    <div className="deflist__desc">{input.description}</div>
                   </div>
-                  <div className="deflist__desc">{input.description}</div>
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="section">
             <h3 className="section__label">Expected output</h3>
@@ -235,7 +303,14 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             <div className="prompt">
               <div className="prompt__head">
                 <span className="prompt__head-label">
-                  Includes the shared legal-safety rules. Works with any LLM.
+                  {filledCount > 0 ? (
+                    <>
+                      <span className="prompt__key prompt__key--filled">Your details</span>
+                      <span className="prompt__key prompt__key--empty">Still to fill</span>
+                    </>
+                  ) : (
+                    'Includes the shared legal-safety rules. Works with any LLM.'
+                  )}
                 </span>
                 <button
                   type="button"
@@ -243,10 +318,31 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                   onClick={handleCopy}
                 >
                   {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
-                  {status === 'copied' ? 'Copied' : status === 'error' ? 'Copy failed' : 'Copy prompt'}
+                  {status === 'copied'
+                    ? 'Copied'
+                    : status === 'error'
+                      ? 'Copy failed'
+                      : filledCount > 0
+                        ? 'Copy filled prompt'
+                        : 'Copy prompt'}
                 </button>
               </div>
-              <pre className="prompt__code">{fullPrompt}</pre>
+              <pre className="prompt__code" ref={preRef}>
+                {segments.map((seg, i) =>
+                  seg.kind === 'filled' ? (
+                    <mark className="prompt__filled" key={i}>
+                      {seg.text}
+                    </mark>
+                  ) : seg.kind === 'empty' ? (
+                    <span className="prompt__slot" key={i}>
+                      {seg.text}
+                    </span>
+                  ) : (
+                    seg.text
+                  ),
+                )}
+                {`\n\n${LEGAL_SAFETY_BLOCK}\n`}
+              </pre>
             </div>
           </section>
 
@@ -379,6 +475,13 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
             {copyLabel}
           </button>
+          <span className="sheet__foot-note" role="status" aria-live="polite">
+            {status === 'copied'
+              ? 'Now paste it into the AI tool you use.'
+              : fields.length > 0 && filledCount < fields.length
+                ? `${filledCount} of ${fields.length} details filled`
+                : ''}
+          </span>
           <button
             type="button"
             className="btn btn--secondary"
