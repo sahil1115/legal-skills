@@ -2448,36 +2448,137 @@ a.btn {
   border-color: var(--accent);
 }
 
-/* On phones the actions sit over the pill row, so the title keeps the full width. */
-@media (max-width: 640px) {
-  .sheet__head {
-    position: relative;
-  }
-  .sheet__head-actions {
-    position: absolute;
-    top: 12px;
-    right: 10px;
-  }
-  .sheet__pills {
-    padding-right: 156px;
-  }
+/* The whole sheet scrolls as one, so content gets the height instead of a
+   pinned header. The footer stays outside it, always visible. */
+.sheet__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Sticky over the top of the header: transparent at first, so the pills sit
+   beside Share and Close, then solid with the skill's name once scrolled. */
+.sheet__bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 56px;
+  margin-bottom: -56px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid transparent;
+  pointer-events: none;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease);
+}
+
+.sheet__bar .sheet__head-actions {
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+.sheet__bar--stuck {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom-color: var(--border);
+  pointer-events: auto;
+}
+
+.sheet__bar-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14.5px;
+  font-weight: 640;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.15s var(--ease), transform 0.15s var(--ease);
+}
+
+.sheet__bar--stuck .sheet__bar-title {
+  opacity: 1;
+  transform: none;
+}
+
+.sheet__head {
+  padding-top: 17px;
+}
+
+.sheet__pills {
+  padding-right: 150px;
 }
 
 .sheet__body {
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: 4px 24px 24px;
+}
+
+/* Wide screens: a workspace. Details and the form on the left; the live
+   prompt in a sticky right column, so each answer is seen landing in it. */
+@media (min-width: 1100px) {
+  .sheet {
+    max-width: 1200px;
+  }
+  .sheet__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(420px, 0.85fr);
+    column-gap: 36px;
+    align-items: start;
+  }
+  .sheet__body > .section {
+    grid-column: 1;
+  }
+  .sheet__body > .section--prompt {
+    grid-column: 2;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 56px;
+    border-bottom: none;
+  }
+  .section--prompt .prompt__code {
+    max-height: max(260px, calc(88vh - 262px));
+  }
+}
+
+/* The download buttons live in the footer, except on phones (below). */
+.section--downloads {
+  display: none;
+}
+
+.downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
 }
 
 @media (max-width: 640px) {
   .sheet__head {
-    padding: 18px 16px 14px;
+    padding: 16px 16px 14px;
+  }
+  .sheet__bar {
+    padding: 0 10px 0 16px;
   }
   .sheet__body {
     padding: 4px 16px 20px;
   }
   .sheet__title {
     font-size: 19px;
+  }
+  /* The footer is just the Copy action; downloads move into the body. */
+  .section--downloads {
+    display: block;
+  }
+  .sheet__foot .sheet__download {
+    display: none;
+  }
+  .sheet__foot .btn.btn--primary,
+  .sheet__foot .btn.btn--copied {
+    flex: 1 1 auto;
   }
 }
 

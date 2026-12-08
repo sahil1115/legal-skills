@@ -159,10 +159,25 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   }, [values, filledCount]);
 
   // Reset scroll when navigating between skills without unmounting the sheet.
-  const bodyRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
+    scrollRef.current?.scrollTo({ top: 0 });
   }, [skill.id]);
+
+  // The bar names the skill once the real title has scrolled up behind it.
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const root = scrollRef.current;
+    const title = titleRef.current;
+    if (!root || !title || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setStuck(!entry.isIntersecting),
+      { root, rootMargin: '-56px 0px 0px 0px' },
+    );
+    observer.observe(title);
+    return () => observer.disconnect();
+  }, []);
 
   // Reported only when the clipboard write actually succeeded — a blocked or
   // failed copy is not a copy. Note we send the skill's identity, never the
@@ -225,300 +240,332 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
         aria-modal="true"
         aria-labelledby="skill-detail-title"
       >
-        <header className="sheet__head">
-          <div className="sheet__head-meta">
-            <div className="sheet__pills">
-              <span className="pill pill--jurisdiction">
-                <JurisdictionFlag id={skill.jurisdiction} />
-                {jurisdiction.name}
-              </span>
-              <span className="pill">{category.name}</span>
-              {skill.industries?.map((id) => (
-                <span className="pill" key={id}>
-                  {getIndustry(id).name}
-                </span>
-              ))}
-            </div>
-            <h2 className="sheet__title" id="skill-detail-title">
+        {/* One scroll area for the whole sheet, so the content gets the height
+            rather than a pinned header. The bar keeps Share and Close in reach
+            and names the skill once its title has scrolled away. */}
+        <div className="sheet__scroll" ref={scrollRef}>
+          <div className={`sheet__bar${stuck ? ' sheet__bar--stuck' : ''}`}>
+            <span className="sheet__bar-title" aria-hidden>
               {skill.name}
-            </h2>
-            <p className="sheet__subtitle">{skill.description}</p>
-          </div>
-          <div className="sheet__head-actions">
-            <button
-              type="button"
-              className={`sheet__share${linkStatus === 'copied' ? ' sheet__share--done' : ''}`}
-              onClick={() => void handleShare()}
-              title="Share a link to this skill. Your details are never included."
-            >
-              {linkStatus === 'copied' ? <CheckIcon size={14} /> : <ShareIcon size={14} />}
-              <span>
-                {linkStatus === 'copied'
-                  ? 'Link copied'
-                  : linkStatus === 'error'
-                    ? 'Copy failed'
-                    : 'Share'}
-              </span>
-            </button>
-            <button
-              ref={closeRef}
-              type="button"
-              className="sheet__close"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <CloseIcon />
-            </button>
-          </div>
-        </header>
-
-        {/* Provenance sits directly under the title, before any legal content,
-            so a reader sees how much this skill has been checked before they
-            read anything they might act on. */}
-        <div className={`provenance provenance--${skill.reviewStatus}`}>
-          <div className="provenance__row">
-            <div className="provenance__item">
-              <span className="provenance__label">Review status</span>
-              <span className="provenance__value">
-                <ShieldIcon size={13} />
-                {REVIEW_LABEL[skill.reviewStatus]}
-              </span>
-            </div>
-            <div className="provenance__item">
-              <span className="provenance__label">Last reviewed</span>
-              <span className="provenance__value">
-                <time dateTime={skill.lastReviewed}>{formatDate(skill.lastReviewed)}</time>
-              </span>
-            </div>
-            <div className="provenance__item">
-              <span className="provenance__label">Version</span>
-              <span className="provenance__value">v{skill.version}</span>
-            </div>
-            <div className="provenance__item">
-              <span className="provenance__label">Sources</span>
-              <span className="provenance__value">{skill.sources.length}</span>
+            </span>
+            <div className="sheet__head-actions">
+              <button
+                type="button"
+                className={`sheet__share${linkStatus === 'copied' ? ' sheet__share--done' : ''}`}
+                onClick={() => void handleShare()}
+                title="Share a link to this skill. Your details are never included."
+              >
+                {linkStatus === 'copied' ? <CheckIcon size={14} /> : <ShareIcon size={14} />}
+                <span>
+                  {linkStatus === 'copied'
+                    ? 'Link copied'
+                    : linkStatus === 'error'
+                      ? 'Copy failed'
+                      : 'Share'}
+                </span>
+              </button>
+              <button
+                ref={closeRef}
+                type="button"
+                className="sheet__close"
+                onClick={onClose}
+                aria-label="Close"
+              >
+                <CloseIcon />
+              </button>
             </div>
           </div>
-          <p className="provenance__note">{REVIEW_EXPLAINER[skill.reviewStatus]}</p>
-        </div>
 
-        <div className="sheet__body" ref={bodyRef}>
-          <section className="section">
-            <h3 className="section__label">What this skill does</h3>
-            <p className="section__text">{skill.whatItDoes}</p>
-          </section>
+          <header className="sheet__head">
+            <div className="sheet__head-meta">
+              <div className="sheet__pills">
+                <span className="pill pill--jurisdiction">
+                  <JurisdictionFlag id={skill.jurisdiction} />
+                  {jurisdiction.name}
+                </span>
+                <span className="pill">{category.name}</span>
+                {skill.industries?.map((id) => (
+                  <span className="pill" key={id}>
+                    {getIndustry(id).name}
+                  </span>
+                ))}
+              </div>
+              <h2 className="sheet__title" id="skill-detail-title" ref={titleRef}>
+                {skill.name}
+              </h2>
+              <p className="sheet__subtitle">{skill.description}</p>
+            </div>
+          </header>
 
-          <section className="section">
-            <h3 className="section__label">When to use it</h3>
-            <p className="section__text">{skill.whenToUse}</p>
-          </section>
+          {/* Provenance sits directly under the title, before any legal content,
+              so a reader sees how much this skill has been checked before they
+              read anything they might act on. */}
+          <div className={`provenance provenance--${skill.reviewStatus}`}>
+            <div className="provenance__row">
+              <div className="provenance__item">
+                <span className="provenance__label">Review status</span>
+                <span className="provenance__value">
+                  <ShieldIcon size={13} />
+                  {REVIEW_LABEL[skill.reviewStatus]}
+                </span>
+              </div>
+              <div className="provenance__item">
+                <span className="provenance__label">Last reviewed</span>
+                <span className="provenance__value">
+                  <time dateTime={skill.lastReviewed}>{formatDate(skill.lastReviewed)}</time>
+                </span>
+              </div>
+              <div className="provenance__item">
+                <span className="provenance__label">Version</span>
+                <span className="provenance__value">v{skill.version}</span>
+              </div>
+              <div className="provenance__item">
+                <span className="provenance__label">Sources</span>
+                <span className="provenance__value">{skill.sources.length}</span>
+              </div>
+            </div>
+            <p className="provenance__note">{REVIEW_EXPLAINER[skill.reviewStatus]}</p>
+          </div>
 
-          {fields.length > 0 ? (
+          <div className="sheet__body">
             <section className="section">
-              <h3 className="section__label">Fill in your details</h3>
-              <PromptFields
-                fields={fields}
-                values={values}
-                inputs={skill.inputs}
-                onChange={(key, value) => setValues({ ...values, [key]: value })}
-                onClear={() => setValues({})}
-              />
+              <h3 className="section__label">What this skill does</h3>
+              <p className="section__text">{skill.whatItDoes}</p>
             </section>
-          ) : (
+
             <section className="section">
-              <h3 className="section__label">Inputs</h3>
-              <div className="deflist">
-                {skill.inputs.map((input) => (
-                  <div className="deflist__item" key={input.name}>
-                    <div className="deflist__term">
-                      {input.name}
-                      {!input.required && <span className="deflist__optional">optional</span>}
+              <h3 className="section__label">When to use it</h3>
+              <p className="section__text">{skill.whenToUse}</p>
+            </section>
+
+            {fields.length > 0 ? (
+              <section className="section">
+                <h3 className="section__label">Fill in your details</h3>
+                <PromptFields
+                  fields={fields}
+                  values={values}
+                  inputs={skill.inputs}
+                  onChange={(key, value) => setValues({ ...values, [key]: value })}
+                  onClear={() => setValues({})}
+                />
+              </section>
+            ) : (
+              <section className="section">
+                <h3 className="section__label">Inputs</h3>
+                <div className="deflist">
+                  {skill.inputs.map((input) => (
+                    <div className="deflist__item" key={input.name}>
+                      <div className="deflist__term">
+                        {input.name}
+                        {!input.required && <span className="deflist__optional">optional</span>}
+                      </div>
+                      <div className="deflist__desc">{input.description}</div>
                     </div>
-                    <div className="deflist__desc">{input.description}</div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {/* Straight after the form, so answers are seen landing in the
+                prompt. On wide screens it becomes the sticky right column. */}
+            <section className="section section--prompt">
+              <h3 className="section__label">Prompt</h3>
+              <div className="prompt">
+                <div className="prompt__head">
+                  <span className="prompt__head-label">
+                    {filledCount > 0 ? (
+                      <>
+                        <span className="prompt__key prompt__key--filled">Your details</span>
+                        <span className="prompt__key prompt__key--empty">Still to fill</span>
+                      </>
+                    ) : (
+                      'Includes the shared legal-safety rules. Works with any LLM.'
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className={`btn btn--copy ${status === 'copied' ? 'btn--copied' : 'btn--secondary'}`}
+                    onClick={handleCopy}
+                  >
+                    {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
+                    {status === 'copied'
+                      ? 'Copied'
+                      : status === 'error'
+                        ? 'Copy failed'
+                        : filledCount > 0
+                          ? 'Copy filled prompt'
+                          : 'Copy prompt'}
+                  </button>
+                </div>
+                <pre className="prompt__code" ref={preRef}>
+                  {segments.map((seg, i) =>
+                    seg.kind === 'filled' ? (
+                      <mark className="prompt__filled" key={i}>
+                        {seg.text}
+                      </mark>
+                    ) : seg.kind === 'empty' ? (
+                      <span className="prompt__slot" key={i}>
+                        {seg.text}
+                      </span>
+                    ) : (
+                      seg.text
+                    ),
+                  )}
+                  {`\n\n${LEGAL_SAFETY_BLOCK}\n`}
+                </pre>
+              </div>
+            </section>
+
+            <section className="section">
+              <h3 className="section__label">Expected output</h3>
+              <div className="deflist">
+                {skill.outputs.map((output) => (
+                  <div className="deflist__item" key={output.name}>
+                    <div className="deflist__term">{output.name}</div>
+                    <div className="deflist__desc">{output.description}</div>
                   </div>
                 ))}
               </div>
             </section>
-          )}
 
-          <section className="section">
-            <h3 className="section__label">Expected output</h3>
-            <div className="deflist">
-              {skill.outputs.map((output) => (
-                <div className="deflist__item" key={output.name}>
-                  <div className="deflist__term">{output.name}</div>
-                  <div className="deflist__desc">{output.description}</div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="section">
-            <h3 className="section__label">Prompt</h3>
-            <div className="prompt">
-              <div className="prompt__head">
-                <span className="prompt__head-label">
-                  {filledCount > 0 ? (
-                    <>
-                      <span className="prompt__key prompt__key--filled">Your details</span>
-                      <span className="prompt__key prompt__key--empty">Still to fill</span>
-                    </>
-                  ) : (
-                    'Includes the shared legal-safety rules. Works with any LLM.'
-                  )}
-                </span>
-                <button
-                  type="button"
-                  className={`btn btn--copy ${status === 'copied' ? 'btn--copied' : 'btn--secondary'}`}
-                  onClick={handleCopy}
-                >
-                  {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
-                  {status === 'copied'
-                    ? 'Copied'
-                    : status === 'error'
-                      ? 'Copy failed'
-                      : filledCount > 0
-                        ? 'Copy filled prompt'
-                        : 'Copy prompt'}
-                </button>
-              </div>
-              <pre className="prompt__code" ref={preRef}>
-                {segments.map((seg, i) =>
-                  seg.kind === 'filled' ? (
-                    <mark className="prompt__filled" key={i}>
-                      {seg.text}
-                    </mark>
-                  ) : seg.kind === 'empty' ? (
-                    <span className="prompt__slot" key={i}>
-                      {seg.text}
-                    </span>
-                  ) : (
-                    seg.text
-                  ),
-                )}
-                {`\n\n${LEGAL_SAFETY_BLOCK}\n`}
-              </pre>
-            </div>
-          </section>
-
-          <section className="section">
-            <h3 className="section__label">Example</h3>
-            <div className="example">
-              <div className="example__row">
-                <div className="example__label">Scenario</div>
-                <p className="example__text">{skill.example.scenario}</p>
-              </div>
-              <div className="example__row">
-                <div className="example__label">What you get back</div>
-                <p className="example__text">{skill.example.result}</p>
-              </div>
-            </div>
-          </section>
-
-          <section className="section">
-            <h3 className="section__label">Sources</h3>
-            <ul className="sources">
-              {sortedSources.map((source) => (
-                <li className="sources__item" key={source.citation}>
-                  <div className="sources__head">
-                    <span className={`authority authority--${source.authority}`}>
-                      {AUTHORITY_LABEL[source.authority]}
-                    </span>
-                    <span className="sources__citation">{source.citation}</span>
-                  </div>
-                  {source.publisher && <div className="sources__publisher">{source.publisher}</div>}
-                  {source.note && <p className="sources__note">{source.note}</p>}
-                  {source.url && (
-                    <a
-                      className="sources__link"
-                      href={source.url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      onClick={() => trackOutboundLink('legal-source', hostOf(source.url!))}
-                    >
-                      {source.url.replace(/^https?:\/\//, '')}
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <p className="sources__caveat">
-              Landing pages, not pinpoint citations. This catalogue deliberately does not publish
-              section numbers or deep links it has not verified — locate the provision yourself and
-              confirm it is current.
-            </p>
-          </section>
-
-          <section className="section">
-            <h3 className="section__label">Classification</h3>
-            <div className="meta-grid">
-              <div>
-                <div className="meta-grid__item-label">Jurisdiction</div>
-                <div className="meta-grid__item-value">{jurisdiction.name}</div>
-                <div className="meta-grid__item-note">{jurisdiction.blurb}</div>
-              </div>
-              <div>
-                <div className="meta-grid__item-label">Legal area</div>
-                <div className="meta-grid__item-value">{category.name}</div>
-                <div className="meta-grid__item-note">{category.blurb}</div>
-              </div>
-            </div>
-          </section>
-
-          {related.length > 0 && (
             <section className="section">
-              <h3 className="section__label">Works well with</h3>
-              <div className="related">
-                {related.map((r) => {
-                  const rj = getJurisdiction(r.jurisdiction);
-                  return (
-                    <button
-                      type="button"
-                      className="related__item"
-                      key={r.id}
-                      onClick={() => onOpenSkill(r)}
-                    >
-                      <span className="related__name">{r.name}</span>
-                      <span className="related__desc">{r.description}</span>
-                      <span className="pill pill--jurisdiction">
-                        <JurisdictionFlag id={r.jurisdiction} />
-                        {rj.short}
-                      </span>
-                    </button>
-                  );
-                })}
+              <h3 className="section__label">Example</h3>
+              <div className="example">
+                <div className="example__row">
+                  <div className="example__label">Scenario</div>
+                  <p className="example__text">{skill.example.scenario}</p>
+                </div>
+                <div className="example__row">
+                  <div className="example__label">What you get back</div>
+                  <p className="example__text">{skill.example.result}</p>
+                </div>
               </div>
             </section>
-          )}
 
-          <section className="section">
-            <h3 className="section__label">Tags</h3>
-            <div className="tag-row">
-              {skill.tags.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  className="tag"
-                  onClick={() => {
-                    onTagSelect(tag);
-                    onClose();
-                  }}
-                  title={`Filter by ${tag}`}
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section className="section">
-            <div className="disclaimer">
-              <InfoIcon className="disclaimer__icon" />
-              <p className="disclaimer__text">
-                <strong>Not legal advice.</strong> {disclaimer}
+            <section className="section">
+              <h3 className="section__label">Sources</h3>
+              <ul className="sources">
+                {sortedSources.map((source) => (
+                  <li className="sources__item" key={source.citation}>
+                    <div className="sources__head">
+                      <span className={`authority authority--${source.authority}`}>
+                        {AUTHORITY_LABEL[source.authority]}
+                      </span>
+                      <span className="sources__citation">{source.citation}</span>
+                    </div>
+                    {source.publisher && <div className="sources__publisher">{source.publisher}</div>}
+                    {source.note && <p className="sources__note">{source.note}</p>}
+                    {source.url && (
+                      <a
+                        className="sources__link"
+                        href={source.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        onClick={() => trackOutboundLink('legal-source', hostOf(source.url!))}
+                      >
+                        {source.url.replace(/^https?:\/\//, '')}
+                      </a>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <p className="sources__caveat">
+                Landing pages, not pinpoint citations. This catalogue deliberately does not publish
+                section numbers or deep links it has not verified — locate the provision yourself and
+                confirm it is current.
               </p>
-            </div>
-          </section>
+            </section>
+
+            <section className="section">
+              <h3 className="section__label">Classification</h3>
+              <div className="meta-grid">
+                <div>
+                  <div className="meta-grid__item-label">Jurisdiction</div>
+                  <div className="meta-grid__item-value">{jurisdiction.name}</div>
+                  <div className="meta-grid__item-note">{jurisdiction.blurb}</div>
+                </div>
+                <div>
+                  <div className="meta-grid__item-label">Legal area</div>
+                  <div className="meta-grid__item-value">{category.name}</div>
+                  <div className="meta-grid__item-note">{category.blurb}</div>
+                </div>
+              </div>
+            </section>
+
+            {related.length > 0 && (
+              <section className="section">
+                <h3 className="section__label">Works well with</h3>
+                <div className="related">
+                  {related.map((r) => {
+                    const rj = getJurisdiction(r.jurisdiction);
+                    return (
+                      <button
+                        type="button"
+                        className="related__item"
+                        key={r.id}
+                        onClick={() => onOpenSkill(r)}
+                      >
+                        <span className="related__name">{r.name}</span>
+                        <span className="related__desc">{r.description}</span>
+                        <span className="pill pill--jurisdiction">
+                          <JurisdictionFlag id={r.jurisdiction} />
+                          {rj.short}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            <section className="section">
+              <h3 className="section__label">Tags</h3>
+              <div className="tag-row">
+                {skill.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="tag"
+                    onClick={() => {
+                      onTagSelect(tag);
+                      onClose();
+                    }}
+                    title={`Filter by ${tag}`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Phones only: the footer keeps just the Copy action there. */}
+            <section className="section section--downloads">
+              <h3 className="section__label">Download</h3>
+              <p className="section__text">
+                For agent frameworks and other tools: an Agent Skills package or machine-readable
+                JSON. These are the blank template, without your details.
+              </p>
+              <div className="downloads">
+                <button type="button" className="btn btn--secondary" onClick={handleDownloadMarkdown}>
+                  <DownloadIcon />
+                  SKILL.md
+                </button>
+                <button type="button" className="btn btn--secondary" onClick={handleDownloadJson}>
+                  <DownloadIcon />
+                  JSON
+                </button>
+              </div>
+            </section>
+
+            <section className="section">
+              <div className="disclaimer">
+                <InfoIcon className="disclaimer__icon" />
+                <p className="disclaimer__text">
+                  <strong>Not legal advice.</strong> {disclaimer}
+                </p>
+              </div>
+            </section>
+          </div>
         </div>
 
         <footer className="sheet__foot">
@@ -541,7 +588,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </span>
           <button
             type="button"
-            className="btn btn--secondary"
+            className="btn btn--secondary sheet__download"
             onClick={handleDownloadMarkdown}
             title="Agent Skills-compatible Markdown package"
           >
@@ -550,7 +597,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </button>
           <button
             type="button"
-            className="btn btn--secondary"
+            className="btn btn--secondary sheet__download"
             onClick={handleDownloadJson}
             title="Machine-readable JSON export"
           >
