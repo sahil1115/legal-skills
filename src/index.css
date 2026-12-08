@@ -2126,6 +2126,53 @@ a.btn {
   color: var(--ink);
 }
 
+.sheet__head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+.sheet__share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: background 0.15s var(--ease), border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.sheet__share:hover {
+  background: var(--bg-subtle);
+  border-color: var(--border-strong);
+}
+
+.sheet__share--done {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* On phones the actions sit over the pill row, so the title keeps the full width. */
+@media (max-width: 640px) {
+  .sheet__head {
+    position: relative;
+  }
+  .sheet__head-actions {
+    position: absolute;
+    top: 12px;
+    right: 10px;
+  }
+  .sheet__pills {
+    padding-right: 156px;
+  }
+}
+
 .sheet__body {
   overflow-y: auto;
   overscroll-behavior: contain;

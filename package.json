@@ -30,12 +30,13 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/build-share-pages.mjs",
     "preview": "vite preview",
     "lint": "oxlint",
     "audit": "node scripts/audit-skills.mjs",
     "packs": "node scripts/build-skill-packs.mjs",
-    "typecheck": "tsc -b --force"
+    "typecheck": "tsc -b --force",
+    "social-images": "node scripts/render-social-images.mjs"
   },
   "dependencies": {
     "react": "^19.2.8",

@@ -1,0 +1,147 @@
+<!doctype html>
+<!--
+  Source for public/og.png, the 1200x630 image shown when a link to the site
+  is shared on X, LinkedIn, Slack, Teams and the like. Regenerate with
+  `npm run social-images` after editing. Deliberately states no skill count,
+  so the image does not go stale as skills are added.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      html, body { width: 1200px; height: 630px; }
+      body {
+        font-family: 'Inter', 'Segoe UI Variable Display', 'Segoe UI', -apple-system, Roboto, Arial, sans-serif;
+        background: #faf8f5;
+        color: #1b1a17;
+        display: grid;
+        grid-template-columns: 560px 1fr;
+        gap: 44px;
+        padding: 64px 64px 56px 72px;
+        position: relative;
+        overflow: hidden;
+      }
+      body::before {
+        content: '';
+        position: absolute;
+        right: -180px;
+        top: -200px;
+        width: 760px;
+        height: 760px;
+        border-radius: 50%;
+        background: radial-gradient(circle, #d3e3dd 0%, rgba(211, 227, 221, 0) 68%);
+      }
+      .left, .right { position: relative; }
+      /* The finder runs off the right edge on purpose; fade it out rather than clip words. */
+      .right {
+        min-width: 0;
+        margin-right: -64px;
+        -webkit-mask-image: linear-gradient(to right, #000 80%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 80%, transparent 100%);
+        padding: 0 0 40px 40px;
+        margin-left: -40px;
+      }
+      .brand { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+      .mark { width: 48px; height: 48px; border-radius: 12px; background: #14584a; display: grid; place-items: center; }
+      h1 {
+        margin-top: 46px;
+        font-size: 58px;
+        line-height: 1.04;
+        font-weight: 720;
+        letter-spacing: -0.035em;
+      }
+      h1 em { font-style: normal; color: #14584a; white-space: nowrap; }
+      .lede { margin-top: 22px; font-size: 22px; line-height: 1.45; color: #4a463f; }
+      .pills { display: flex; gap: 10px; margin-top: 30px; }
+      .pill {
+        padding: 8px 15px;
+        border-radius: 999px;
+        background: #e8f0ed;
+        color: #0d3d33;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .card {
+        width: 640px;
+        margin-top: 74px;
+        background: #fff;
+        border: 1px solid #e6e1d8;
+        border-radius: 22px;
+        box-shadow: 0 24px 64px rgba(27, 26, 23, 0.14), 0 4px 16px rgba(27, 26, 23, 0.06);
+        padding: 14px;
+      }
+      .search {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 60px;
+        padding: 0 18px;
+        border: 2px solid #14584a;
+        border-radius: 14px;
+        font-size: 19px;
+        color: #1b1a17;
+      }
+      .caret { width: 2px; height: 24px; background: #1b1a17; margin-left: -8px; }
+      .row {
+        display: grid;
+        grid-template-columns: 66px 1fr;
+        align-items: center;
+        gap: 12px;
+        padding: 13px 12px;
+        border-radius: 12px;
+      }
+      .row + .row { margin-top: 2px; }
+      .row.active { background: #e8f0ed; }
+      .juris { font-size: 14px; font-weight: 700; color: #4a463f; display: flex; align-items: center; gap: 7px; }
+      .dot { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+      .name { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+      .desc { font-size: 14px; color: #7a746a; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .list { margin-top: 10px; }
+      .foot { position: absolute; left: 72px; bottom: 40px; font-size: 18px; color: #7a746a; font-weight: 560; }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <div class="brand">
+        <span class="mark">
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18M7 21h10M6 7l-3 7h6L6 7zM18 7l-3 7h6l-3-7z" />
+            <path d="M3 14a3 3 0 0 0 6 0M15 14a3 3 0 0 0 6 0M5 7l7-2 7 2" />
+          </svg>
+        </span>
+        Legal Skills
+      </div>
+      <h1>Describe your legal situation. Get a <em>ready-to-run</em> prompt.</h1>
+      <p class="lede">Jurisdiction-specific prompts for contracts, privacy, employment, disputes, regulatory and tax work, for any AI tool.</p>
+      <div class="pills">
+        <span class="pill">Free</span>
+        <span class="pill">Open source</span>
+        <span class="pill">No sign-up</span>
+      </div>
+    </div>
+    <div class="right">
+      <div class="card">
+        <div class="search">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#14584a" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+          A supplier sent us a statutory demand<span class="caret"></span>
+        </div>
+        <div class="list">
+          <div class="row active">
+            <span class="juris"><span class="dot" style="background:#012169;box-shadow:inset 0 0 0 3px #c8102e"></span>UK</span>
+            <div><div class="name">Statutory Demand and Winding-Up Response</div><div class="desc">Deadlines from service, disputed debts, undertakings and injunctions</div></div>
+          </div>
+          <div class="row">
+            <span class="juris"><span class="dot" style="background:#3c3b6e;box-shadow:inset 0 0 0 3px #b22234"></span>US</span>
+            <div><div class="name">Demand Letter Response Planner</div><div class="desc">Preservation, insurance and a response plan with a draft</div></div>
+          </div>
+          <div class="row">
+            <span class="juris"><span class="dot" style="background:#5b7f95"></span>Global</span>
+            <div><div class="name">Demand Letter Drafter</div><div class="desc">A pre-action demand from your facts, with a risk check before sending</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="foot">8 jurisdictions · US · UK · EU · Canada · Australia · Singapore · Global · Cross-border</div>
+  </body>
+</html>

@@ -45,6 +45,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - Per-skill detail view with **Copy Prompt**, **Download SKILL.md** and **Download JSON**
 - **Fill in your details** in every skill: each line of the prompt's INPUTS block becomes a field, answers are written into the prompt in place of its placeholders with a live highlighted preview, and blank fields stay as placeholders for the model to ask about. Answers live in memory for the tab only — never stored or sent
 - **Agents** that chain skills into one workflow, copied as a single prompt — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. First up: the Contract Review Agent (triage → redline → obligations → reviewer briefing)
+- **Share** from any skill: copies a link (or opens the share sheet on phones) to a page built for that skill, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description, and opening it lands on the skill. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
 - Light and dark themes, responsive from 320px
 - No accounts, no cookies, no user-content collection; optional [privacy-friendly analytics](#analytics), off by default
@@ -102,12 +103,15 @@ Open <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build a production bundle into `dist/` |
+| `npm run build` | Typecheck and build a production bundle into `dist/`, including a share page per skill at `dist/s/<id>/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
 | `npm run audit` | Validate the skill registry (see below) |
 | `npm run packs` | Generate distributable skill packs into `dist-packs/` |
+| `npm run social-images` | Re-render the link-preview image and touch icon into `public/` (needs Chrome or Edge) |
+
+If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env.example)) so link previews and share pages point at your site.
 
 ---
 
@@ -184,7 +188,10 @@ src/
 
 scripts/
 ├── audit-skills.mjs        # npm run audit
-└── build-skill-packs.mjs   # npm run packs
+├── build-skill-packs.mjs   # npm run packs
+├── build-share-pages.mjs   # Per-skill share pages, last step of npm run build
+├── render-social-images.mjs # npm run social-images
+└── social/                 # HTML sources for og.png and apple-touch-icon.png
 ```
 
 **Stack:** Vite + React 19 + TypeScript (strict). React is the only runtime dependency — no CSS framework, no icon library, no search library, no state library.
@@ -295,7 +302,8 @@ secret.
 
 **What is measured:** visitors and pageviews; which skills are opened (each
 skill has its own URL, so it appears as its own path); which prompts are copied
-(`copy/<skill-id>`); which skills are downloaded and in which format
+(`copy/<skill-id>`); which skills are shared (`share-link/…`, `share-native/…`);
+which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). Hit titles carry the skill's jurisdiction and
 category — `AI Act Classifier (eu / regulatory)` — so "which jurisdictions and

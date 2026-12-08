@@ -106,6 +106,11 @@ transmit any query string and would miss the hash this app routes on.
 | Pageview | `/legal-skills/` | — | First load, return to catalogue |
 | Pageview | `/legal-skills/#eu-ai-act-classifier` | `AI Act Classifier (eu / regulatory)` | A skill is opened |
 | Event | `copy/eu-ai-act-classifier` | `Copy: AI Act Classifier (eu / regulatory)` | Clipboard write **succeeded** |
+| Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered (answers never sent) |
+| Event | `share-link/eu-ai-act-classifier` | `Share (link): …` | Share link copied to the clipboard |
+| Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
+| Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
+| Event | `finder/see-all` | `Finder: see all matches` | Finder handed off to the catalogue |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
 | Event | `download-json/eu-ai-act-classifier` | `Download json: …` | JSON download started |
 | Event | `outbound/github-repo` | `Outbound: github-repo` | Repository link clicked |
@@ -123,7 +128,8 @@ never a path or query string.
 | How many people visit | **Dashboard → visitors** |
 | How many pageviews | **Dashboard → pageviews** |
 | Which skills people open | **Paths**, filter `#` — each skill is its own path |
-| Which skills people copy | **Paths**, filter `copy/` |
+| Which skills people copy | **Paths**, filter `copy` (`copy-filled/` for copies with answers filled in) |
+| Which skills people share | **Paths**, filter `share-` |
 | Which download SKILL.md | **Paths**, filter `download-skill-md/` |
 | Which download JSON | **Paths**, filter `download-json/` |
 | Which jurisdiction / category | Titles carry both, e.g. `(eu / regulatory)`. Jurisdiction is also the skill id prefix, so filtering `copy/eu-` gives EU copies |

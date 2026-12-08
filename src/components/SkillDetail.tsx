@@ -17,6 +17,7 @@ import {
   trackOutboundLink,
   trackPromptCopied,
   trackSkillDownloaded,
+  trackSkillShared,
 } from '../lib/analytics';
 import {
   CheckIcon,
@@ -24,6 +25,7 @@ import {
   CopyIcon,
   DownloadIcon,
   InfoIcon,
+  ShareIcon,
   ShieldIcon,
 } from './Icons';
 
@@ -67,6 +69,21 @@ const REVIEW_EXPLAINER: Record<ReviewStatus, string> = {
 const drafts = new Map<string, FieldValues>();
 const NO_VALUES: FieldValues = Object.freeze({});
 
+/**
+ * The skill's share page, built by scripts/build-share-pages.mjs. Unlike the
+ * `#id` deep link it is a real path, so X, LinkedIn, Slack and messaging apps
+ * preview it with this skill's name and description. Opening it lands on the
+ * skill. It never carries fill-in answers.
+ */
+function shareUrl(id: string): string {
+  return new URL(`s/${id}/`, document.baseURI).href;
+}
+
+/** Phones and tablets get the system share sheet; desktops copy the link. */
+function prefersShareSheet(): boolean {
+  return typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
+}
+
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
@@ -77,6 +94,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   const sheetRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { copy, status } = useCopyToClipboard();
+  const { copy: copyLink, status: linkStatus } = useCopyToClipboard(2600);
 
   const jurisdiction = getJurisdiction(skill.jurisdiction);
   const category = getCategory(skill.category);
@@ -155,6 +173,26 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     });
   }, [copy, fullPrompt, skill, filledCount]);
 
+  // A cancelled share sheet is not a share and falls through to nothing; any
+  // other share-sheet failure falls back to copying the link.
+  const handleShare = useCallback(async () => {
+    const url = shareUrl(skill.id);
+    if (prefersShareSheet()) {
+      try {
+        await navigator.share({
+          title: `${skill.name} · Legal Skills`,
+          text: `${skill.name} (${jurisdiction.name}): a free, ready-to-run legal AI prompt.`,
+          url,
+        });
+        trackSkillShared(skill, 'native');
+        return;
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+      }
+    }
+    if (await copyLink(url)) trackSkillShared(skill, 'link');
+  }, [skill, jurisdiction.name, copyLink]);
+
   // Reported only once the browser has actually been handed the file.
   const handleDownloadMarkdown = useCallback(() => {
     if (downloadSkillMarkdown(skill)) trackSkillDownloaded(skill, 'skill-md');
@@ -206,15 +244,32 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             </h2>
             <p className="sheet__subtitle">{skill.description}</p>
           </div>
-          <button
-            ref={closeRef}
-            type="button"
-            className="sheet__close"
-            onClick={onClose}
-            aria-label="Close"
-          >
-            <CloseIcon />
-          </button>
+          <div className="sheet__head-actions">
+            <button
+              type="button"
+              className={`sheet__share${linkStatus === 'copied' ? ' sheet__share--done' : ''}`}
+              onClick={() => void handleShare()}
+              title="Share a link to this skill. Your details are never included."
+            >
+              {linkStatus === 'copied' ? <CheckIcon size={14} /> : <ShareIcon size={14} />}
+              <span>
+                {linkStatus === 'copied'
+                  ? 'Link copied'
+                  : linkStatus === 'error'
+                    ? 'Copy failed'
+                    : 'Share'}
+              </span>
+            </button>
+            <button
+              ref={closeRef}
+              type="button"
+              className="sheet__close"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </header>
 
         {/* Provenance sits directly under the title, before any legal content,
@@ -478,7 +533,9 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           <span className="sheet__foot-note" role="status" aria-live="polite">
             {status === 'copied'
               ? 'Now paste it into the AI tool you use.'
-              : fields.length > 0 && filledCount < fields.length
+              : linkStatus === 'copied'
+                ? 'Link copied. It opens this skill, without your details.'
+                : fields.length > 0 && filledCount < fields.length
                 ? `${filledCount} of ${fields.length} details filled`
                 : ''}
           </span>

@@ -200,6 +200,22 @@ export function trackPromptCopied(skill: Skill, filled = false): void {
   });
 }
 
+/** How a skill link left the page: the phone's share sheet, or the clipboard. */
+export type ShareMethod = 'native' | 'link';
+
+/**
+ * Fires only once the link was actually handed over: the share sheet
+ * completed, or the clipboard write succeeded. A cancelled share sheet is not
+ * a share. Where it was shared to is never known and never sent.
+ */
+export function trackSkillShared(skill: Skill, method: ShareMethod): void {
+  send({
+    path: `share-${method}/${skill.id}`,
+    title: `Share (${method}): ${skillLabel(skill)}`,
+    event: true,
+  });
+}
+
 /** The export formats offered in the detail view. */
 export type DownloadFormat = 'skill-md' | 'json';
 
