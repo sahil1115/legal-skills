@@ -37,7 +37,8 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 
 ### Features
 
-- Instant client-side search across names, tags, descriptions and prompt bodies
+- **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples
+- Instant client-side search across names, tags, descriptions and prompt bodies, falling back to the closest matches when a phrase matches nothing exactly
 - Multi-select filters for jurisdiction, practice area, task type, industry and tag, with live faceted counts
 - Shareable filtered views: selections are kept in the query string (search text never is)
 - Grid or list layout, sorting by relevance, name or last review date, and a filter drawer on mobile
@@ -167,7 +168,7 @@ src/
 │   ├── tags.ts             # Shared tag vocabulary
 │   └── disclaimer.ts
 ├── lib/
-│   ├── search.ts           # Scored search, facet filtering and counts, sorting
+│   ├── search.ts           # Keyword and situation search, facet filtering and counts, sorting
 │   ├── export.ts           # SKILL.md / JSON transforms + download
 │   └── analytics.ts        # Optional GoatCounter hits; no-ops when unconfigured
 ├── hooks/

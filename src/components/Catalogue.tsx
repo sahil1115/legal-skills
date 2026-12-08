@@ -34,8 +34,18 @@ interface CatalogueProps {
 }
 
 export function Catalogue({ api, onOpen }: CatalogueProps) {
-  const { filters, sort, results, total, activeCount, isFiltered, setQuery, setSort, clearFilters } =
-    api;
+  const {
+    filters,
+    sort,
+    results,
+    total,
+    approximate,
+    activeCount,
+    isFiltered,
+    setQuery,
+    setSort,
+    clearFilters,
+  } = api;
   const [view, setView] = useState<ViewMode>(getInitialView);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -166,7 +176,16 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
 
         <div className="results-bar">
           <span role="status" aria-live="polite">
-            Showing <strong>{results.length}</strong> of <strong>{total}</strong> skills
+            {approximate && results.length > 0 ? (
+              <>
+                No exact match, so showing the <strong>{results.length}</strong> closest{' '}
+                {results.length === 1 ? 'skill' : 'skills'}, best first
+              </>
+            ) : (
+              <>
+                Showing <strong>{results.length}</strong> of <strong>{total}</strong> skills
+              </>
+            )}
           </span>
           {isFiltered && (
             <button type="button" className="link-btn" onClick={clearFilters}>

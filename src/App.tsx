@@ -9,6 +9,7 @@ import { useSkillRoute } from './hooks/useSkillRoute';
 import { Catalogue } from './components/Catalogue';
 import { SkillDetail } from './components/SkillDetail';
 import { SkillShowcase } from './components/SkillShowcase';
+import { HeroFinder } from './components/HeroFinder';
 import { RoadmapPanel } from './components/RoadmapPanel';
 import { AgentPanel } from './components/AgentPanel';
 import { agents } from './data/agents';
@@ -48,7 +49,7 @@ export default function App() {
   const { openSkill, open: handleOpen, close: handleClose } = useSkillRoute();
 
   const filterApi = useSkillFilters();
-  const { filters, toggle } = filterApi;
+  const { filters, toggle, setQuery } = filterApi;
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -87,6 +88,17 @@ export default function App() {
   const scrollToCatalogue = useCallback(() => {
     catalogueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
+
+  // The finder's "see all matches" carries its text into the catalogue search,
+  // which shows exact matches or, failing those, the closest ones.
+  const browseFromFinder = useCallback(
+    (query: string) => {
+      setQuery(query);
+      setTab('skills');
+      scrollToCatalogue();
+    },
+    [setQuery, scrollToCatalogue],
+  );
 
   // A tag picked inside the sheet filters the catalogue. The scroll waits for
   // the sheet to close, because closing restores focus to wherever the sheet
@@ -158,23 +170,29 @@ export default function App() {
               the AI tools you already use.
             </h1>
             <p className="hero__lede">
-              A catalogue of structured prompts for legal work — contract review, privacy operations,
-              employment, regulatory and litigation tasks — written for specific jurisdictions and
-              designed to be copied into any model. Browse, search, copy, run it wherever you like.
+              Describe what you are working on and get a structured, jurisdiction-specific prompt
+              for contracts, privacy, employment, disputes, regulatory and tax work, ready to run
+              in any model.
             </p>
-            <div className="hero__actions">
-              <button type="button" className="btn btn--primary btn--lg" onClick={scrollToCatalogue}>
-                Browse {skills.length} skills
-                <ArrowDownIcon />
+
+            <HeroFinder onOpen={handleOpen} onBrowse={browseFromFinder} />
+
+            <div className="hero__links">
+              <button type="button" className="hero__link" onClick={scrollToCatalogue}>
+                Browse all {skills.length} skills
+                <ArrowDownIcon size={14} />
               </button>
+              <span className="hero__links-sep" aria-hidden>
+                ·
+              </span>
               <a
-                className="btn btn--secondary btn--lg"
+                className="hero__link"
                 href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
                 target="_blank"
                 rel="noreferrer noopener"
                 onClick={() => trackOutboundLink('github-contributing')}
               >
-                <GithubIcon />
+                <GithubIcon size={14} />
                 Contribute a skill
               </a>
             </div>

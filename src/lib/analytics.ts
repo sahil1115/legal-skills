@@ -246,3 +246,22 @@ export function hostOf(url: string): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * A skill opened from the hero finder. Records which skill and nothing about
+ * what was typed: the query never leaves the browser. Together with the skill
+ * pageview this shows how often the finder, rather than browsing, leads to a
+ * skill.
+ */
+export function trackFinderResultOpened(skill: Skill): void {
+  send({
+    path: `finder/${skill.id}`,
+    title: `Finder: ${skillLabel(skill)}`,
+    event: true,
+  });
+}
+
+/** The finder's "see all matches" hand-off to the catalogue. Query not recorded. */
+export function trackFinderBrowse(): void {
+  send({ path: 'finder/see-all', title: 'Finder: see all matches', event: true });
+}

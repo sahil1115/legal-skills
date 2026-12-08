@@ -1,4 +1,4 @@
-import type { FacetId, FilterState, IndustryId, Skill, SortId } from '../types/skill';
+import type { FacetId, FilterState, IndustryId, JurisdictionId, Skill, SortId } from '../types/skill';
 import { industries } from '../data/industries';
 import { isWorkflowTag } from '../data/tags';
 
@@ -19,7 +19,7 @@ const WEIGHTS = {
   body: 3,
 } as const;
 
-interface IndexedSkill {
+export interface IndexedSkill {
   skill: Skill;
   name: string;
   description: string;
@@ -199,4 +199,319 @@ export function sortResults(results: SearchResult[], sort: SortId): SearchResult
     case 'relevance':
       return sorted.sort((a, b) => b.score - a.score);
   }
+}
+
+/* --------------------------------------------------------------------------
+   Situation search
+
+   `matchQuery` is a keyword filter: every term must match, which is right for
+   the catalogue's search box and wrong for a person describing a problem.
+   "A supplier sent us a statutory demand" matches nothing there, because
+   "a", "sent" and "us" appear in no skill.
+
+   `findSkills` ranks instead of filtering. It drops filler words, matches word
+   stems, widens everyday words to the legal terms skills use, and reads place
+   names as a jurisdiction preference rather than as text to find. A skill that
+   matches more of the query outranks one that matches a single word strongly.
+   -------------------------------------------------------------------------- */
+
+const STOPWORDS = new Set(
+  (
+    'a an the and or but if then than so of to in on at by for from with without into onto over ' +
+    'under about after before during between i me my mine we our ours us you your yours they them ' +
+    'their it its this that these those is are was were be been being am do does did done doing ' +
+    'have has had having can could should would will shall may might must need needs needed want ' +
+    'wants wanted how what which who whom whose when where why help please just some any all one ' +
+    'two get got getting make made making new now also very really still yet out up down off there ' +
+    'here not no yes like want trying try sent send sending received receive our just company ' +
+    'business someone something thing things lot lots much many more most ok okay people person ' +
+    'threatening threatened threat six three four five ten month months week weeks day days year years'
+  ).split(/\s+/),
+);
+
+/**
+ * Everyday words widened to the vocabulary skills are written in. Keys are
+ * matched against the raw, lowercased word; values are searched as well as
+ * the word itself.
+ */
+const SYNONYMS: Record<string, string[]> = {
+  fired: ['dismissal', 'termination'],
+  fire: ['dismissal', 'termination', 'force majeure'],
+  flood: ['force majeure', 'hardship'],
+  earthquake: ['force majeure', 'hardship'],
+  strike: ['force majeure', 'industrial action'],
+  firing: ['dismissal', 'termination'],
+  sacked: ['dismissal', 'termination'],
+  dismiss: ['dismissal'],
+  layoff: ['redundancy', 'retrenchment', 'warn'],
+  layoffs: ['redundancy', 'retrenchment', 'warn'],
+  laid: ['redundancy', 'retrenchment'],
+  lay: ['redundancy', 'retrenchment', 'warn'],
+  redundancies: ['redundancy', 'collective redundancy'],
+  restructuring: ['redundancy', 'retrenchment'],
+  hacked: ['breach', 'incident'],
+  hack: ['breach', 'incident'],
+  hacker: ['breach', 'incident'],
+  leak: ['breach', 'incident'],
+  leaked: ['breach', 'incident'],
+  cyberattack: ['breach', 'incident', 'ransomware'],
+  sue: ['litigation', 'claim', 'tribunal'],
+  sued: ['litigation', 'complaint', 'claim', 'tribunal'],
+  suing: ['litigation', 'claim'],
+  lawsuit: ['litigation', 'complaint', 'claim'],
+  contractor: ['worker classification', 'independent contractor', 'ir35', 'worker status'],
+  contractors: ['worker classification', 'independent contractor', 'ir35', 'worker status'],
+  freelancer: ['worker classification', 'independent contractor', 'ir35'],
+  gig: ['worker classification', 'platform work'],
+  visa: ['immigration', 'work pass'],
+  buy: ['acquisition', 'transaction', 'target', 'm&a'],
+  buying: ['acquisition', 'transaction', 'target', 'm&a'],
+  acquire: ['acquisition', 'transaction', 'target', 'm&a'],
+  acquiring: ['acquisition', 'transaction', 'target', 'm&a'],
+  takeover: ['acquisition', 'merger'],
+  selling: ['sale', 'disposal'],
+  invest: ['investment'],
+  investor: ['investment'],
+  nda: ['nda', 'confidentiality'],
+  ads: ['advertising', 'marketing'],
+  ad: ['advertising', 'marketing'],
+  advert: ['advertising', 'marketing'],
+  emails: ['marketing', 'spam', 'direct marketing'],
+  texts: ['tcpa', 'marketing', 'spam'],
+  sms: ['tcpa', 'marketing', 'spam'],
+  calls: ['tcpa', 'do not call'],
+  cookie: ['cookies', 'pecr'],
+  debt: ['debt', 'payment', 'demand'],
+  owe: ['debt', 'payment', 'demand'],
+  owed: ['debt', 'payment', 'demand'],
+  unpaid: ['debt', 'payment'],
+  whistleblower: ['whistleblowing'],
+  crypto: ['crypto', 'mica', 'digital payment token'],
+  bitcoin: ['crypto', 'mica'],
+  supplier: ['supplier', 'vendor', 'third-party'],
+  vendor: ['vendor', 'supplier', 'third-party'],
+  landlord: ['lease'],
+  tenant: ['lease'],
+  brand: ['trademark'],
+  copyright: ['copyright', 'dmca'],
+  bribe: ['bribery', 'anti-corruption', 'fcpa'],
+  bribery: ['bribery', 'anti-corruption', 'fcpa'],
+  sanction: ['sanctions', 'ofac'],
+  deadline: ['deadline', 'limitation'],
+  deadlines: ['deadline', 'limitation'],
+  overtime: ['flsa', 'overtime', 'wage'],
+  wages: ['wage', 'pay'],
+  salary: ['pay', 'wage'],
+  minutes: ['minutes', 'board'],
+  privacy: ['privacy', 'data protection', 'personal data'],
+  gdpr: ['gdpr', 'data protection'],
+  ai: ['ai', 'artificial intelligence'],
+  irs: ['irs', 'tax'],
+  hmrc: ['hmrc', 'tax'],
+  ato: ['ato', 'tax'],
+  cra: ['cra', 'tax'],
+  reassessment: ['reassessment', 'objection', 'tax'],
+  franchise: ['franchise'],
+  monitor: ['monitoring'],
+  monitoring: ['monitoring', 'surveillance'],
+  pandemic: ['force majeure', 'hardship'],
+  eco: ['green', 'environmental', 'sustainab'],
+  green: ['green', 'environmental'],
+  sustainable: ['green', 'environmental', 'sustainab'],
+  refund: ['refund', 'lemon law', 'consumer guarantee', 'consumer rights'],
+  defective: ['defect', 'lemon law', 'consumer guarantee', 'product safety'],
+  faulty: ['defect', 'lemon law', 'consumer guarantee'],
+  disruption: ['force majeure', 'hardship'],
+};
+
+/** Phrases whose meaning is more than their words. Each adds one search term. */
+const PHRASES: [RegExp, string[]][] = [
+  [/\bwork(?:ing)? (?:from|in|remotely)\b/, ['abroad', 'remote work']],
+  [/\b(?:move|moving|relocate|relocating) to\b/, ['abroad', 'relocat']],
+  [/\bprivacy (?:policy|policies)\b/, ['privacy notice']],
+  [/\bterms (?:and conditions|of (?:service|use|sale))\b/, ['unfair terms', 'consumer terms']],
+  [/\b(?:cannot|can't|unable to|could not|couldn't) (?:deliver|perform|supply|ship)\b/, ['force majeure', 'hardship', 'frustration']],
+];
+
+/** Place words read as a jurisdiction preference. Multi-word phrases first. */
+const PLACE_PHRASES: [string, JurisdictionId][] = [
+  ['united states', 'us'],
+  ['new york', 'us'],
+  ['united kingdom', 'uk'],
+  ['great britain', 'uk'],
+  ['british columbia', 'ca'],
+  ['new south wales', 'au'],
+  ['european union', 'eu'],
+];
+
+const PLACE_WORDS: Record<string, JurisdictionId> = {
+  usa: 'us', america: 'us', american: 'us', federal: 'us', california: 'us', texas: 'us',
+  florida: 'us', delaware: 'us', illinois: 'us', washington: 'us', massachusetts: 'us',
+  uk: 'uk', britain: 'uk', british: 'uk', england: 'uk', english: 'uk', wales: 'uk',
+  scotland: 'uk', london: 'uk',
+  eu: 'eu', europe: 'eu', european: 'eu', germany: 'eu', german: 'eu', france: 'eu',
+  french: 'eu', spain: 'eu', italy: 'eu', ireland: 'eu', irish: 'eu', netherlands: 'eu',
+  dutch: 'eu', belgium: 'eu', portugal: 'eu', poland: 'eu', sweden: 'eu', austria: 'eu',
+  denmark: 'eu', finland: 'eu', luxembourg: 'eu',
+  canada: 'ca', canadian: 'ca', ontario: 'ca', quebec: 'ca', alberta: 'ca', toronto: 'ca',
+  australia: 'au', australian: 'au', nsw: 'au', victoria: 'au', queensland: 'au', sydney: 'au',
+  melbourne: 'au',
+  singapore: 'sg', singaporean: 'sg',
+};
+
+/** Suffixes stripped so "redundancies" finds "redundancy" and "notified" finds "notification". */
+const SUFFIXES = ['ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ies', 'ied', 'ers', 'es', 'ed', 's'];
+
+function stem(word: string): string {
+  for (const suffix of SUFFIXES) {
+    if (word.endsWith(suffix) && word.length - suffix.length >= 4) {
+      return word.slice(0, -suffix.length);
+    }
+  }
+  return word;
+}
+
+export interface ParsedSituation {
+  /** Each entry is one query word and the alternatives that count for it. */
+  terms: string[][];
+  jurisdictions: JurisdictionId[];
+}
+
+/** Splits free text into searchable terms and a jurisdiction preference. */
+export function parseSituation(query: string): ParsedSituation {
+  const places = new Set<JurisdictionId>();
+  // "US" in capitals is the country; "us" in lower case is a pronoun.
+  if (/\bU\.?S\.?A?\b/.test(query)) places.add('us');
+
+  let text = query.toLowerCase();
+  for (const [phrase, id] of PLACE_PHRASES) {
+    if (text.includes(phrase)) {
+      places.add(id);
+      text = text.split(phrase).join(' ');
+    }
+  }
+
+  const terms: string[][] = [];
+  for (const [pattern, alternatives] of PHRASES) {
+    if (pattern.test(text)) terms.push(alternatives);
+  }
+  const seen = new Set<string>();
+  for (const word of text.split(/[^a-z0-9&]+/)) {
+    if (!word || seen.has(word) || /^d+$/.test(word)) continue;
+    seen.add(word);
+    const place = PLACE_WORDS[word];
+    if (place) {
+      places.add(place);
+      continue;
+    }
+    if (STOPWORDS.has(word)) continue;
+    const synonyms = SYNONYMS[word];
+    if (word.length < 3 && !synonyms) continue;
+    terms.push([stem(word), ...(synonyms ?? [])]);
+  }
+  return { terms, jurisdictions: [...places] };
+}
+
+const wordPatterns = new Map<string, RegExp>();
+
+/** Short terms match whole words only, so "ai" does not match "claim". */
+function contains(haystack: string, term: string): boolean {
+  if (term.length > 3) return haystack.includes(term);
+  let re = wordPatterns.get(term);
+  if (!re) {
+    re = new RegExp(`\\b${term.replace(/[^a-z0-9]/g, '')}\\b`);
+    wordPatterns.set(term, re);
+  }
+  return re.test(haystack);
+}
+
+function scoreSituationTerm(entry: IndexedSkill, term: string): number {
+  let score = 0;
+  if (contains(entry.name, term)) score += WEIGHTS.name;
+  if (entry.tags.some((t) => contains(t.replace(/-/g, ' '), term))) score += WEIGHTS.tag;
+  if (contains(entry.description, term)) score += WEIGHTS.description;
+  if (contains(entry.whatItDoes, term)) score += WEIGHTS.whatItDoes;
+  if (contains(entry.whenToUse, term)) score += WEIGHTS.whenToUse;
+  if (contains(entry.body, term)) score += WEIGHTS.body;
+  return score;
+}
+
+const rarityCache = new WeakMap<IndexedSkill[], Map<string, number>>();
+
+/**
+ * How telling a term is: a word that appears in most skills ("employee",
+ * "review") says little about which one is wanted, while a rare one
+ * ("ransomware", "franchise") says a lot. A standard inverse document
+ * frequency, floored at 1 so common words still count.
+ */
+function rarity(index: IndexedSkill[], term: string): number {
+  let cache = rarityCache.get(index);
+  if (!cache) {
+    cache = new Map();
+    rarityCache.set(index, cache);
+  }
+  let weight = cache.get(term);
+  if (weight === undefined) {
+    let df = 0;
+    for (const entry of index) if (scoreSituationTerm(entry, term) > 0) df++;
+    weight = 1 + Math.log((index.length + 1) / (df + 1));
+    cache.set(term, weight);
+  }
+  return weight;
+}
+
+/**
+ * Ranks skills against a description of a situation. Never filters on
+ * jurisdiction: a place word lifts matching skills and the global and
+ * cross-border ones that also apply, and sinks the rest.
+ */
+export function findSkills(index: IndexedSkill[], query: string): SearchResult[] {
+  const { terms: queryTerms, jurisdictions: places } = parseSituation(query);
+  if (queryTerms.length === 0 && places.length === 0) return [];
+
+  const results: SearchResult[] = [];
+  for (const entry of index) {
+    let total = 0;
+    let matched = 0;
+    for (const alternatives of queryTerms) {
+      // The word itself counts in full; a widened synonym counts a little less.
+      let best = 0;
+      alternatives.forEach((alt, i) => {
+        const s = scoreSituationTerm(entry, alt) * rarity(index, alt) * (i === 0 ? 1 : 0.8);
+        if (s > best) best = s;
+      });
+      if (best > 0) matched++;
+      total += best;
+    }
+
+    let score: number;
+    if (queryTerms.length === 0) {
+      score = 1;
+    } else {
+      if (matched === 0) continue;
+      score = total * Math.pow(matched / queryTerms.length, 1.5);
+    }
+
+    if (places.length > 0) {
+      const j = entry.skill.jurisdiction;
+      if (places.includes(j)) score *= 1.8;
+      else if (j === 'cross') score *= places.length > 1 ? 1.7 : 1.1;
+      else if (j !== 'global') score *= 0.3;
+      if (queryTerms.length === 0 && !places.includes(j)) continue;
+    }
+    results.push({ skill: entry.skill, score });
+  }
+  return results.sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The catalogue's fallback when a keyword search matches nothing: the closest
+ * situation matches, trimmed to those within reach of the best one so a long
+ * question does not return the whole registry.
+ */
+export function closestMatches(index: IndexedSkill[], query: string): SearchResult[] {
+  const ranked = findSkills(index, query);
+  if (ranked.length === 0) return ranked;
+  const floor = ranked[0].score * 0.15;
+  return ranked.filter((r) => r.score >= floor).slice(0, 48);
 }

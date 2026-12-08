@@ -5,7 +5,14 @@ import { jurisdictions } from '../data/jurisdictions';
 import { categories } from '../data/categories';
 import { industries } from '../data/industries';
 import { WORKFLOW_TAGS } from '../data/tags';
-import { applyFacets, buildIndex, facetCounts, matchQuery, sortResults } from '../lib/search';
+import {
+  applyFacets,
+  buildIndex,
+  closestMatches,
+  facetCounts,
+  matchQuery,
+  sortResults,
+} from '../lib/search';
 
 const EMPTY: FilterState = {
   query: '',
@@ -87,7 +94,14 @@ export function useSkillFilters() {
   // The corpus is static, so the index is built once for the app's lifetime.
   const index = useMemo(() => buildIndex(skills), []);
 
-  const matched = useMemo(() => matchQuery(index, filters.query), [index, filters.query]);
+  // A keyword search that matches nothing is usually a question or a
+  // description ("our supplier sent a statutory demand"). Rather than an empty
+  // grid, fall back to the closest matches and say so.
+  const { matched, approximate } = useMemo(() => {
+    const exact = matchQuery(index, filters.query);
+    if (exact.length > 0 || filters.query.trim() === '') return { matched: exact, approximate: false };
+    return { matched: closestMatches(index, filters.query), approximate: true };
+  }, [index, filters.query]);
   const results = useMemo(
     () => sortResults(applyFacets(matched, filters), sort),
     [matched, filters, sort],
@@ -139,6 +153,7 @@ export function useSkillFilters() {
     results,
     counts,
     total: skills.length,
+    approximate,
     activeCount,
     isFiltered,
     setQuery,
