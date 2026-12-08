@@ -112,6 +112,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
 | Event | `finder/see-all` | `Finder: see all matches` | Finder handed off to the catalogue |
 | Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
+| Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Try this skill" in the worked examples |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
 | Event | `download-json/eu-ai-act-classifier` | `Download json: …` | JSON download started |
 | Event | `outbound/github-repo` | `Outbound: github-repo` | Repository link clicked |

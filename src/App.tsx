@@ -8,7 +8,7 @@ import { useSkillFilters } from './hooks/useSkillFilters';
 import { useSkillRoute } from './hooks/useSkillRoute';
 import { Catalogue } from './components/Catalogue';
 import { SkillDetail } from './components/SkillDetail';
-import { SkillShowcase } from './components/SkillShowcase';
+import { WorkedExamples } from './components/WorkedExamples';
 import { HeroFinder } from './components/HeroFinder';
 import { RoadmapPanel } from './components/RoadmapPanel';
 import { AgentPanel } from './components/AgentPanel';
@@ -215,9 +215,9 @@ export default function App() {
               </div>
             </div>
           </div>
-
-          <SkillShowcase onOpen={handleOpen} />
         </section>
+
+        <WorkedExamples onOpen={handleOpen} />
 
         <section
           className="catalogue"

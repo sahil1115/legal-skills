@@ -290,6 +290,11 @@ export function trackShelfSeeAll(category: CategoryId): void {
   send({ path: `shelf/${category}`, title: `Shelf: see all ${category}`, event: true });
 }
 
+/** "Try this skill" from the worked examples under the hero. */
+export function trackExampleOpened(skill: Skill): void {
+  send({ path: `example/${skill.id}`, title: `Example: ${skillLabel(skill)}`, event: true });
+}
+
 /** The finder's "see all matches" hand-off to the catalogue. Query not recorded. */
 export function trackFinderBrowse(): void {
   send({ path: 'finder/see-all', title: 'Finder: see all matches', event: true });

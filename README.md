@@ -38,6 +38,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 ### Features
 
 - **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples
+- **See what you get:** under the hero, worked examples from real skills walk from a situation to the skill that handles it (and the details it asks for) to what comes back, with "Try this skill" on each. Alongside sit the four standing rules every prompt carries: never invent law, label every claim, ask instead of assuming, show the sources. The examples are read from the registry, so they always match the skill
 - **Browse by practice area:** with nothing searched or filtered, the catalogue is grouped into one shelf per area (its blurb, the jurisdictions it covers, and six skills spread across them), with a jump-to index and "See all" into the full area. Swipeable rows on phones. Any search, filter, sort or the list layout shows the flat results, and "Show as one list" is always one click away
 - Instant client-side search across names, tags, descriptions and prompt bodies, falling back to the closest matches when a phrase matches nothing exactly
 - Multi-select filters for jurisdiction, practice area, task type, industry and tag, with live faceted counts

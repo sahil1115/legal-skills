@@ -8,29 +8,19 @@ import { ArrowRightIcon, CategoryIcon, TaskIcon } from './Icons';
 interface SkillCardProps {
   skill: Skill;
   onOpen: (skill: Skill) => void;
-  /**
-   * `showcase` is the decorative marquee in the hero: no description, and kept
-   * out of the tab order because every skill is reachable in the catalogue.
-   */
-  variant?: 'grid' | 'showcase';
 }
 
-export function SkillCard({ skill, onOpen, variant = 'grid' }: SkillCardProps) {
+export function SkillCard({ skill, onOpen }: SkillCardProps) {
   const jurisdiction = getJurisdiction(skill.jurisdiction);
   const category = getCategory(skill.category);
   const task = primaryTask(skill.tags);
-  const showcase = variant === 'showcase';
 
   return (
     <button
       type="button"
-      className={`card card--${variant}`}
+      className="card"
       onClick={() => onOpen(skill)}
-      aria-label={showcase ? undefined : `Open ${skill.name}`}
-      tabIndex={showcase ? -1 : undefined}
-      // A showcase card must not take focus on click: it sits in an
-      // aria-hidden region, and the sheet restores focus to it on close.
-      onMouseDown={showcase ? (e) => e.preventDefault() : undefined}
+      aria-label={`Open ${skill.name}`}
     >
       <span className="card__top">
         <span className="card__icon">
@@ -47,7 +37,7 @@ export function SkillCard({ skill, onOpen, variant = 'grid' }: SkillCardProps) {
 
       <span className="card__body">
         <span className="card__name">{skill.name}</span>
-        {!showcase && <span className="card__desc">{skill.description}</span>}
+        <span className="card__desc">{skill.description}</span>
       </span>
 
       <span className="card__foot">
@@ -57,14 +47,14 @@ export function SkillCard({ skill, onOpen, variant = 'grid' }: SkillCardProps) {
             {WORKFLOW_LABELS[task]}
           </span>
         )}
-        {!showcase && <ArrowRightIcon size={15} className="card__arrow" />}
+        <ArrowRightIcon size={15} className="card__arrow" />
       </span>
     </button>
   );
 }
 
 /** Dense single-line layout for the list view. */
-export function SkillRow({ skill, onOpen }: Omit<SkillCardProps, 'variant'>) {
+export function SkillRow({ skill, onOpen }: SkillCardProps) {
   const jurisdiction = getJurisdiction(skill.jurisdiction);
   const category = getCategory(skill.category);
   const task = primaryTask(skill.tags);
