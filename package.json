@@ -1,6 +1,6 @@
 {
   "name": "legal-skills",
-  "version": "0.10.8",
+  "version": "0.10.9",
   "private": true,
   "type": "module",
   "description": "A free, open-source catalogue of reusable legal AI skills, browsable by jurisdiction.",
