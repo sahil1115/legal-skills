@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { Category, CategoryId, JurisdictionId, Skill } from '../types/skill';
+import type { Category, CategoryId, JurisdictionId, SkillSummary } from '../types/skill';
 import { categories } from '../data/categories';
 import { getJurisdiction, jurisdictions } from '../data/jurisdictions';
 import { JurisdictionFlag } from './Flag';
@@ -13,7 +13,7 @@ interface Shelf {
   category: Category;
   total: number;
   covers: JurisdictionId[];
-  picks: Skill[];
+  picks: SkillSummary[];
 }
 
 /**
@@ -21,11 +21,11 @@ interface Shelf {
  * the spread of regimes it covers rather than six Global skills in a row.
  * Deterministic, so the catalogue looks the same on every visit.
  */
-function spread(list: Skill[]): Skill[] {
+function spread(list: SkillSummary[]): SkillSummary[] {
   const queues = jurisdictions
     .map((j) => list.filter((s) => s.jurisdiction === j.id))
     .filter((q) => q.length > 0);
-  const picked: Skill[] = [];
+  const picked: SkillSummary[] = [];
   while (picked.length < PER_SHELF && queues.some((q) => q.length > 0)) {
     for (const queue of queues) {
       const next = queue.shift();
@@ -35,7 +35,7 @@ function spread(list: Skill[]): Skill[] {
   return picked;
 }
 
-function buildShelves(skills: Skill[]): Shelf[] {
+function buildShelves(skills: SkillSummary[]): Shelf[] {
   return categories
     .map((category) => {
       const inArea = skills.filter((s) => s.category === category.id);
@@ -52,8 +52,8 @@ function buildShelves(skills: Skill[]): Shelf[] {
 const shelfId = (id: CategoryId) => `shelf-${id}`;
 
 interface CatalogueShelvesProps {
-  skills: Skill[];
-  onOpen: (skill: Skill) => void;
+  skills: SkillSummary[];
+  onOpen: (skill: SkillSummary) => void;
   onSeeAll: (category: CategoryId) => void;
 }
 

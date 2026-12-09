@@ -210,6 +210,19 @@ export interface Skill {
   connectors?: string[];
 }
 
+/**
+ * The heavy fields of a skill, about four-fifths of the registry by size. The
+ * site ships them in a separate file that loads once the page is up, so the
+ * catalogue can be searched and browsed without waiting for every prompt.
+ * See `vite.skills.ts` and `src/data/catalog.ts`.
+ */
+export type SkillDetailField = 'prompt' | 'sources' | 'inputs' | 'outputs' | 'example';
+
+export type SkillDetails = Pick<Skill, SkillDetailField>;
+
+/** Everything about a skill except {@link SkillDetails}: enough to list, filter and search it. */
+export type SkillSummary = Omit<Skill, SkillDetailField>;
+
 /** One stage of an agent: a skill, what it contributes, and what it hands on. */
 export interface AgentStep {
   /** Must resolve in the skill registry. Validated by `npm run audit`. */

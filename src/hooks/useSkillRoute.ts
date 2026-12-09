@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Skill } from '../types/skill';
-import { ID_ALIASES, getSkill } from '../data/skills';
+import type { SkillSummary } from '../types/skill';
+import { ID_ALIASES, getSkill } from '../data/catalog';
 
 /**
  * Marker stored on the history entries this app pushes.
@@ -46,7 +46,7 @@ function isOurEntry(): boolean {
  *   fires for fragment-only history navigation.
  */
 export function useSkillRoute() {
-  const [openSkill, setOpenSkill] = useState<Skill | null>(() => getSkill(readHash()) ?? null);
+  const [openSkill, setOpenSkill] = useState<SkillSummary | null>(() => getSkill(readHash()) ?? null);
 
   useEffect(() => {
     function sync() {
@@ -71,7 +71,7 @@ export function useSkillRoute() {
     };
   }, []);
 
-  const open = useCallback((skill: Skill) => {
+  const open = useCallback((skill: SkillSummary) => {
     if (readHash() === skill.id) return;
     const state: PushedState = { [PUSHED]: true };
     window.history.pushState(state, '', `#${skill.id}`);

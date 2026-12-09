@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { CategoryId, FacetId, Skill, SortId, ViewMode } from '../types/skill';
+import type { CategoryId, FacetId, SkillSummary, SortId, ViewMode } from '../types/skill';
 import type { SkillFilters } from '../hooks/useSkillFilters';
 import { useDialog } from '../hooks/useDialog';
 import { getJurisdiction } from '../data/jurisdictions';
@@ -32,7 +32,7 @@ const DESKTOP = '(min-width: 1024px)';
 
 interface CatalogueProps {
   api: SkillFilters;
-  onOpen: (skill: Skill) => void;
+  onOpen: (skill: SkillSummary) => void;
 }
 
 export function Catalogue({ api, onOpen }: CatalogueProps) {

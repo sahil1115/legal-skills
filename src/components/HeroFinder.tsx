@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { Skill } from '../types/skill';
-import { skills } from '../data/skills';
+import type { SkillSummary } from '../types/skill';
+import { skills, useSkillDetails } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { buildIndex, closestMatches } from '../lib/search';
@@ -24,10 +24,8 @@ const EXAMPLES = [
   'Dispute a tax reassessment in Canada',
 ];
 
-const index = buildIndex(skills);
-
 interface HeroFinderProps {
-  onOpen: (skill: Skill) => void;
+  onOpen: (skill: SkillSummary) => void;
   /** Hands the query to the full catalogue and scrolls to it. */
   onBrowse: (query: string) => void;
   /** Text already typed into the pre-rendered page before the app loaded. */
@@ -63,7 +61,9 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
   }, [autoFocus]);
 
   // The same trimmed set the catalogue shows, so "see all" never surprises.
-  const ranked = useMemo(() => closestMatches(index, query), [query]);
+  const details = useSkillDetails();
+  const index = useMemo(() => buildIndex(skills, details), [details]);
+  const ranked = useMemo(() => closestMatches(index, query), [index, query]);
   const shown = ranked.slice(0, SHOWN);
   const hasQuery = query.trim() !== '';
   const open = hasQuery && !dismissed;
@@ -84,7 +84,7 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
     setDismissed(false);
   }
 
-  function choose(skill: Skill) {
+  function choose(skill: SkillSummary) {
     trackFinderResultOpened(skill);
     setDismissed(true);
     onOpen(skill);

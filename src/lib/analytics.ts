@@ -1,4 +1,4 @@
-import type { CategoryId, Skill } from '../types/skill';
+import type { CategoryId, SkillSummary } from '../types/skill';
 
 /**
  * Privacy-friendly analytics via GoatCounter.
@@ -164,7 +164,7 @@ function send(hit: GoatCounterHit): void {
  * the title. That makes the dashboard answer "which jurisdictions and practice
  * areas do people care about" without joining anything back to the registry.
  */
-function skillLabel(skill: Skill): string {
+function skillLabel(skill: SkillSummary): string {
   return `${skill.name} (${skill.jurisdiction} / ${skill.category})`;
 }
 
@@ -182,7 +182,7 @@ export function trackPageView(title?: string): void {
 }
 
 /** Pageview for an opened skill, titled so the dashboard is readable. */
-export function trackSkillViewed(skill: Skill): void {
+export function trackSkillViewed(skill: SkillSummary): void {
   trackPageView(skillLabel(skill));
 }
 
@@ -192,7 +192,7 @@ export function trackSkillViewed(skill: Skill): void {
  * the dashboard shows how often people use the fields. The answers
  * themselves are never sent.
  */
-export function trackPromptCopied(skill: Skill, filled = false): void {
+export function trackPromptCopied(skill: SkillSummary, filled = false): void {
   send({
     path: `${filled ? 'copy-filled' : 'copy'}/${skill.id}`,
     title: `${filled ? 'Copy filled' : 'Copy'}: ${skillLabel(skill)}`,
@@ -208,7 +208,7 @@ export type ShareMethod = 'native' | 'link';
  * completed, or the clipboard write succeeded. A cancelled share sheet is not
  * a share. Where it was shared to is never known and never sent.
  */
-export function trackSkillShared(skill: Skill, method: ShareMethod): void {
+export function trackSkillShared(skill: SkillSummary, method: ShareMethod): void {
   send({
     path: `share-${method}/${skill.id}`,
     title: `Share (${method}): ${skillLabel(skill)}`,
@@ -220,7 +220,7 @@ export function trackSkillShared(skill: Skill, method: ShareMethod): void {
 export type DownloadFormat = 'skill-md' | 'json';
 
 /** Fires only once a download has actually been initiated. */
-export function trackSkillDownloaded(skill: Skill, format: DownloadFormat): void {
+export function trackSkillDownloaded(skill: SkillSummary, format: DownloadFormat): void {
   send({
     path: `download-${format}/${skill.id}`,
     title: `Download ${format}: ${skillLabel(skill)}`,
@@ -274,7 +274,7 @@ export function hostOf(url: string): string | undefined {
  * pageview this shows how often the finder, rather than browsing, leads to a
  * skill.
  */
-export function trackFinderResultOpened(skill: Skill): void {
+export function trackFinderResultOpened(skill: SkillSummary): void {
   send({
     path: `finder/${skill.id}`,
     title: `Finder: ${skillLabel(skill)}`,
@@ -291,7 +291,7 @@ export function trackShelfSeeAll(category: CategoryId): void {
 }
 
 /** "Try this skill" from the worked examples under the hero. */
-export function trackExampleOpened(skill: Skill): void {
+export function trackExampleOpened(skill: SkillSummary): void {
   send({ path: `example/${skill.id}`, title: `Example: ${skillLabel(skill)}`, event: true });
 }
 

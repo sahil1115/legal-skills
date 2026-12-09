@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import type { FacetId } from '../types/skill';
 import type { SkillFilters } from '../hooks/useSkillFilters';
-import { skills } from '../data/skills';
+import { skills } from '../data/catalog';
 import { jurisdictions } from '../data/jurisdictions';
 import { categories } from '../data/categories';
 import { industries } from '../data/industries';

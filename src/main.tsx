@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { loadSkillDetails } from './data/catalog'
 
 const root = document.getElementById('root')!
 
@@ -12,6 +13,10 @@ const early = root.querySelector<HTMLInputElement>('.finder__input')
 const prefill = early?.value
   ? { query: early.value, focus: document.activeElement === early }
   : undefined
+
+// Prompts, sources and the rest of each skill's detail come as a second file.
+// Start fetching it now, so it is usually in before anyone opens a skill.
+void loadSkillDetails()
 
 createRoot(root).render(
   <StrictMode>

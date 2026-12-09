@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReviewStatus, Skill, SourceAuthority } from '../types/skill';
+import type { ReviewStatus, SkillDetails, SkillSummary, SourceAuthority } from '../types/skill';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { getIndustry } from '../data/industries';
 import { DEFAULT_DISCLAIMER } from '../data/disclaimer';
 import { composePrompt, LEGAL_SAFETY_BLOCK } from '../data/safety';
-import { getSkill } from '../data/skills';
+import { getFullSkill, getSkill, useDetailsState, type DetailsState } from '../data/catalog';
 import { downloadSkillJson, downloadSkillMarkdown } from '../lib/export';
 import { fillPrompt, isFilled, promptFields, promptSegments, type FieldValues } from '../lib/fill';
 import { PromptFields } from './PromptFields';
@@ -30,10 +30,10 @@ import {
 } from './Icons';
 
 interface SkillDetailProps {
-  skill: Skill;
+  skill: SkillSummary;
   onClose: () => void;
   onTagSelect: (tag: string) => void;
-  onOpenSkill: (skill: Skill) => void;
+  onOpenSkill: (skill: SkillSummary) => void;
 }
 
 /** Human labels for the source-authority tiers, ordered strongest first. */
@@ -84,10 +84,53 @@ function prefersShareSheet(): boolean {
   return typeof navigator.share === 'function' && window.matchMedia('(pointer: coarse)').matches;
 }
 
+const NO_DETAILS: SkillDetails = {
+  prompt: '',
+  sources: [],
+  inputs: [],
+  outputs: [],
+  example: { scenario: '', result: '' },
+};
+
+/**
+ * Stands in for the prompt and form in the moment before the details file
+ * arrives (a skill opened from a link, or clicked within a second or two of
+ * the page loading). If it cannot load, say so and offer the fix.
+ */
+function Pending({ state }: { state: DetailsState }) {
+  if (state === 'failed') {
+    return (
+      <div className="pending pending--failed" role="alert">
+        <p>This skill's prompt didn't load. Check your connection, then reload.</p>
+        <button
+          type="button"
+          className="btn btn--secondary"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </button>
+      </div>
+    );
+  }
+  return (
+    // Visual only: the footer note announces "Loading the prompt…".
+    <div className="pending" aria-hidden="true">
+      <span className="pending__line" />
+      <span className="pending__line" />
+      <span className="pending__line pending__line--short" />
+    </div>
+  );
+}
+
 function formatDate(iso: string): string {
   const d = new Date(`${iso}T00:00:00Z`);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return d.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillDetailProps) {
@@ -99,6 +142,12 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   const jurisdiction = getJurisdiction(skill.jurisdiction);
   const category = getCategory(skill.category);
   const disclaimer = skill.disclaimer ?? DEFAULT_DISCLAIMER;
+
+  // The prompt, form, outputs, example and sources load just after the page.
+  const detailsState = useDetailsState();
+  const full = getFullSkill(skill.id);
+  const ready = full !== undefined;
+  const d = full ?? NO_DETAILS;
 
   // Answers belong to a skill. The sheet stays mounted when moving to a
   // related skill, so the stored id decides which answers are current.
@@ -118,28 +167,29 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     [skill.id],
   );
 
-  const fields = useMemo(() => promptFields(skill.prompt), [skill.prompt]);
+  const fields = useMemo(() => promptFields(d.prompt), [d.prompt]);
   const filledCount = fields.filter((f) => isFilled(values[f.key])).length;
 
   // The prompt shown and copied is the composed one, with any answers written
   // in, so what a user reads on screen is byte-for-byte what lands on their
   // clipboard. Exports stay unfilled: they are templates.
   const fullPrompt = useMemo(
-    () => composePrompt({ ...skill, prompt: fillPrompt(skill.prompt, values) }),
-    [skill, values],
+    () => composePrompt({ ...skill, ...d, prompt: fillPrompt(d.prompt, values) }),
+    [skill, d, values],
   );
-  const segments = useMemo(() => promptSegments(skill.prompt.trimEnd(), values), [skill.prompt, values]);
+  const segments = useMemo(() => promptSegments(d.prompt.trimEnd(), values), [d.prompt, values]);
 
   const sortedSources = useMemo(
     () =>
-      [...skill.sources].sort(
+      [...d.sources].sort(
         (a, b) => AUTHORITY_ORDER.indexOf(a.authority) - AUTHORITY_ORDER.indexOf(b.authority),
       ),
-    [skill.sources],
+    [d.sources],
   );
 
   const related = useMemo(
-    () => (skill.relatedSkills ?? []).map((id) => getSkill(id)).filter((s): s is Skill => !!s),
+    () =>
+      (skill.relatedSkills ?? []).map((id) => getSkill(id)).filter((s): s is SkillSummary => !!s),
     [skill.relatedSkills],
   );
 
@@ -171,10 +221,10 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     const root = scrollRef.current;
     const title = titleRef.current;
     if (!root || !title || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      ([entry]) => setStuck(!entry.isIntersecting),
-      { root, rootMargin: '-56px 0px 0px 0px' },
-    );
+    const observer = new IntersectionObserver(([entry]) => setStuck(!entry.isIntersecting), {
+      root,
+      rootMargin: '-56px 0px 0px 0px',
+    });
     observer.observe(title);
     return () => observer.disconnect();
   }, []);
@@ -183,10 +233,11 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   // failed copy is not a copy. Note we send the skill's identity, never the
   // prompt text itself.
   const handleCopy = useCallback(() => {
+    if (!ready) return;
     void copy(fullPrompt).then((ok) => {
       if (ok) trackPromptCopied(skill, filledCount > 0);
     });
-  }, [copy, fullPrompt, skill, filledCount]);
+  }, [ready, copy, fullPrompt, skill, filledCount]);
 
   // A cancelled share sheet is not a share and falls through to nothing; any
   // other share-sheet failure falls back to copying the link.
@@ -210,12 +261,12 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
 
   // Reported only once the browser has actually been handed the file.
   const handleDownloadMarkdown = useCallback(() => {
-    if (downloadSkillMarkdown(skill)) trackSkillDownloaded(skill, 'skill-md');
-  }, [skill]);
+    if (full && downloadSkillMarkdown(full)) trackSkillDownloaded(full, 'skill-md');
+  }, [full]);
 
   const handleDownloadJson = useCallback(() => {
-    if (downloadSkillJson(skill)) trackSkillDownloaded(skill, 'json');
-  }, [skill]);
+    if (full && downloadSkillJson(full)) trackSkillDownloaded(full, 'json');
+  }, [full]);
 
   const copyLabel =
     status === 'copied'
@@ -321,7 +372,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
               </div>
               <div className="provenance__item">
                 <span className="provenance__label">Sources</span>
-                <span className="provenance__value">{skill.sources.length}</span>
+                <span className="provenance__value">{ready ? d.sources.length : '…'}</span>
               </div>
             </div>
             <p className="provenance__note">{REVIEW_EXPLAINER[skill.reviewStatus]}</p>
@@ -338,13 +389,18 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
               <p className="section__text">{skill.whenToUse}</p>
             </section>
 
-            {fields.length > 0 ? (
+            {!ready ? (
+              <section className="section">
+                <h3 className="section__label">Fill in your details</h3>
+                <Pending state={detailsState} />
+              </section>
+            ) : fields.length > 0 ? (
               <section className="section">
                 <h3 className="section__label">Fill in your details</h3>
                 <PromptFields
                   fields={fields}
                   values={values}
-                  inputs={skill.inputs}
+                  inputs={d.inputs}
                   onChange={(key, value) => setValues({ ...values, [key]: value })}
                   onClear={() => setValues({})}
                 />
@@ -353,7 +409,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
               <section className="section">
                 <h3 className="section__label">Inputs</h3>
                 <div className="deflist">
-                  {skill.inputs.map((input) => (
+                  {d.inputs.map((input) => (
                     <div className="deflist__item" key={input.name}>
                       <div className="deflist__term">
                         {input.name}
@@ -386,6 +442,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                     type="button"
                     className={`btn btn--copy ${status === 'copied' ? 'btn--copied' : 'btn--secondary'}`}
                     onClick={handleCopy}
+                    disabled={!ready}
                   >
                     {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
                     {status === 'copied'
@@ -397,84 +454,96 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                           : 'Copy prompt'}
                   </button>
                 </div>
-                <pre className="prompt__code" ref={preRef}>
-                  {segments.map((seg, i) =>
-                    seg.kind === 'filled' ? (
-                      <mark className="prompt__filled" key={i}>
-                        {seg.text}
-                      </mark>
-                    ) : seg.kind === 'empty' ? (
-                      <span className="prompt__slot" key={i}>
-                        {seg.text}
-                      </span>
-                    ) : (
-                      seg.text
-                    ),
-                  )}
-                  {`\n\n${LEGAL_SAFETY_BLOCK}\n`}
-                </pre>
-              </div>
-            </section>
-
-            <section className="section">
-              <h3 className="section__label">Expected output</h3>
-              <div className="deflist">
-                {skill.outputs.map((output) => (
-                  <div className="deflist__item" key={output.name}>
-                    <div className="deflist__term">{output.name}</div>
-                    <div className="deflist__desc">{output.description}</div>
+                {!ready ? (
+                  <div className="prompt__code prompt__code--pending">
+                    <Pending state={detailsState} />
                   </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="section">
-              <h3 className="section__label">Example</h3>
-              <div className="example">
-                <div className="example__row">
-                  <div className="example__label">Scenario</div>
-                  <p className="example__text">{skill.example.scenario}</p>
-                </div>
-                <div className="example__row">
-                  <div className="example__label">What you get back</div>
-                  <p className="example__text">{skill.example.result}</p>
-                </div>
-              </div>
-            </section>
-
-            <section className="section">
-              <h3 className="section__label">Sources</h3>
-              <ul className="sources">
-                {sortedSources.map((source) => (
-                  <li className="sources__item" key={source.citation}>
-                    <div className="sources__head">
-                      <span className={`authority authority--${source.authority}`}>
-                        {AUTHORITY_LABEL[source.authority]}
-                      </span>
-                      <span className="sources__citation">{source.citation}</span>
-                    </div>
-                    {source.publisher && <div className="sources__publisher">{source.publisher}</div>}
-                    {source.note && <p className="sources__note">{source.note}</p>}
-                    {source.url && (
-                      <a
-                        className="sources__link"
-                        href={source.url}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        onClick={() => trackOutboundLink('legal-source', hostOf(source.url!))}
-                      >
-                        {source.url.replace(/^https?:\/\//, '')}
-                      </a>
+                ) : (
+                  <pre className="prompt__code" ref={preRef}>
+                    {segments.map((seg, i) =>
+                      seg.kind === 'filled' ? (
+                        <mark className="prompt__filled" key={i}>
+                          {seg.text}
+                        </mark>
+                      ) : seg.kind === 'empty' ? (
+                        <span className="prompt__slot" key={i}>
+                          {seg.text}
+                        </span>
+                      ) : (
+                        seg.text
+                      ),
                     )}
-                  </li>
-                ))}
-              </ul>
-              <p className="sources__caveat">
-                Landing pages, not pinpoint citations. This catalogue deliberately does not publish
-                section numbers or deep links it has not verified — locate the provision yourself and
-                confirm it is current.
-              </p>
+                    {`\n\n${LEGAL_SAFETY_BLOCK}\n`}
+                  </pre>
+                )}
+              </div>
             </section>
+
+            {ready && (
+              <>
+                <section className="section">
+                  <h3 className="section__label">Expected output</h3>
+                  <div className="deflist">
+                    {d.outputs.map((output) => (
+                      <div className="deflist__item" key={output.name}>
+                        <div className="deflist__term">{output.name}</div>
+                        <div className="deflist__desc">{output.description}</div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="section">
+                  <h3 className="section__label">Example</h3>
+                  <div className="example">
+                    <div className="example__row">
+                      <div className="example__label">Scenario</div>
+                      <p className="example__text">{d.example.scenario}</p>
+                    </div>
+                    <div className="example__row">
+                      <div className="example__label">What you get back</div>
+                      <p className="example__text">{d.example.result}</p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="section">
+                  <h3 className="section__label">Sources</h3>
+                  <ul className="sources">
+                    {sortedSources.map((source) => (
+                      <li className="sources__item" key={source.citation}>
+                        <div className="sources__head">
+                          <span className={`authority authority--${source.authority}`}>
+                            {AUTHORITY_LABEL[source.authority]}
+                          </span>
+                          <span className="sources__citation">{source.citation}</span>
+                        </div>
+                        {source.publisher && (
+                          <div className="sources__publisher">{source.publisher}</div>
+                        )}
+                        {source.note && <p className="sources__note">{source.note}</p>}
+                        {source.url && (
+                          <a
+                            className="sources__link"
+                            href={source.url}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            onClick={() => trackOutboundLink('legal-source', hostOf(source.url!))}
+                          >
+                            {source.url.replace(/^https?:\/\//, '')}
+                          </a>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="sources__caveat">
+                    Landing pages, not pinpoint citations. This catalogue deliberately does not
+                    publish section numbers or deep links it has not verified — locate the provision
+                    yourself and confirm it is current.
+                  </p>
+                </section>
+              </>
+            )}
 
             <section className="section">
               <h3 className="section__label">Classification</h3>
@@ -546,11 +615,21 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                 JSON. These are the blank template, without your details.
               </p>
               <div className="downloads">
-                <button type="button" className="btn btn--secondary" onClick={handleDownloadMarkdown}>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={handleDownloadMarkdown}
+                  disabled={!ready}
+                >
                   <DownloadIcon />
                   SKILL.md
                 </button>
-                <button type="button" className="btn btn--secondary" onClick={handleDownloadJson}>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={handleDownloadJson}
+                  disabled={!ready}
+                >
                   <DownloadIcon />
                   JSON
                 </button>
@@ -573,6 +652,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             type="button"
             className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--primary'}`}
             onClick={handleCopy}
+            disabled={!ready}
           >
             {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
             {copyLabel}
@@ -582,14 +662,19 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
               ? 'Now paste it into the AI tool you use.'
               : linkStatus === 'copied'
                 ? 'Link copied. It opens this skill, without your details.'
-                : fields.length > 0 && filledCount < fields.length
-                ? `${filledCount} of ${fields.length} details filled`
-                : ''}
+                : !ready
+                  ? detailsState === 'failed'
+                    ? "The prompt didn't load."
+                    : 'Loading the prompt…'
+                  : fields.length > 0 && filledCount < fields.length
+                  ? `${filledCount} of ${fields.length} details filled`
+                  : ''}
           </span>
           <button
             type="button"
             className="btn btn--secondary sheet__download"
             onClick={handleDownloadMarkdown}
+            disabled={!ready}
             title="Agent Skills-compatible Markdown package"
           >
             <DownloadIcon />
@@ -599,6 +684,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
             type="button"
             className="btn btn--secondary sheet__download"
             onClick={handleDownloadJson}
+            disabled={!ready}
             title="Machine-readable JSON export"
           >
             <DownloadIcon />

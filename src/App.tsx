@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TabId } from './types/skill';
-import { skills } from './data/skills';
+import { skills } from './data/catalog';
 import { isWorkflowTag } from './data/tags';
 import { useSkillFilters } from './hooks/useSkillFilters';
 import { useSkillRoute } from './hooks/useSkillRoute';

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { FacetId, FilterState, SortId } from '../types/skill';
-import { skills } from '../data/skills';
+import { skills, useSkillDetails } from '../data/catalog';
 import { jurisdictions } from '../data/jurisdictions';
 import { categories } from '../data/categories';
 import { industries } from '../data/industries';
@@ -91,8 +91,9 @@ export function useSkillFilters() {
   const [filters, setFilters] = useState<FilterState>(initial.filters);
   const [sort, setSort] = useState<SortId>(initial.sort);
 
-  // The corpus is static, so the index is built once for the app's lifetime.
-  const index = useMemo(() => buildIndex(skills), []);
+  // Built once, then once more when the prompt bodies arrive.
+  const details = useSkillDetails();
+  const index = useMemo(() => buildIndex(skills, details), [details]);
 
   // A keyword search that matches nothing is usually a question or a
   // description ("our supplier sent a statutory demand"). Rather than an empty

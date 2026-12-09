@@ -1,24 +1,12 @@
 import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { Skill } from '../types/skill';
-import { getSkill } from '../data/skills';
+import type { SkillSummary } from '../types/skill';
+import { getFullSkill } from '../data/catalog';
+import { WORKED_EXAMPLES } from '../data/featured';
 import { getJurisdiction } from '../data/jurisdictions';
 import { promptFields } from '../lib/fill';
 import { trackExampleOpened } from '../lib/analytics';
 import { JurisdictionFlag } from './Flag';
 import { ArrowRightIcon, CheckIcon } from './Icons';
-
-/**
- * The situations shown, in order. The scenario, fields, outputs and result all
- * come from each skill's own registry entry, so they cannot drift from what
- * the skill actually does. A skill that is renamed or removed simply drops out.
- */
-const EXAMPLES: { id: string; label: string }[] = [
-  { id: 'uk-statutory-demand-winding-up-response', label: 'A statutory demand' },
-  { id: 'cross-breach-notification-orchestrator', label: 'A breach across five regimes' },
-  { id: 'us-worker-classification', label: 'Contractor or employee?' },
-  { id: 'cross-remote-work-abroad-assessor', label: 'Working from abroad' },
-  { id: 'ca-cra-notice-of-objection-planner', label: 'A tax reassessment' },
-];
 
 /**
  * Paraphrases of the standing rules composed onto every prompt
@@ -45,7 +33,7 @@ const TRUST = [
 ];
 
 interface WorkedExamplesProps {
-  onOpen: (skill: Skill) => void;
+  onOpen: (skill: SkillSummary) => void;
 }
 
 /**
@@ -57,8 +45,9 @@ interface WorkedExamplesProps {
 export function WorkedExamples({ onOpen }: WorkedExamplesProps) {
   const examples = useMemo(
     () =>
-      EXAMPLES.flatMap(({ id, label }) => {
-        const skill = getSkill(id);
+      WORKED_EXAMPLES.flatMap(({ id, label }) => {
+        // Always complete: these skills ship in full with the page.
+        const skill = getFullSkill(id);
         return skill ? [{ skill, label, fields: promptFields(skill.prompt) }] : [];
       }),
     [],

@@ -50,7 +50,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **Agents** that chain skills into one workflow, copied as a single prompt — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. First up: the Contract Review Agent (triage → redline → obligations → reviewer briefing)
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to a page built for that skill, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description, and opening it lands on the skill. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
-- **Instant first paint:** the top of the page (header, finder and worked examples) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept
+- **Instant first paint:** the top of the page (header, finder and worked examples) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept. The app itself is about a quarter of its former size, because each skill's prompt, sources and examples load as a second file once the page is up, so the catalogue can be searched and browsed about 2 seconds after opening on a slow phone rather than about 5
 - Light and dark themes, responsive from 320px
 - No accounts, no cookies, no user-content collection; optional [privacy-friendly analytics](#analytics), off by default
 
@@ -166,9 +166,12 @@ src/
 ├── types/skill.ts          # The data model — start here
 ├── data/
 │   ├── skills/             # The registry, one file per jurisdiction
-│   │   ├── index.ts        # Combines them, id aliases, dev-time checks
+│   │   ├── index.ts        # Combines them, dev-time checks (the full registry, used by scripts)
+│   │   ├── aliases.ts      # Retired ids → current ids
 │   │   ├── global*.ts, ca|sg|cross.ts
 │   │   └── us/ uk/ eu/ au/ # Larger packs, split by practice area
+│   ├── catalog.ts          # The registry as the site loads it: summaries now, details just after
+│   ├── featured.ts         # The worked examples under the hero
 │   ├── safety.ts           # Shared legal-safety block + composePrompt()
 │   ├── agents.ts           # Agents: skill workflows + composeAgentPrompt()
 │   ├── jurisdictions.ts    # Jurisdiction registry
@@ -210,6 +213,7 @@ scripts/
 
 - **Safety rules are composed, not copied.** One block in `safety.ts`, appended by `composePrompt()`. Updating it updates all 248 skills at once, and the audit fails if a skill inlines its own copy.
 - **The URL owns modal state.** `useSkillRoute` derives React state from the hash and marks its own history entries in `history.state`, so Back/Forward stay synchronised. Closing pops our entry rather than pushing a new one. (A ref would desync on same-document fragment navigation, which does not remount React.)
+- **The registry ships in two parts.** `vite.skills.ts` splits `src/data/skills/` at build time into summaries (everything needed to list, filter and search, in the main bundle) and details (prompt, sources, inputs, outputs, example: about four-fifths of the data, in a second file that starts loading as the app starts). Skills are still written in one place, and build scripts read the full registry directly. Until the details arrive, search covers everything but the prompt text and an open skill shows its summary with the prompt loading; the worked-example skills are bundled in full because they are on the first screen.
 - **Renamed skills keep working.** `ID_ALIASES` maps retired ids to current ones; `getSkill()` resolves both and the URL is rewritten to the live id. **Never delete an alias** — an id is a published deep link.
 - **Facet counts answer "what if I tick this?"** Each facet is counted with its own selection ignored, so ticking "US" does not zero out "UK". Values within a facet are OR-ed, facets are AND-ed, and tags narrow (every selected tag must match).
 - **Industry is additive.** A skill with no `industries` is industry-agnostic and matches every industry filter, so the dimension works over a registry where most skills declare nothing.

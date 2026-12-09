@@ -4017,3 +4017,55 @@ button.pipeline__card:hover {
     height: 40px;
   }
 }
+
+/* ---------- Skill details still loading ---------- */
+
+/* Shown for the moment between opening a skill and its prompt arriving. */
+.pending {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.pending__line {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, var(--bg-subtle) 0%, var(--border) 50%, var(--bg-subtle) 100%);
+  background-size: 200% 100%;
+  animation: pending-sheen 1.2s ease-in-out infinite;
+}
+
+.pending__line--short {
+  width: 60%;
+}
+
+.pending--failed {
+  gap: 12px;
+  justify-items: start;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.pending--failed p {
+  margin: 0;
+}
+
+.prompt__code--pending {
+  min-height: 120px;
+}
+
+@keyframes pending-sheen {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pending__line {
+    animation: none;
+  }
+}

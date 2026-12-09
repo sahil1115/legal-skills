@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import type { Agent, Skill } from '../types/skill';
+import type { Agent, SkillSummary } from '../types/skill';
 import { agentSkills, composeAgentPrompt } from '../data/agents';
+import { getFullSkill, getSkill, useDetailsState } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { JurisdictionFlag } from './Flag';
@@ -16,7 +17,7 @@ import {
 
 interface AgentPanelProps {
   agent: Agent;
-  onOpenSkill: (skill: Skill) => void;
+  onOpenSkill: (skill: SkillSummary) => void;
 }
 
 /**
@@ -29,8 +30,13 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
   const [showPrompt, setShowPrompt] = useState(false);
   const { copy, status } = useCopyToClipboard();
 
-  const skills = useMemo(() => agentSkills(agent), [agent]);
-  const prompt = useMemo(() => composeAgentPrompt(agent, { checkpoints }), [agent, checkpoints]);
+  const skills = useMemo(() => agentSkills(agent, getSkill), [agent]);
+  // The prompt needs each skill's full text, which arrives just after the page.
+  const ready = useDetailsState() === 'ready';
+  const prompt = useMemo(
+    () => (ready ? composeAgentPrompt(agent, getFullSkill, { checkpoints }) : null),
+    [agent, checkpoints, ready],
+  );
 
   return (
     <article className="agent" aria-labelledby={`${agent.id}-title`}>
@@ -170,10 +176,17 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
           <button
             type="button"
             className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--primary'}`}
-            onClick={() => void copy(prompt)}
+            onClick={() => prompt && void copy(prompt)}
+            disabled={!prompt}
           >
             {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
-            {status === 'copied' ? 'Copied' : status === 'error' ? 'Copy failed' : 'Copy agent prompt'}
+            {status === 'copied'
+              ? 'Copied'
+              : status === 'error'
+                ? 'Copy failed'
+                : prompt
+                  ? 'Copy agent prompt'
+                  : 'Loading prompt…'}
           </button>
           <button
             type="button"
@@ -192,7 +205,7 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
                 with any LLM.
               </span>
             </div>
-            <pre className="prompt__code">{prompt}</pre>
+            <pre className="prompt__code">{prompt ?? 'Loading prompt…'}</pre>
           </div>
         )}
       </div>

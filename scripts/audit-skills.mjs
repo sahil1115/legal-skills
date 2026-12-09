@@ -314,7 +314,7 @@ for (const a of agents) {
   }
   for (const checkpoints of [true, false]) {
     try {
-      const p = composeAgentPrompt(a, { checkpoints });
+      const p = composeAgentPrompt(a, (id) => skillsById.get(id), { checkpoints });
       if (!p.includes('NEVER INVENT AUTHORITY')) E(`${at} composed prompt is missing the legal-safety block`);
       if (p.split('STANDING RULES').length !== 2) E(`${at} safety block must appear exactly once`);
       if (checkpoints !== p.includes('CHECKPOINT AFTER STAGE')) E(`${at} checkpoint mode not reflected in prompt`);

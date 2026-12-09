@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { skillCatalog } from './vite.skills.ts';
 
 /** Where the live site is served. Forks should set VITE_SITE_URL. */
 const DEFAULT_SITE_URL = 'https://sahil1115.github.io/legal-skills/';
@@ -31,7 +32,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: process.env.VITE_BASE ?? './',
-    plugins: [react(), siteUrl(url)],
+    plugins: [react(), siteUrl(url), skillCatalog()],
     build: {
       outDir: 'dist',
       sourcemap: false,

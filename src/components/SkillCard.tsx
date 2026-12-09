@@ -1,4 +1,4 @@
-import type { Skill } from '../types/skill';
+import type { SkillSummary } from '../types/skill';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { WORKFLOW_LABELS, primaryTask } from '../data/tags';
@@ -6,8 +6,8 @@ import { JurisdictionFlag } from './Flag';
 import { ArrowRightIcon, CategoryIcon, TaskIcon } from './Icons';
 
 interface SkillCardProps {
-  skill: Skill;
-  onOpen: (skill: Skill) => void;
+  skill: SkillSummary;
+  onOpen: (skill: SkillSummary) => void;
 }
 
 export function SkillCard({ skill, onOpen }: SkillCardProps) {

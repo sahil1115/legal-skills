@@ -1,5 +1,4 @@
-import type { Agent, Skill } from '../types/skill';
-import { skillsById } from './skills';
+import type { Agent, Skill, SkillSummary } from '../types/skill';
 import { LEGAL_SAFETY_BLOCK } from './safety';
 
 /**
@@ -97,10 +96,17 @@ Open with a three-line summary: lane, number of blockers, recommendation (sign /
 
 export const agentsById = new Map<string, Agent>(agents.map((a) => [a.id, a]));
 
+/**
+ * Looks a skill up by id. Agents take one rather than importing the registry,
+ * so the site can pass its lightweight catalogue and build scripts the full
+ * registry.
+ */
+export type SkillLookup<S extends SkillSummary> = (id: string) => S | undefined;
+
 /** The registered skills an agent runs, in order. Throws on a dangling id. */
-export function agentSkills(agent: Agent): Skill[] {
+export function agentSkills<S extends SkillSummary>(agent: Agent, lookup: SkillLookup<S>): S[] {
   return agent.steps.map((step) => {
-    const skill = skillsById.get(step.skillId);
+    const skill = lookup(step.skillId);
     if (!skill) throw new Error(`Agent "${agent.id}" references unknown skill "${step.skillId}"`);
     return skill;
   });
@@ -132,8 +138,12 @@ const CHECKPOINTS_OFF = `REVIEW CHECKPOINTS: OFF
  * then the shared safety block exactly once — appended last, as for skills, so
  * it is not crowded out.
  */
-export function composeAgentPrompt(agent: Agent, { checkpoints = true }: AgentPromptOptions = {}): string {
-  const skills = agentSkills(agent);
+export function composeAgentPrompt(
+  agent: Agent,
+  lookup: SkillLookup<Skill>,
+  { checkpoints = true }: AgentPromptOptions = {},
+): string {
+  const skills = agentSkills(agent, lookup);
   const stages = agent.steps.map((step, i) => {
     const next =
       i + 1 < agent.steps.length

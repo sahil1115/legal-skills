@@ -1,4 +1,12 @@
-import type { FacetId, FilterState, IndustryId, JurisdictionId, Skill, SortId } from '../types/skill';
+import type {
+  FacetId,
+  FilterState,
+  IndustryId,
+  JurisdictionId,
+  SkillDetails,
+  SkillSummary,
+  SortId,
+} from '../types/skill';
 import { industries } from '../data/industries';
 import { isWorkflowTag } from '../data/tags';
 
@@ -20,7 +28,7 @@ const WEIGHTS = {
 } as const;
 
 export interface IndexedSkill {
-  skill: Skill;
+  skill: SkillSummary;
   name: string;
   description: string;
   tags: string[];
@@ -29,25 +37,37 @@ export interface IndexedSkill {
   body: string;
 }
 
-/** Lowercased haystacks, built once so keystrokes don't re-lowercase the corpus. */
-export function buildIndex(skills: Skill[]): IndexedSkill[] {
-  return skills.map((skill) => ({
-    skill,
-    name: skill.name.toLowerCase(),
-    description: skill.description.toLowerCase(),
-    tags: skill.tags.map((t) => t.toLowerCase()),
-    whatItDoes: skill.whatItDoes.toLowerCase(),
-    whenToUse: skill.whenToUse.toLowerCase(),
-    body: [
-      skill.prompt,
-      skill.example.scenario,
-      skill.example.result,
-      ...skill.inputs.map((i) => `${i.name} ${i.description}`),
-      ...skill.outputs.map((o) => `${o.name} ${o.description}`),
-    ]
-      .join(' ')
-      .toLowerCase(),
-  }));
+/**
+ * Lowercased haystacks, built once so keystrokes don't re-lowercase the corpus.
+ * The prompt body joins the index once the details file has loaded; until
+ * then, a skill is found by everything else.
+ */
+export function buildIndex(
+  skills: SkillSummary[],
+  details?: Record<string, SkillDetails> | null,
+): IndexedSkill[] {
+  return skills.map((skill) => {
+    const d = details?.[skill.id];
+    return {
+      skill,
+      name: skill.name.toLowerCase(),
+      description: skill.description.toLowerCase(),
+      tags: skill.tags.map((t) => t.toLowerCase()),
+      whatItDoes: skill.whatItDoes.toLowerCase(),
+      whenToUse: skill.whenToUse.toLowerCase(),
+      body: d
+        ? [
+            d.prompt,
+            d.example.scenario,
+            d.example.result,
+            ...d.inputs.map((i) => `${i.name} ${i.description}`),
+            ...d.outputs.map((o) => `${o.name} ${o.description}`),
+          ]
+            .join(' ')
+            .toLowerCase()
+        : '',
+    };
+  });
 }
 
 /** Splits a query into terms. Every term must match somewhere (AND semantics). */
@@ -103,7 +123,7 @@ function scoreTerm(entry: IndexedSkill, term: string, matches: Matcher): number 
 }
 
 export interface SearchResult {
-  skill: Skill;
+  skill: SkillSummary;
   score: number;
 }
 
@@ -137,7 +157,7 @@ const FACETS: FacetId[] = ['jurisdictions', 'categories', 'industries', 'tasks',
 
 const ALL_INDUSTRIES: IndustryId[] = industries.map((i) => i.id);
 
-function passesFacet(skill: Skill, filters: FilterState, facet: FacetId): boolean {
+function passesFacet(skill: SkillSummary, filters: FilterState, facet: FacetId): boolean {
   switch (facet) {
     case 'jurisdictions':
       return filters.jurisdictions.length === 0 || filters.jurisdictions.includes(skill.jurisdiction);
@@ -159,7 +179,7 @@ function passesFacet(skill: Skill, filters: FilterState, facet: FacetId): boolea
 }
 
 /** True when the skill passes every facet, optionally ignoring one of them. */
-function passesFacets(skill: Skill, filters: FilterState, except?: FacetId): boolean {
+function passesFacets(skill: SkillSummary, filters: FilterState, except?: FacetId): boolean {
   return FACETS.every((facet) => facet === except || passesFacet(skill, filters, facet));
 }
 
@@ -168,7 +188,7 @@ export function applyFacets(results: SearchResult[], filters: FilterState): Sear
 }
 
 /** The values a skill contributes to a facet's counts. */
-function facetValues(skill: Skill, facet: FacetId): string[] {
+function facetValues(skill: SkillSummary, facet: FacetId): string[] {
   switch (facet) {
     case 'jurisdictions':
       return [skill.jurisdiction];

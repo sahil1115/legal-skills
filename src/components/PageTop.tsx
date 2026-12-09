@@ -1,5 +1,5 @@
-import type { Skill } from '../types/skill';
-import { skills } from '../data/skills';
+import type { SkillSummary } from '../types/skill';
+import { skills } from '../data/catalog';
 import { jurisdictions } from '../data/jurisdictions';
 import { categories } from '../data/categories';
 import { REPO_URL } from '../config';
@@ -68,7 +68,7 @@ export interface FinderPrefill {
 }
 
 interface HeroProps {
-  onOpen: (skill: Skill) => void;
+  onOpen: (skill: SkillSummary) => void;
   onBrowse: (query: string) => void;
   onBrowseAll: () => void;
   prefill?: FinderPrefill;
