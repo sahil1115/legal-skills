@@ -6,6 +6,17 @@
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <!-- Sets the theme before first paint, so the pre-rendered page does not
+         flash light for dark-mode users. Mirrors getInitialTheme in App.tsx. -->
+    <script>
+      try {
+        var t = localStorage.getItem('legal-skills:theme');
+        if (t !== 'light' && t !== 'dark') {
+          t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    </script>
     <meta name="theme-color" content="#faf8f5" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
     <title>Legal Skills — open-source legal AI skill catalogue</title>

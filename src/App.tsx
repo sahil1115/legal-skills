@@ -1,29 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TabId } from './types/skill';
 import { skills } from './data/skills';
-import { jurisdictions } from './data/jurisdictions';
-import { categories } from './data/categories';
 import { isWorkflowTag } from './data/tags';
 import { useSkillFilters } from './hooks/useSkillFilters';
 import { useSkillRoute } from './hooks/useSkillRoute';
 import { Catalogue } from './components/Catalogue';
 import { SkillDetail } from './components/SkillDetail';
 import { WorkedExamples } from './components/WorkedExamples';
-import { HeroFinder } from './components/HeroFinder';
+import { Hero, Topbar, type FinderPrefill } from './components/PageTop';
 import { RoadmapPanel } from './components/RoadmapPanel';
 import { AgentPanel } from './components/AgentPanel';
 import { agents } from './data/agents';
 import { AGENT_ITEMS, CONNECTOR_ITEMS } from './data/roadmap';
-import {
-  AgentIcon,
-  ArrowDownIcon,
-  ConnectorIcon,
-  GithubIcon,
-  MoonIcon,
-  ScaleIcon,
-  SkillIcon,
-  SunIcon,
-} from './components/Icons';
+import { AgentIcon, ConnectorIcon, SkillIcon } from './components/Icons';
 import { REPO_URL } from './config';
 import {
   initAnalytics,
@@ -38,9 +27,12 @@ const TABS: { id: TabId; label: string; count: number | null }[] = [
   { id: 'connectors', label: 'Connectors', count: null },
 ];
 
-const activeCategories = categories.filter((c) => skills.some((s) => s.category === c.id));
+interface AppProps {
+  /** Anything typed into the pre-rendered finder before the app loaded. */
+  prefill?: FinderPrefill;
+}
 
-export default function App() {
+export default function App({ prefill }: AppProps) {
   const [tab, setTab] = useState<TabId>('skills');
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const catalogueRef = useRef<HTMLElement>(null);
@@ -124,98 +116,18 @@ export default function App() {
 
   return (
     <div className="app">
-      <header className="topbar">
-        <div className="shell topbar__inner">
-          <div className="brand">
-            <span className="brand__mark">
-              <ScaleIcon size={17} />
-            </span>
-            Legal Skills
-          </div>
-          <div className="topbar__actions">
-            <button
-              type="button"
-              className="ghost-btn ghost-btn--icon"
-              onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-              title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            >
-              {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-            </button>
-            <a
-              className="ghost-btn"
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer noopener"
-              style={{ textDecoration: 'none' }}
-              onClick={() => trackOutboundLink('github-repo')}
-            >
-              <GithubIcon />
-              <span className="ghost-btn__label">GitHub</span>
-            </a>
-          </div>
-        </div>
-      </header>
+      <Topbar
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+      />
 
       <main>
-        <section className="hero">
-          <div className="shell hero__inner">
-            <span className="hero__eyebrow">
-              <span className="hero__eyebrow-dot" aria-hidden />
-              Free and open source · No sign-up · Nothing leaves your browser
-            </span>
-            <h1 className="hero__title">
-              Reusable legal skills for
-              <br />
-              the AI tools you already use.
-            </h1>
-            <p className="hero__lede">
-              Describe what you are working on and get a structured, jurisdiction-specific prompt
-              for contracts, privacy, employment, disputes, regulatory and tax work, ready to run
-              in any model.
-            </p>
-
-            <HeroFinder onOpen={handleOpen} onBrowse={browseFromFinder} />
-
-            <div className="hero__links">
-              <button type="button" className="hero__link" onClick={scrollToCatalogue}>
-                Browse all {skills.length} skills
-                <ArrowDownIcon size={14} />
-              </button>
-              <span className="hero__links-sep" aria-hidden>
-                ·
-              </span>
-              <a
-                className="hero__link"
-                href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
-                target="_blank"
-                rel="noreferrer noopener"
-                onClick={() => trackOutboundLink('github-contributing')}
-              >
-                <GithubIcon size={14} />
-                Contribute a skill
-              </a>
-            </div>
-            <div className="hero__stats">
-              <div className="hero__stat">
-                <span className="hero__stat-value">{skills.length}</span>
-                <span className="hero__stat-label">skills</span>
-              </div>
-              <div className="hero__stat">
-                <span className="hero__stat-value">{jurisdictions.length}</span>
-                <span className="hero__stat-label">jurisdictions</span>
-              </div>
-              <div className="hero__stat">
-                <span className="hero__stat-value">{activeCategories.length}</span>
-                <span className="hero__stat-label">practice areas</span>
-              </div>
-              <div className="hero__stat">
-                <span className="hero__stat-value">0</span>
-                <span className="hero__stat-label">accounts required</span>
-              </div>
-            </div>
-          </div>
-        </section>
+        <Hero
+          onOpen={handleOpen}
+          onBrowse={browseFromFinder}
+          onBrowseAll={scrollToCatalogue}
+          prefill={prefill}
+        />
 
         <WorkedExamples onOpen={handleOpen} />
 

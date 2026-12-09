@@ -244,6 +244,17 @@ svg {
   justify-content: center;
 }
 
+/* The theme button shows the theme you would switch to. Driven by CSS, not
+   state, so the pre-rendered page shows the right icon before the app loads. */
+.theme-icon--sun,
+:root[data-theme='dark'] .theme-icon--moon {
+  display: none;
+}
+
+:root[data-theme='dark'] .theme-icon--sun {
+  display: block;
+}
+
 @media (max-width: 640px) {
   .ghost-btn__label {
     display: none;

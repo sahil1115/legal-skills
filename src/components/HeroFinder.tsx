@@ -30,6 +30,10 @@ interface HeroFinderProps {
   onOpen: (skill: Skill) => void;
   /** Hands the query to the full catalogue and scrolls to it. */
   onBrowse: (query: string) => void;
+  /** Text already typed into the pre-rendered page before the app loaded. */
+  initialQuery?: string;
+  /** Whether that input had focus, so typing can carry straight on. */
+  autoFocus?: boolean;
 }
 
 /**
@@ -41,13 +45,22 @@ interface HeroFinderProps {
  * panel. What is typed stays in the browser — it is never put in the URL or
  * sent to analytics.
  */
-export function HeroFinder({ onOpen, onBrowse }: HeroFinderProps) {
-  const [query, setQuery] = useState('');
+export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = false }: HeroFinderProps) {
+  const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
+
+  // Someone who started typing before the app loaded carries straight on,
+  // with the caret at the end of what they typed.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!autoFocus || !input) return;
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(input.value.length, input.value.length);
+  }, [autoFocus]);
 
   // The same trimmed set the catalogue shows, so "see all" never surprises.
   const ranked = useMemo(() => closestMatches(index, query), [query]);

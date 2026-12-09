@@ -50,6 +50,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **Agents** that chain skills into one workflow, copied as a single prompt — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. First up: the Contract Review Agent (triage → redline → obligations → reviewer briefing)
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to a page built for that skill, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description, and opening it lands on the skill. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
+- **Instant first paint:** the top of the page (header, finder and worked examples) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept
 - Light and dark themes, responsive from 320px
 - No accounts, no cookies, no user-content collection; optional [privacy-friendly analytics](#analytics), off by default
 
@@ -106,7 +107,7 @@ Open <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build a production bundle into `dist/`, including a share page per skill at `dist/s/<id>/` |
+| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html` and a share page per skill at `dist/s/<id>/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
@@ -185,13 +186,15 @@ src/
 │   ├── useDialog.ts        # Shared modal behaviour: Escape, focus trap, scroll lock
 │   ├── useSkillRoute.ts    # Hash routing, Back/Forward correctness
 │   └── useCopyToClipboard.ts
-├── components/
+├── components/             # PageTop.tsx holds the header and hero shared with the pre-render
+├── prerender.tsx           # The page top rendered to HTML at build time
 ├── index.css               # Design tokens and all styles
 └── App.tsx
 
 scripts/
 ├── audit-skills.mjs        # npm run audit
 ├── build-skill-packs.mjs   # npm run packs
+├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
 ├── build-share-pages.mjs   # Per-skill share pages, last step of npm run build
 ├── render-social-images.mjs # npm run social-images
 └── social/                 # HTML sources for og.png and apple-touch-icon.png
