@@ -5,6 +5,10 @@
   "type": "module",
   "description": "A free, open-source catalogue of reusable legal AI skills, browsable by jurisdiction.",
   "license": "MIT",
+  "author": "Sahil (https://github.com/sahil1115)",
+  "contributors": [
+    "Sahil (https://github.com/sahil1115)"
+  ],
   "homepage": "https://github.com/sahil1115/legal-skills",
   "repository": {
     "type": "git",

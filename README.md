@@ -347,6 +347,14 @@ The only stored value is your light/dark theme preference in `localStorage`.
 
 ---
 
+## Maintainer and contributors
+
+Created and maintained by **Sahil** ([@sahil1115](https://github.com/sahil1115)).
+
+Every contributor is listed on the [contributors page](https://github.com/sahil1115/legal-skills/graphs/contributors). To be credited there, commit with an email address that is linked to your GitHub account.
+
+---
+
 ## Roadmap
 
 The **Agents** and **Connectors** tabs are placeholders. The model already reserves `connectors`, `authors` and `rating`, so they can land without a breaking migration. Planned: more jurisdictions, industry-specific packs, skill changelogs, agents that chain skills, opt-in connectors, and community ratings. Nothing on that list will change the privacy posture above without being clearly opt-in.
