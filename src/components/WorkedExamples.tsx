@@ -146,7 +146,7 @@ export function WorkedExamples({ onOpen }: WorkedExamplesProps) {
                   </ul>
                 </>
               )}
-              <p className="demo__note">Then copy the prompt into any AI tool you use.</p>
+              <p className="demo__note">Then open it in the AI tool you use, in one click.</p>
             </li>
 
             <li className="demo__step demo__step--result">

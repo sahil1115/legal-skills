@@ -1,4 +1,5 @@
 import type { CategoryId, SkillSummary } from '../types/skill';
+import type { AiToolId } from '../data/aiTools';
 
 /**
  * Privacy-friendly analytics via GoatCounter.
@@ -196,6 +197,20 @@ export function trackPromptCopied(skill: SkillSummary, filled = false): void {
   send({
     path: `${filled ? 'copy-filled' : 'copy'}/${skill.id}`,
     title: `${filled ? 'Copy filled' : 'Copy'}: ${skillLabel(skill)}`,
+    event: true,
+  });
+}
+
+/**
+ * "Copy & open in…": the prompt was copied and an AI tool's new-chat page was
+ * opened. Records which skill and which tool (an id from the static
+ * `AI_TOOLS` list), so the dashboard shows where prompts are run. The prompt
+ * and answers are never sent, here or to the tool's URL.
+ */
+export function trackPromptLaunched(skill: SkillSummary, tool: AiToolId, filled = false): void {
+  send({
+    path: `open-${tool}${filled ? '-filled' : ''}/${skill.id}`,
+    title: `Open in ${tool}${filled ? ' (filled)' : ''}: ${skillLabel(skill)}`,
     event: true,
   });
 }

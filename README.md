@@ -46,8 +46,9 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - Shareable filtered views: selections are kept in the query string (search text never is)
 - Grid or list layout, sorting by relevance, name or last review date, and a filter drawer on mobile
 - Per-skill detail view with **Copy Prompt**, **Download SKILL.md** and **Download JSON**
+- **Copy & open in your AI tool:** the sheet's main action copies the filled prompt and opens a new chat in ChatGPT, Claude, Copilot, Gemini, Le Chat or Perplexity, so the next step is just paste and send. The first click picks the tool and the choice is remembered on that device. The prompt goes by clipboard, never in the link, and on returning to the tab the sheet reminds you to check each `[VERIFY]` point. Any other tool still works through Copy Prompt
 - **Fill in your details** in every skill: each line of the prompt's INPUTS block becomes a field, answers are written into the prompt in place of its placeholders with a live highlighted preview, and blank fields stay as placeholders for the model to ask about. Answers live in memory for the tab only — never stored or sent
-- **Skill workspace:** on wide screens the skill opens as a two-column workspace, with the details and form on the left and the live prompt pinned on the right, so each answer is seen landing in the prompt as it is typed. On every screen the whole sheet scrolls as one, under a slim bar that keeps Share and Close in reach; on phones that roughly doubles the visible content and the footer is just the Copy action
+- **Skill workspace:** on wide screens the skill opens as a two-column workspace, with the details and form on the left and the live prompt pinned on the right, so each answer is seen landing in the prompt as it is typed. On every screen the whole sheet scrolls as one, under a slim bar that keeps Share and Close in reach; on phones that roughly doubles the visible content and the footer is just the open and Copy actions
 - **Agents** that chain skills into one workflow, copied as a single prompt — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. First up: the Contract Review Agent (triage → redline → obligations → reviewer briefing)
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to a page built for that skill, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description, and opening it lands on the skill. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
@@ -174,6 +175,7 @@ src/
 │   ├── catalog.ts          # The registry as the site loads it: summaries now, details just after
 │   ├── featured.ts         # The worked examples under the hero
 │   ├── safety.ts           # Shared legal-safety block + composePrompt()
+│   ├── aiTools.ts          # The AI tools "Copy & open in…" can hand a prompt to
 │   ├── agents.ts           # Agents: skill workflows + composeAgentPrompt()
 │   ├── jurisdictions.ts    # Jurisdiction registry
 │   ├── categories.ts       # Practice-area registry
@@ -313,7 +315,8 @@ secret.
 
 **What is measured:** visitors and pageviews; which skills are opened (each
 skill has its own URL, so it appears as its own path); which prompts are copied
-(`copy/<skill-id>`); which skills are shared (`share-link/…`, `share-native/…`);
+(`copy/<skill-id>`); which prompts are opened in an AI tool and which tool
+(`open-<tool>/<skill-id>`, with `-filled` when details were filled in); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). Hit titles carry the skill's jurisdiction and

@@ -9,13 +9,16 @@ import { getFullSkill, getSkill, useDetailsState, type DetailsState } from '../d
 import { downloadSkillJson, downloadSkillMarkdown } from '../lib/export';
 import { fillPrompt, isFilled, promptFields, promptSegments, type FieldValues } from '../lib/fill';
 import { PromptFields } from './PromptFields';
-import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { LaunchMenu } from './LaunchMenu';
+import type { AiTool } from '../data/aiTools';
 import { useDialog } from '../hooks/useDialog';
 import { JurisdictionFlag } from './Flag';
 import {
   hostOf,
   trackOutboundLink,
   trackPromptCopied,
+  trackPromptLaunched,
   trackSkillDownloaded,
   trackSkillShared,
 } from '../lib/analytics';
@@ -77,6 +80,13 @@ const NO_VALUES: FieldValues = Object.freeze({});
  */
 function shareUrl(id: string): string {
   return new URL(`s/${id}/`, document.baseURI).href;
+}
+
+/** The paste shortcut to name in the hand-off note, or none on touch screens. */
+function pasteHint(): string {
+  if (window.matchMedia('(pointer: coarse)').matches) return 'paste it into the message box';
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  return `paste with ${mac ? '⌘V' : 'Ctrl+V'}`;
 }
 
 /** Phones and tablets get the system share sheet; desktops copy the link. */
@@ -238,6 +248,51 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
       if (ok) trackPromptCopied(skill, filledCount > 0);
     });
   }, [ready, copy, fullPrompt, skill, filledCount]);
+
+  // "Copy & open in…". The copy is synchronous so it completes inside the
+  // click, before the tool's tab opens and takes focus; if the browser refuses
+  // it, the async clipboard API gets a try and the footer reports the result.
+  // The tab opens either way: it is a plain link to the tool's new-chat page.
+  const [launchState, setLaunch] = useState<{
+    skillId: string;
+    tool: AiTool;
+    phase: 'sent' | 'back';
+  } | null>(null);
+  // A hand-off belongs to the skill it was made from.
+  const launch = launchState?.skillId === skill.id ? launchState : null;
+  const handleLaunch = useCallback(
+    (tool: AiTool) => {
+      if (!ready) return;
+      if (copyTextSync(fullPrompt)) {
+        trackPromptLaunched(skill, tool.id, filledCount > 0);
+        setLaunch({ skillId: skill.id, tool, phase: 'sent' });
+      } else {
+        void copy(fullPrompt).then((ok) => {
+          if (ok) {
+            trackPromptLaunched(skill, tool.id, filledCount > 0);
+            setLaunch({ skillId: skill.id, tool, phase: 'sent' });
+          }
+        });
+      }
+    },
+    [ready, fullPrompt, skill, filledCount, copy],
+  );
+
+  // Coming back from the tool, the note turns to what to do with the answer.
+  useEffect(() => {
+    if (launch?.phase !== 'sent') return;
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') setLaunch((l) => l && { ...l, phase: 'back' });
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [launch?.phase]);
+
+  useEffect(() => {
+    if (launch?.phase !== 'back') return;
+    const t = setTimeout(() => setLaunch(null), 20000);
+    return () => clearTimeout(t);
+  }, [launch?.phase]);
 
   // A cancelled share sheet is not a share and falls through to nothing; any
   // other share-sheet failure falls back to copying the link.
@@ -648,27 +703,39 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
         </div>
 
         <footer className="sheet__foot">
+          <LaunchMenu ready={ready} onLaunch={handleLaunch} />
           <button
             type="button"
-            className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--primary'}`}
+            className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--secondary'} sheet__copy`}
+            title={copyLabel}
             onClick={handleCopy}
             disabled={!ready}
           >
             {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
-            {copyLabel}
+            <span className="sheet__copy-label">{copyLabel}</span>
           </button>
-          <span className="sheet__foot-note" role="status" aria-live="polite">
-            {status === 'copied'
-              ? 'Now paste it into the AI tool you use.'
-              : linkStatus === 'copied'
-                ? 'Link copied. It opens this skill, without your details.'
-                : !ready
-                  ? detailsState === 'failed'
-                    ? "The prompt didn't load."
-                    : 'Loading the prompt…'
-                  : fields.length > 0 && filledCount < fields.length
-                  ? `${filledCount} of ${fields.length} details filled`
-                  : ''}
+          <span
+            className={`sheet__foot-note${launch ? ' sheet__foot-note--launch' : ''}`}
+            role="status"
+            aria-live="polite"
+          >
+            {status === 'error'
+              ? 'Copy failed. Select the prompt text and copy it by hand.'
+              : launch?.phase === 'sent'
+                ? `Copied. In ${launch.tool.name}, ${pasteHint()} and send.`
+                : launch?.phase === 'back'
+                  ? 'Got an answer? Check each [VERIFY] point against the sources before relying on it.'
+                  : status === 'copied'
+                    ? 'Now paste it into the AI tool you use.'
+                    : linkStatus === 'copied'
+                      ? 'Link copied. It opens this skill, without your details.'
+                      : !ready
+                        ? detailsState === 'failed'
+                          ? "The prompt didn't load."
+                          : 'Loading the prompt…'
+                        : fields.length > 0 && filledCount < fields.length
+                          ? `${filledCount} of ${fields.length} details filled`
+                          : ''}
           </span>
           <button
             type="button"

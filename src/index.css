@@ -4164,3 +4164,190 @@ button.pipeline__card:hover {
     animation: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   "Copy & open in…": the sheet's primary action and its tool menu
+   -------------------------------------------------------------------------- */
+
+.sheet__foot {
+  position: relative;
+  z-index: 2;
+}
+
+.launch {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+}
+
+.sheet__foot .launch .btn {
+  flex: 0 0 auto;
+}
+
+.launch__main.is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.launch__label strong {
+  font-weight: 680;
+}
+
+.launch--split .launch__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.launch__toggle {
+  width: 36px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--on-accent) 28%, transparent);
+}
+
+.launch__chevron {
+  transition: transform 0.18s var(--ease);
+  transform: rotate(180deg); /* the menu opens upwards */
+}
+
+.launch__chevron.is-open {
+  transform: rotate(0deg);
+}
+
+.launch__main .launch__chevron {
+  margin-left: 2px;
+  opacity: 0.8;
+}
+
+.launch__menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 0;
+  width: 280px;
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--shadow-xl);
+  animation: launch-in 0.16s var(--ease);
+  transform-origin: bottom left;
+}
+
+@keyframes launch-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .launch__menu {
+    animation: none;
+  }
+}
+
+.launch__menu-head {
+  padding: 6px 10px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.launch__item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 12px;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+  outline: none;
+}
+
+.launch__item:hover,
+.launch__item:focus-visible {
+  background: var(--accent-soft);
+}
+
+.launch__item:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.launch__item-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.launch__item-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.launch__item-maker {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.launch__item-icon {
+  margin-left: auto;
+  flex: 0 0 auto;
+  color: var(--ink-muted);
+  opacity: 0;
+  transition: opacity 0.12s var(--ease);
+}
+
+.launch__item:hover .launch__item-icon,
+.launch__item:focus-visible .launch__item-icon,
+.launch__item-icon--current {
+  opacity: 1;
+}
+
+.launch__item-icon--current {
+  color: var(--accent);
+}
+
+.launch__menu-foot {
+  margin-top: 6px;
+  padding: 9px 10px 4px;
+  border-top: 1px solid var(--border);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* The hand-off note gets a little more presence than the fill count. */
+.sheet__foot-note--launch {
+  color: var(--accent-ink);
+  font-weight: 540;
+}
+
+@media (max-width: 640px) {
+  .launch {
+    flex: 1 1 auto;
+  }
+  .sheet__foot .launch .launch__main {
+    flex: 1 1 auto;
+  }
+  .launch__menu {
+    width: min(320px, calc(100vw - 32px));
+  }
+  /* Phones: one row, the hand-off button plus a square Copy button. */
+  .sheet__foot .sheet__copy {
+    flex: 0 0 auto;
+    width: 44px;
+    padding: 0;
+  }
+  .sheet__copy-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

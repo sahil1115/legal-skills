@@ -65,6 +65,14 @@ export function ArrowRightIcon({ size = 16, className }: IconProps) {
   );
 }
 
+export function LaunchIcon({ size = 15, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M7 17 17 7M8 7h9v9" />
+    </svg>
+  );
+}
+
 export function CopyIcon({ size = 15, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>
