@@ -272,6 +272,12 @@ export interface Agent {
   intro: string;
   /** Instructions for the combined deliverable after the last stage. */
   finalOutput: string;
+  /**
+   * The combined deliverable as shown on the last card of the pipeline. The
+   * description is a phrase with no closing full stop: the panel appends what
+   * the checkpoint mode adds to it.
+   */
+  deliverable: { name: string; description: string };
   example: SkillExample;
   lastReviewed: string;
   reviewStatus: ReviewStatus;

@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type CSSProperties } from 'react';
 import type { Agent, SkillSummary } from '../types/skill';
 import { agentSkills, composeAgentPrompt } from '../data/agents';
 import { getFullSkill, getSkill, useDetailsState } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
-import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import type { AiTool } from '../data/aiTools';
+import { LaunchMenu } from './LaunchMenu';
 import { JurisdictionFlag } from './Flag';
 import {
   AgentIcon,
@@ -38,6 +40,18 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
     [agent, checkpoints, ready],
   );
 
+  // Same hand-off as a skill: copy inside the click, then the tool's tab opens.
+  const [launched, setLaunched] = useState<{ agentId: string; tool: AiTool } | null>(null);
+  const launchedTool = launched?.agentId === agent.id ? launched.tool : null;
+  const handleLaunch = useCallback(
+    (tool: AiTool) => {
+      if (!prompt) return;
+      if (copyTextSync(prompt)) setLaunched({ agentId: agent.id, tool });
+      else void copy(prompt).then((ok) => ok && setLaunched({ agentId: agent.id, tool }));
+    },
+    [prompt, copy, agent.id],
+  );
+
   return (
     <article className="agent" aria-labelledby={`${agent.id}-title`}>
       <header className="agent__head">
@@ -61,7 +75,10 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
       <p className="agent__text">{agent.whatItDoes}</p>
 
       <h4 className="section__label">How it runs</h4>
-      <ol className="pipeline">
+      <ol
+        className="pipeline"
+        style={{ '--pipeline-cols': agent.steps.length + 1 } as CSSProperties}
+      >
         {agent.steps.map((step, i) => {
           const skill = skills[i];
           return (
@@ -107,10 +124,10 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
                 <CheckIcon size={13} />
               </span>
             </span>
-            <span className="pipeline__name">Reviewer briefing</span>
+            <span className="pipeline__name">{agent.deliverable.name}</span>
             <span className="pipeline__purpose">
-              One page for whoever signs off: decision, blockers, concessions, key obligations
-              {checkpoints ? ' and your checkpoint decisions.' : ' and assumptions to confirm.'}
+              {agent.deliverable.description}
+              {checkpoints ? ', with your checkpoint decisions.' : ', with the assumptions to confirm.'}
             </span>
           </div>
         </li>
@@ -173,9 +190,10 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
             : 'The prompt runs all stages in one response and lists every assumption it made for you to confirm.'}
         </p>
         <div className="agent__actions">
+          <LaunchMenu ready={!!prompt} onLaunch={handleLaunch} />
           <button
             type="button"
-            className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--primary'}`}
+            className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--secondary'}`}
             onClick={() => prompt && void copy(prompt)}
             disabled={!prompt}
           >
@@ -197,6 +215,13 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
             {showPrompt ? 'Hide prompt' : 'Show prompt'}
           </button>
         </div>
+        <p className="agent__status" role="status" aria-live="polite">
+          {launchedTool
+            ? `Copied. In ${launchedTool.name}, paste it into a new chat and send.${
+                checkpoints ? ' It will stop after stage 1 for your review.' : ''
+              }`
+            : ''}
+        </p>
         {showPrompt && (
           <div className="prompt">
             <div className="prompt__head">

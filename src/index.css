@@ -3872,8 +3872,9 @@ button.tag:hover {
 }
 
 @media (min-width: 1024px) {
+  /* One column per stage plus the final deliverable; set by the panel. */
   .pipeline {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--pipeline-cols, 4), minmax(0, 1fr));
     gap: 26px;
   }
   .pipeline__step:not(:last-child)::after {
@@ -4349,5 +4350,168 @@ button.pipeline__card:hover {
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Agent picker: a card per agent above the chosen agent's panel
+   -------------------------------------------------------------------------- */
+
+.agent-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 1023px) {
+  .agent-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.agent-pick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px 14px;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease),
+    transform 0.16s var(--ease);
+}
+
+.agent-pick:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.agent-pick--active,
+.agent-pick--active:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), var(--shadow-md);
+  transform: none;
+}
+
+/* A notch pointing down at the panel below. */
+.agent-pick--active::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  width: 12px;
+  height: 12px;
+  background: var(--surface);
+  border-right: 1px solid var(--accent);
+  border-bottom: 1px solid var(--accent);
+  transform: translateX(-50%) rotate(45deg);
+  box-shadow: 1px 1px 0 0 var(--accent);
+}
+
+.agent-pick__areas {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.agent-pick__area {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+}
+
+.agent-pick--active .agent-pick__area {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.agent-pick__stages {
+  margin-left: auto;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+}
+
+.agent-pick__name {
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 640;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.agent-pick__desc {
+  font-size: 12.8px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.agent-pick__out {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 12.3px;
+  font-weight: 580;
+  color: var(--accent);
+}
+
+.agent-picker__panel {
+  scroll-margin-top: 16px;
+}
+
+.agent__status {
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--accent-ink);
+}
+
+.agent__status:empty {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  /* Phones: a swipeable row of cards rather than six stacked ones. */
+  .agent-picker {
+    display: flex;
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 2px 16px 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .agent-picker::-webkit-scrollbar {
+    display: none;
+  }
+  .agent-pick {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+  .agent-pick--active::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-pick,
+  .agent-pick:hover {
+    transition: none;
+    transform: none;
   }
 }

@@ -9,7 +9,7 @@ import { SkillDetail } from './components/SkillDetail';
 import { WorkedExamples } from './components/WorkedExamples';
 import { Hero, Topbar, type FinderPrefill } from './components/PageTop';
 import { RoadmapPanel } from './components/RoadmapPanel';
-import { AgentPanel } from './components/AgentPanel';
+import { AgentsTab } from './components/AgentsTab';
 import { agents } from './data/agents';
 import { AGENT_ITEMS, CONNECTOR_ITEMS } from './data/roadmap';
 import { AgentIcon, ConnectorIcon, SkillIcon } from './components/Icons';
@@ -176,9 +176,7 @@ export default function App({ prefill }: AppProps) {
 
             {tab === 'agents' && (
               <div className="agents">
-                {agents.map((agent) => (
-                  <AgentPanel key={agent.id} agent={agent} onOpenSkill={handleOpen} />
-                ))}
+                <AgentsTab agents={agents} onOpenSkill={handleOpen} />
                 <div className="panel">
                   <RoadmapPanel
                     icon={<AgentIcon size={18} />}
