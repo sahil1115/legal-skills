@@ -1328,6 +1328,12 @@ svg {
   pointer-events: none;
 }
 
+/* The catalogue search has its own clear button; hide the browser's. */
+.search__input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
 .search__input {
   width: 100%;
   height: 40px;
@@ -1873,10 +1879,9 @@ kbd {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
   width: 100%;
-  min-height: 212px;
-  padding: 16px 18px 15px;
+  padding: 16px 16px 14px;
   text-align: left;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -1894,21 +1899,6 @@ kbd {
 
 .card:active {
   transform: translateY(0);
-}
-
-/* One column on a phone: drop the airy desktop proportions so more fit. */
-@media (max-width: 640px) {
-  .card {
-    min-height: 0;
-    gap: 14px;
-  }
-}
-
-.card__top {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
 }
 
 .card__icon {
@@ -1929,14 +1919,6 @@ kbd {
   color: var(--accent);
 }
 
-.card__chips {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 6px;
-  min-width: 0;
-}
-
 .meta-chip {
   display: inline-flex;
   align-items: center;
@@ -1952,11 +1934,58 @@ kbd {
   white-space: nowrap;
 }
 
+.card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.card__where {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.3px;
+  font-weight: 560;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.card__where svg {
+  flex: none;
+  color: var(--ink-muted);
+}
+
+.card__dot {
+  color: var(--ink-faint);
+}
+
+.card__area {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.card__task {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-subtle);
+  color: var(--ink-muted);
+  font-size: 11.5px;
+  font-weight: 560;
+  white-space: nowrap;
+}
+
 .card__body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: auto;
+  gap: 5px;
 }
 
 .card__name {
@@ -1977,34 +2006,91 @@ kbd {
   color: var(--ink-muted);
 }
 
+/* What the skill gives back: the same promise the worked examples make,
+   pinned to the bottom so the panels line up across a row. */
+.card__gets {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: auto;
+  padding: 11px 12px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  transition: border-color 0.16s var(--ease), background 0.16s var(--ease);
+}
+
+.card:hover .card__gets {
+  border-color: var(--accent-soft-strong);
+  background: var(--accent-soft);
+}
+
+.card__gets-label {
+  margin-bottom: 1px;
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.card__get {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+}
+
+.card__get-icon {
+  flex: none;
+  color: var(--accent);
+}
+
+.card__get-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card__more {
+  padding-left: 20px;
+  font-size: 12.3px;
+  color: var(--ink-muted);
+}
+
 .card__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 18px;
-}
-
-.card__task {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
   font-size: 12.5px;
-  font-weight: 500;
   color: var(--ink-muted);
 }
 
+.card__effort {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 620;
+  color: var(--accent);
+}
+
 .card__arrow {
-  color: var(--ink-faint);
-  opacity: 0;
-  transform: translateX(-3px);
-  transition: opacity 0.16s var(--ease), transform 0.16s var(--ease);
+  transition: transform 0.16s var(--ease);
 }
 
 .card:hover .card__arrow,
 .card:focus-visible .card__arrow {
-  opacity: 1;
-  transform: translateX(0);
+  transform: translateX(3px);
 }
 
 /* --------------------------------------------------------------------------
@@ -2174,11 +2260,6 @@ kbd {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
   gap: 14px;
-}
-
-/* The shelf heading already names the practice area; each card keeps only its jurisdiction. */
-.shelf__row .card__chips .meta-chip:first-child {
-  display: none;
 }
 
 /* The trailing "+N more" card only exists in the swipeable phone row. */
@@ -2365,6 +2446,20 @@ kbd {
   align-items: center;
   gap: 8px;
   justify-items: start;
+}
+
+.row__gets {
+  font-size: 12.3px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row__gets strong {
+  margin-right: 4px;
+  font-weight: 620;
+  color: var(--accent);
 }
 
 .row__task {

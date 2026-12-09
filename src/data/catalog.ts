@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { featuredDetails, summaries } from 'virtual:skills/catalog';
-import type { Skill, SkillDetails, SkillSummary } from '../types/skill';
+import type { CatalogSkill, SkillDetails, SkillSummary } from '../types/skill';
 import { ID_ALIASES } from './skills/aliases';
 
 /**
@@ -71,20 +71,20 @@ export function loadSkillDetails(): Promise<void> {
   return pending;
 }
 
-const full = new Map<string, Skill>();
+const full = new Map<string, CatalogSkill>();
 
 /**
  * The complete skill, or undefined while its details are still loading. The
  * worked-example skills are always complete. Stable per id once resolved.
  */
-export function getFullSkill(id: string): Skill | undefined {
+export function getFullSkill(id: string): CatalogSkill | undefined {
   const summary = getSkill(id);
   if (!summary) return undefined;
   const cached = full.get(summary.id);
   if (cached) return cached;
   const extra = details?.[summary.id] ?? featuredDetails[summary.id];
   if (!extra) return undefined;
-  const skill: Skill = { ...summary, ...extra };
+  const skill: CatalogSkill = { ...summary, ...extra };
   full.set(summary.id, skill);
   return skill;
 }

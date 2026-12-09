@@ -220,8 +220,19 @@ export type SkillDetailField = 'prompt' | 'sources' | 'inputs' | 'outputs' | 'ex
 
 export type SkillDetails = Pick<Skill, SkillDetailField>;
 
+/** What a card says about a skill, derived from its details at build time. */
+export interface SkillGlance {
+  /** The names of its outputs, in order. */
+  deliverables: string[];
+  /** How many fill-in fields its form shows. */
+  fieldCount: number;
+}
+
 /** Everything about a skill except {@link SkillDetails}: enough to list, filter and search it. */
-export type SkillSummary = Omit<Skill, SkillDetailField>;
+export type SkillSummary = Omit<Skill, SkillDetailField> & SkillGlance;
+
+/** A complete skill as the site holds it: the registry entry plus {@link SkillGlance}. */
+export type CatalogSkill = Skill & SkillGlance;
 
 /** One stage of an agent: a skill, what it contributes, and what it hands on. */
 export interface AgentStep {

@@ -223,6 +223,15 @@ export function TaskIcon({ size = 14, className }: IconProps) {
   );
 }
 
+/** A pen: the details a skill's form asks for. */
+export function PenIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
+    </svg>
+  );
+}
+
 /** One glyph per practice area, so the area reads at a glance on a card. */
 export function CategoryIcon({ id, size = 16, className }: IconProps & { id: CategoryId }) {
   return (

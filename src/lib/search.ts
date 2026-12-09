@@ -55,6 +55,7 @@ export function buildIndex(
       tags: skill.tags.map((t) => t.toLowerCase()),
       whatItDoes: skill.whatItDoes.toLowerCase(),
       whenToUse: skill.whenToUse.toLowerCase(),
+      // Until the details arrive, the output names stand in for the body.
       body: d
         ? [
             d.prompt,
@@ -65,7 +66,7 @@ export function buildIndex(
           ]
             .join(' ')
             .toLowerCase()
-        : '',
+        : skill.deliverables.join(' ').toLowerCase(),
     };
   });
 }

@@ -12,7 +12,9 @@ import { runnerImport, type Plugin, type ViteDevServer } from 'vite';
  *
  * - `virtual:skills/catalog` — every skill minus its heavy fields, plus the
  *   full entries of the skills the worked examples show. Part of the main
- *   bundle: enough to render, browse and search the catalogue.
+ *   bundle: enough to render, browse and search the catalogue. Each summary
+ *   also carries two facts derived from the heavy fields for the cards: the
+ *   names of its outputs and how many details its form asks for.
  * - `virtual:skills/details` — the heavy fields for every skill, imported
  *   dynamically by `src/data/catalog.ts` so it becomes its own file and loads
  *   once the app is running.
@@ -35,9 +37,10 @@ interface Split {
 
 async function load(root: string): Promise<Split> {
   const config = { root, configFile: false as const, logLevel: 'error' as const };
-  const [{ module: registry }, { module: featured }] = await Promise.all([
+  const [{ module: registry }, { module: featured }, { module: fill }] = await Promise.all([
     runnerImport<{ skills: Entry[] }>(resolve(root, 'src/data/skills/index.ts'), config),
     runnerImport<{ WORKED_EXAMPLES: { id: string }[] }>(resolve(root, 'src/data/featured.ts'), config),
+    runnerImport<{ promptFields: (prompt: string) => unknown[] }>(resolve(root, 'src/lib/fill.ts'), config),
   ]);
 
   const summaries: Entry[] = [];
@@ -49,6 +52,9 @@ async function load(root: string): Promise<Split> {
       detail[field] = skill[field];
       delete summary[field];
     }
+    // The same fields the skill's form shows (src/lib/fill.ts).
+    summary.deliverables = (skill.outputs as { name: string }[]).map((o) => o.name);
+    summary.fieldCount = fill.promptFields(skill.prompt as string).length;
     summaries.push(summary);
     details[skill.id] = detail as Entry;
   }

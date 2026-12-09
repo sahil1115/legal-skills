@@ -136,7 +136,7 @@ export function CatalogueShelves({ skills, onOpen, onSeeAll }: CatalogueShelvesP
 
           <div className="shelf__row">
             {picks.map((skill) => (
-              <SkillCard key={skill.id} skill={skill} onOpen={onOpen} />
+              <SkillCard key={skill.id} skill={skill} onOpen={onOpen} showCategory={false} />
             ))}
             {total > picks.length && (
               <button

@@ -1,4 +1,4 @@
-import type { Agent, Skill, SkillSummary } from '../types/skill';
+import type { Agent, Skill } from '../types/skill';
 import { LEGAL_SAFETY_BLOCK } from './safety';
 
 /**
@@ -101,10 +101,10 @@ export const agentsById = new Map<string, Agent>(agents.map((a) => [a.id, a]));
  * so the site can pass its lightweight catalogue and build scripts the full
  * registry.
  */
-export type SkillLookup<S extends SkillSummary> = (id: string) => S | undefined;
+export type SkillLookup<S> = (id: string) => S | undefined;
 
 /** The registered skills an agent runs, in order. Throws on a dangling id. */
-export function agentSkills<S extends SkillSummary>(agent: Agent, lookup: SkillLookup<S>): S[] {
+export function agentSkills<S>(agent: Agent, lookup: SkillLookup<S>): S[] {
   return agent.steps.map((step) => {
     const skill = lookup(step.skillId);
     if (!skill) throw new Error(`Agent "${agent.id}" references unknown skill "${step.skillId}"`);
