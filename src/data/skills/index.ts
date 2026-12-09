@@ -3,6 +3,10 @@ import { SHARED_TAGS } from '../tags';
 import { globalSkills } from './global';
 import { globalDraftingSkills } from './global-drafting';
 import { globalReviewSkills } from './global-review';
+import { globalDisputesSkills } from './global-disputes';
+import { globalFinanceSkills } from './global-finance';
+import { globalCommercialSkills } from './global-commercial';
+import { globalPracticeSkills } from './global-practice';
 import { usSkills } from './us';
 import { ukSkills } from './uk';
 import { euSkills } from './eu';
@@ -10,6 +14,7 @@ import { caSkills } from './ca';
 import { auSkills } from './au';
 import { sgSkills } from './sg';
 import { crossSkills } from './cross';
+import { crossMarketsSkills } from './cross-markets';
 import { ID_ALIASES } from './aliases';
 
 export { ID_ALIASES };
@@ -25,6 +30,10 @@ export const skills: Skill[] = [
   ...globalSkills,
   ...globalDraftingSkills,
   ...globalReviewSkills,
+  ...globalDisputesSkills,
+  ...globalFinanceSkills,
+  ...globalCommercialSkills,
+  ...globalPracticeSkills,
   ...usSkills,
   ...ukSkills,
   ...euSkills,
@@ -32,6 +41,7 @@ export const skills: Skill[] = [
   ...auSkills,
   ...sgSkills,
   ...crossSkills,
+  ...crossMarketsSkills,
 ];
 
 export const skillsById = new Map<string, Skill>(skills.map((s) => [s.id, s]));

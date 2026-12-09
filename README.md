@@ -20,7 +20,7 @@ Deep links work per skill — for example [`#eu-ai-act-classifier`](https://sahi
 
 ## What's in it
 
-**248 skills** across **8 jurisdictions**, **9 practice areas** (including tax disputes) and an optional **industry** dimension.
+**286 skills** across **8 jurisdictions**, **9 practice areas** (including tax disputes) and an optional **industry** dimension.
 
 | Jurisdiction | Skills | Examples |
 | --- | --- | --- |
@@ -212,7 +212,7 @@ scripts/
 
 ### Notable design decisions
 
-- **Safety rules are composed, not copied.** One block in `safety.ts`, appended by `composePrompt()`. Updating it updates all 248 skills at once, and the audit fails if a skill inlines its own copy.
+- **Safety rules are composed, not copied.** One block in `safety.ts`, appended by `composePrompt()`. Updating it updates all 286 skills at once, and the audit fails if a skill inlines its own copy.
 - **The URL owns modal state.** `useSkillRoute` derives React state from the hash and marks its own history entries in `history.state`, so Back/Forward stay synchronised. Closing pops our entry rather than pushing a new one. (A ref would desync on same-document fragment navigation, which does not remount React.)
 - **The registry ships in two parts.** `vite.skills.ts` splits `src/data/skills/` at build time into summaries (everything needed to list, filter and search, in the main bundle) and details (prompt, sources, inputs, outputs, example: about four-fifths of the data, in a second file that starts loading as the app starts). Skills are still written in one place, and build scripts read the full registry directly. Until the details arrive, search covers everything but the prompt text and an open skill shows its summary with the prompt loading; the worked-example skills are bundled in full because they are on the first screen.
 - **Renamed skills keep working.** `ID_ALIASES` maps retired ids to current ones; `getSkill()` resolves both and the URL is rewritten to the live id. **Never delete an alias** — an id is a published deep link.
