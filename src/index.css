@@ -220,6 +220,10 @@ svg {
   gap: 6px;
 }
 
+.topbar__actions .ghost-btn {
+  white-space: nowrap;
+}
+
 .ghost-btn {
   display: inline-flex;
   align-items: center;

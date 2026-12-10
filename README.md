@@ -56,7 +56,9 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
   - **Acquisition Review** — due diligence red flags → SPA warranties and disclosure → closing checklist → deal committee briefing
   - **Regulatory Change** — horizon scan → obligations register → policy draft → compliance change briefing
   - **Research Memo** — research → citation verification worksheet → memo → supervisor cover note
-- **Share** from any skill: copies a link (or opens the share sheet on phones) to a page built for that skill, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description, and opening it lands on the skill. Fill-in answers are never part of the link
+- **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt with a working Copy button — so a skill can be found by search and read without loading the app. "Fill in your details and run it" opens the skill in the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
+- **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
+- **Share** from any skill: copies a link (or opens the share sheet on phones) to its skill page, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
 - **Instant first paint:** the top of the page (header, finder and worked examples) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept. The app itself is about a quarter of its former size, because each skill's prompt, sources and examples load as a second file once the page is up, so the catalogue can be searched and browsed about 2 seconds after opening on a slow phone rather than about 5
 - Light and dark themes, responsive from 320px
@@ -115,7 +117,7 @@ Open <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html` and a share page per skill at `dist/s/<id>/` |
+| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html`, a page per skill at `dist/s/<id>/`, the skill index at `dist/s/` and `dist/sitemap.xml` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
@@ -123,7 +125,7 @@ Open <http://localhost:5173>.
 | `npm run packs` | Generate distributable skill packs into `dist-packs/` |
 | `npm run social-images` | Re-render the link-preview image and touch icon into `public/` (needs Chrome or Edge) |
 
-If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env.example)) so link previews and share pages point at your site.
+If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env.example)) so link previews, skill pages and the sitemap point at your site.
 
 ---
 
@@ -207,7 +209,8 @@ scripts/
 ├── audit-skills.mjs        # npm run audit
 ├── build-skill-packs.mjs   # npm run packs
 ├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
-├── build-share-pages.mjs   # Per-skill share pages, last step of npm run build
+├── build-share-pages.mjs   # Skill pages, skill index and sitemap; last step of npm run build
+├── skill-page.css          # Styles for those pages (same tokens as the app)
 ├── render-social-images.mjs # npm run social-images
 └── social/                 # HTML sources for og.png and apple-touch-icon.png
 ```
@@ -325,7 +328,9 @@ skill has its own URL, so it appears as its own path); which prompts are copied
 (`open-<tool>/<skill-id>`, with `-filled` when details were filled in); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
-cited-source links (`outbound/…`). Hit titles carry the skill's jurisdiction and
+cited-source links (`outbound/…`). On the static skill pages: pageviews by path,
+prompt copies (`page-copy/<skill-id>`) and clicks through to the app
+(`page-open/<skill-id>`). Hit titles carry the skill's jurisdiction and
 category — `AI Act Classifier (eu / regulatory)` — so "which jurisdictions and
 practice areas do people care about" is readable straight from the dashboard.
 

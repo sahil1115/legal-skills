@@ -32,6 +32,11 @@ export function Topbar({ theme, onToggleTheme }: TopbarProps) {
           Legal Skills
         </div>
         <div className="topbar__actions">
+          {/* The static skill index. Pre-rendered with the page top, so even a
+              crawler that runs no script finds every skill page from here. */}
+          <a className="ghost-btn" href="s/" style={{ textDecoration: 'none' }}>
+            <span>All skills</span>
+          </a>
           {/* Both icons are rendered and CSS shows the right one, so the
               pre-rendered page is correct before the app has loaded. */}
           <button
