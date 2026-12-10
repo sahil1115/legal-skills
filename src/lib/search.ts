@@ -297,6 +297,9 @@ const SYNONYMS: Record<string, string[]> = {
   firing: ['dismissal', 'termination'],
   sacked: ['dismissal', 'termination'],
   dismiss: ['dismissal'],
+  hiring: ['recruit', 'applicant', 'offer letter', 'employment contract'],
+  hire: ['recruit', 'applicant', 'offer letter', 'employment contract'],
+  hired: ['recruit', 'applicant', 'offer letter', 'employment contract'],
   compel: ['discovery'],
   layoff: ['redundancy', 'retrenchment', 'warn'],
   layoffs: ['redundancy', 'retrenchment', 'warn'],
@@ -564,6 +567,19 @@ function rarity(index: IndexedSkill[], term: string): number {
  * jurisdiction: a place word lifts matching skills and the global and
  * cross-border ones that also apply, and sinks the rest.
  */
+/**
+ * Closest matches keep results scoring at least this share of the best. When
+ * a place is named, the first MIN_SHOWN are kept regardless if they apply
+ * there, so one runaway match cannot hide the place's other skills.
+ */
+const SHOWN_SHARE = 0.15;
+const MIN_SHOWN = 6;
+
+/** Whether a skill's law can answer for the places named. */
+function appliesTo(j: JurisdictionId, places: JurisdictionId[]): boolean {
+  return places.includes(j) || j === 'global' || j === 'cross';
+}
+
 export function findSkills(index: IndexedSkill[], query: string): SearchResult[] {
   const { terms: queryTerms, jurisdictions: places } = parseSituation(query);
   const { intents } = readSituation(query);
@@ -599,7 +615,7 @@ export function findSkills(index: IndexedSkill[], query: string): SearchResult[]
     scored.push({ entry, base });
   }
 
-  const results: SearchResult[] = [];
+  const results: (SearchResult & { fits: boolean })[] = [];
   for (const { entry, base } of scored) {
     let score = base;
     // A curated skill outranks every keyword-only match; among curated skills
@@ -607,16 +623,37 @@ export function findSkills(index: IndexedSkill[], query: string): SearchResult[]
     const rank = curated.get(entry.skill.id);
     if (rank !== undefined) score = base + (best + 1) * (1 + 0.08 * (curated.size - rank));
 
+    const j = entry.skill.jurisdiction;
     if (places.length > 0) {
-      const j = entry.skill.jurisdiction;
       if (places.includes(j)) score *= 1.8;
       else if (j === 'cross') score *= places.length > 1 ? 1.7 : 1.1;
       else if (j !== 'global') score *= 0.3;
       if (queryTerms.length === 0 && rank === undefined && !places.includes(j)) continue;
     }
-    results.push({ skill: entry.skill, score });
+    results.push({ skill: entry.skill, score, fits: appliesTo(j, places) });
   }
-  return results.sort((a, b) => b.score - a.score);
+
+  // Another country's law does not answer a question about the place named,
+  // however well its words match: "hiring in Germany" should not lead with a
+  // Singapore work-pass skill. When skills that apply there (the place's own,
+  // global and cross-border) match, every other skill is scaled to sit below
+  // the weakest of them, keeping its own order. With none, nothing changes.
+  if (places.length > 0) {
+    let minFit = Infinity;
+    let topOther = 0;
+    for (const r of results) {
+      if (r.fits && r.score < minFit) minFit = r.score;
+      if (!r.fits && r.score > topOther) topOther = r.score;
+    }
+    if (minFit !== Infinity && topOther >= minFit) {
+      const scale = (minFit * 0.98) / topOther;
+      for (const r of results) if (!r.fits) r.score *= scale;
+    }
+  }
+
+  return results
+    .map(({ skill, score }) => ({ skill, score }))
+    .sort((a, b) => b.score - a.score);
 }
 
 /**
@@ -627,6 +664,12 @@ export function findSkills(index: IndexedSkill[], query: string): SearchResult[]
 export function closestMatches(index: IndexedSkill[], query: string): SearchResult[] {
   const ranked = findSkills(index, query);
   if (ranked.length === 0) return ranked;
-  const floor = ranked[0].score * 0.15;
-  return ranked.filter((r) => r.score >= floor).slice(0, 48);
+  const floor = ranked[0].score * SHOWN_SHARE;
+  const places = parseSituation(query).jurisdictions;
+  return ranked
+    .filter(
+      (r, i) =>
+        r.score >= floor || (places.length > 0 && i < MIN_SHOWN && appliesTo(r.skill.jurisdiction, places)),
+    )
+    .slice(0, 48);
 }

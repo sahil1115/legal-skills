@@ -7,6 +7,10 @@
  * that agent. The run fails below MIN_PASS, so a change to search, synonyms or
  * intents cannot quietly make the finder worse.
  *
+ * Every case that names a place is also held to it: while any skill that
+ * applies there matches (the place's own, global or cross-border), the top
+ * three must not include another country's skill.
+ *
  *   node scripts/eval-finder.mjs --verbose   prints every case's top three
  */
 import { createServer } from 'vite';
@@ -43,6 +47,9 @@ const CASES = [
   ['opposing a motion to compel discovery', ['us-discovery-response-builder'], null],
   ['motion for summary judgment', ['global-submission-stress-test', 'us-local-rules-formatter', 'us-complaint-answer-builder'], null],
   ['dismiss an employee for misconduct', ['uk-acas-disciplinary-checker', 'au-unfair-dismissal-assessor', 'uk-employment-tribunal-risk', 'ca-termination-entitlements'], null],
+  ['hiring in Germany and France', ['global-employment-contract-reviewer', 'eu-pay-transparency-gap-analysis']],
+  ['hiring staff in Canada', ['global-employment-contract-reviewer', 'ca-termination-clause-enforceability-reviewer']],
+  ['recruiting a developer in Singapore', ['sg-workplace-fairness-reviewer', 'global-employment-contract-reviewer']],
   ['my employee says she was harassed', ['global-workplace-investigation-planner', 'uk-worker-protection-harassment-audit', 'ca-workplace-harassment-program-checker', 'au-positive-duty-sexual-harassment-assessment']],
   ['a whistleblower reported fraud', ['eu-whistleblower-intake-triage', 'uk-failure-to-prevent-fraud', 'global-workplace-investigation-planner']],
   ['regulators raided our office', ['cross-dawn-raid-response']],
@@ -79,6 +86,9 @@ const known = new Set(skills.map((s) => s.id));
 let pass = 0;
 let agentCases = 0;
 let agentPass = 0;
+let placeCases = 0;
+let placePass = 0;
+const applies = (j, places) => places.includes(j) || j === 'global' || j === 'cross';
 const failures = [];
 
 for (const [query, expected, agent] of CASES) {
@@ -87,6 +97,20 @@ for (const [query, expected, agent] of CASES) {
   const ok = top.some((id) => expected.includes(id));
   if (ok) pass++;
   else failures.push(`  ✗ "${query}"\n      got: ${top.join(', ') || '(nothing)'}\n      want one of: ${expected.join(', ')}`);
+
+  const places = search.parseSituation(query).jurisdictions;
+  if (places.length > 0) {
+    placeCases++;
+    const all = search.findSkills(index, query);
+    const anyFit = all.some((r) => applies(r.skill.jurisdiction, places));
+    const strays = search
+      .closestMatches(index, query)
+      .slice(0, TOP)
+      .filter((r) => !applies(r.skill.jurisdiction, places))
+      .map((r) => r.skill.id);
+    if (!anyFit || strays.length === 0) placePass++;
+    else failures.push(`  ✗ place ignored in "${query}" (${places.join(', ')}): ${strays.join(', ')}`);
+  }
 
   if (agent !== undefined) {
     agentCases++;
@@ -102,8 +126,9 @@ const rate = pass / CASES.length;
 console.log(`\nFinder eval: ${pass}/${CASES.length} situations have a right answer in the top ${TOP} (${Math.round(rate * 100)}%)`);
 console.log(`Right answer ranked first: ${top1}/${CASES.length}`);
 console.log(`Agent recommendations: ${agentPass}/${agentCases}`);
+console.log(`Place named and respected: ${placePass}/${placeCases}`);
 if (failures.length) console.log(`\n${failures.join('\n')}`);
-if (rate < MIN_PASS || agentPass < agentCases) {
-  console.error(`\nBelow the bar: need ${Math.round(MIN_PASS * 100)}% of situations and every agent case.`);
+if (rate < MIN_PASS || agentPass < agentCases || placePass < placeCases) {
+  console.error(`\nBelow the bar: need ${Math.round(MIN_PASS * 100)}% of situations, every agent case and every place case.`);
   process.exit(1);
 }
