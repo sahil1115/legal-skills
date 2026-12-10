@@ -1,0 +1,63 @@
+/**
+ * The situation a person described in the hero finder, carried into the
+ * skill they open from it, so the prompt they copy already says what they
+ * are dealing with and they never type it twice.
+ *
+ * Kept in memory for the life of the tab, per skill, like the fill-in
+ * answers. Deliberately not localStorage, the URL or analytics: these are
+ * client facts and must not outlive the session, reach disk or leave the
+ * browser. A shared skill link never carries them.
+ */
+
+interface Carried {
+  /** What the finder handed over, to tell a fresh hand-off from a repeat. */
+  seed: string;
+  /** The text as it stands now, after any edits in the skill sheet. */
+  text: string;
+}
+
+const carried = new Map<string, Carried>();
+
+/** Fewer words than this reads as a search ("nda review"), not a situation. */
+const MIN_WORDS = 3;
+
+/** Whether finder text describes a situation worth writing into a prompt. */
+export function isSituation(text: string): boolean {
+  return text.trim().split(/\s+/).filter(Boolean).length >= MIN_WORDS;
+}
+
+/**
+ * Hands finder text to a skill. Handing over the same text again keeps any
+ * facts added since in the sheet; different text replaces it.
+ */
+export function carrySituation(skillId: string, text: string): void {
+  const seed = text.trim();
+  if (!isSituation(seed)) return;
+  if (carried.get(skillId)?.seed === seed) return;
+  carried.set(skillId, { seed, text: seed });
+}
+
+/** The situation carried into a skill, or undefined when there is none. */
+export function getSituation(skillId: string): string | undefined {
+  return carried.get(skillId)?.text;
+}
+
+/** Edits the carried situation in place, keeping where it came from. */
+export function editSituation(skillId: string, text: string): void {
+  const current = carried.get(skillId);
+  carried.set(skillId, { seed: current?.seed ?? text.trim(), text });
+}
+
+/** Takes the situation out of a skill's prompt. */
+export function dropSituation(skillId: string): void {
+  carried.delete(skillId);
+}
+
+/**
+ * Passes a situation on to a related skill opened from the sheet, unless
+ * that skill already has one of its own.
+ */
+export function shareSituation(fromText: string | undefined, toSkillId: string): void {
+  if (!fromText || fromText.trim() === '' || carried.has(toSkillId)) return;
+  carried.set(toSkillId, { seed: fromText.trim(), text: fromText });
+}

@@ -38,6 +38,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 ### Features
 
 - **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples. It says how it read the problem ("Reading this as: Being sued · United States") and, when the situation calls for a whole workflow, offers the matching agent beside the skills, opening it in the Agents tab in one step. `npm run eval:finder` holds it to a fixed set of real-world situations
+- **Your situation carries into the prompt:** open a skill from the finder and what you described is already written into its prompt, above the INPUTS block, under a heading telling the model to take facts from it and ask about anything missing. It shows first in the skill as an editable "Your situation" card, travels with you to related skills, and can be removed in one click, so a visitor goes from describing a problem to a ready-to-run prompt without typing it twice. Searches under three words are treated as searches and not carried. Like fill-in answers it lives in memory for the tab only, and shared links never include it
 - **See what you get:** under the hero, worked examples from real skills walk from a situation to the skill that handles it (and the details it asks for) to what comes back, with "Try this skill" on each. Alongside sit the four standing rules every prompt carries: never invent law, label every claim, ask instead of assuming, show the sources. The examples are read from the registry, so they always match the skill
 - **Browse by practice area:** with nothing searched or filtered, the catalogue is grouped into one shelf per area (its blurb, the jurisdictions it covers, and six skills spread across them), with a jump-to index and "See all" into the full area. Swipeable rows on phones. Any search, filter, sort or the list layout shows the flat results, and "Show as one list" is always one click away
 - **Cards that say what you get:** every skill card lists the first three things the skill gives back ("Deadline table, Dispute assessment, Response letter, +2 more") and how many details its form asks for, the same promise the worked examples make. The list view shows the full set on one line. Both are derived from the registry at build time, so they always match the skill
@@ -195,7 +196,8 @@ src/
 ├── lib/
 │   ├── search.ts           # Keyword and situation search, facet filtering and counts, sorting
 │   ├── export.ts           # SKILL.md / JSON transforms + download
-│   ├── fill.ts             # Fill-in fields parsed from a prompt's INPUTS block
+│   ├── fill.ts             # Fill-in fields parsed from a prompt's INPUTS block, and the carried situation
+│   ├── situation.ts        # The finder's text, carried in memory into the skill opened from it
 │   └── analytics.ts        # Optional GoatCounter hits; no-ops when unconfigured
 ├── hooks/
 │   ├── useSkillFilters.ts  # All filter state in one place, mirrored to the URL
@@ -328,7 +330,7 @@ secret.
 **What is measured:** visitors and pageviews; which skills are opened (each
 skill has its own URL, so it appears as its own path); which prompts are copied
 (`copy/<skill-id>`); which prompts are opened in an AI tool and which tool
-(`open-<tool>/<skill-id>`, with `-filled` when details were filled in); which skills are shared (`share-link/…`, `share-native/…`);
+(`open-<tool>/<skill-id>`, with `-filled` when details were filled in or the finder's situation was carried in); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). On the static skill pages: pageviews by path,

@@ -7,8 +7,16 @@ import { DEFAULT_DISCLAIMER } from '../data/disclaimer';
 import { composePrompt, LEGAL_SAFETY_BLOCK } from '../data/safety';
 import { getFullSkill, getSkill, useDetailsState, type DetailsState } from '../data/catalog';
 import { downloadSkillJson, downloadSkillMarkdown } from '../lib/export';
-import { fillPrompt, isFilled, promptFields, promptSegments, type FieldValues } from '../lib/fill';
-import { PromptFields } from './PromptFields';
+import {
+  fillPrompt,
+  isFilled,
+  promptFields,
+  promptSegments,
+  withSituation,
+  type FieldValues,
+} from '../lib/fill';
+import { dropSituation, editSituation, getSituation, shareSituation } from '../lib/situation';
+import { GrowingTextarea, PromptFields } from './PromptFields';
 import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { LaunchMenu } from './LaunchMenu';
 import type { AiTool } from '../data/aiTools';
@@ -177,6 +185,26 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     [skill.id],
   );
 
+  // What they described in the finder, carried into this skill's prompt.
+  // Undefined when the skill was opened any other way, or it was removed.
+  const [carried, setCarried] = useState(() => ({
+    id: skill.id,
+    text: getSituation(skill.id),
+  }));
+  const situation = carried.id === skill.id ? carried.text : getSituation(skill.id);
+  const hasSituation = isFilled(situation);
+  const changeSituation = useCallback(
+    (text: string) => {
+      editSituation(skill.id, text);
+      setCarried({ id: skill.id, text });
+    },
+    [skill.id],
+  );
+  const removeSituation = useCallback(() => {
+    dropSituation(skill.id);
+    setCarried({ id: skill.id, text: undefined });
+  }, [skill.id]);
+
   const fields = useMemo(() => promptFields(d.prompt), [d.prompt]);
   const filledCount = fields.filter((f) => isFilled(values[f.key])).length;
 
@@ -184,10 +212,16 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   // in, so what a user reads on screen is byte-for-byte what lands on their
   // clipboard. Exports stay unfilled: they are templates.
   const fullPrompt = useMemo(
-    () => composePrompt({ ...skill, ...d, prompt: fillPrompt(d.prompt, values) }),
-    [skill, d, values],
+    () =>
+      composePrompt({ ...skill, ...d, prompt: withSituation(fillPrompt(d.prompt, values), situation) }),
+    [skill, d, values, situation],
   );
-  const segments = useMemo(() => promptSegments(d.prompt.trimEnd(), values), [d.prompt, values]);
+  const segments = useMemo(
+    () => promptSegments(d.prompt.trimEnd(), values, situation),
+    [d.prompt, values, situation],
+  );
+  /** Anything of theirs is in the prompt: a situation, an answer, or both. */
+  const personalised = filledCount > 0 || hasSituation;
 
   const sortedSources = useMemo(
     () =>
@@ -211,12 +245,12 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   const preRef = useRef<HTMLPreElement>(null);
   useEffect(() => {
     const pre = preRef.current;
-    if (!pre || filledCount === 0) return;
+    if (!pre || !personalised) return;
     const first = pre.querySelector('.prompt__filled, .prompt__slot');
     if (!first) return;
     const offset = first.getBoundingClientRect().top - pre.getBoundingClientRect().top;
     pre.scrollTop += offset - 48;
-  }, [values, filledCount]);
+  }, [values, situation, personalised, ready]);
 
   // Reset scroll when navigating between skills without unmounting the sheet.
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -245,9 +279,9 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   const handleCopy = useCallback(() => {
     if (!ready) return;
     void copy(fullPrompt).then((ok) => {
-      if (ok) trackPromptCopied(skill, filledCount > 0);
+      if (ok) trackPromptCopied(skill, personalised);
     });
-  }, [ready, copy, fullPrompt, skill, filledCount]);
+  }, [ready, copy, fullPrompt, skill, personalised]);
 
   // "Copy & open in…". The copy is synchronous so it completes inside the
   // click, before the tool's tab opens and takes focus; if the browser refuses
@@ -264,18 +298,18 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     (tool: AiTool) => {
       if (!ready) return;
       if (copyTextSync(fullPrompt)) {
-        trackPromptLaunched(skill, tool.id, filledCount > 0);
+        trackPromptLaunched(skill, tool.id, personalised);
         setLaunch({ skillId: skill.id, tool, phase: 'sent' });
       } else {
         void copy(fullPrompt).then((ok) => {
           if (ok) {
-            trackPromptLaunched(skill, tool.id, filledCount > 0);
+            trackPromptLaunched(skill, tool.id, personalised);
             setLaunch({ skillId: skill.id, tool, phase: 'sent' });
           }
         });
       }
     },
-    [ready, fullPrompt, skill, filledCount, copy],
+    [ready, fullPrompt, skill, personalised, copy],
   );
 
   // Coming back from the tool, the note turns to what to do with the answer.
@@ -328,8 +362,8 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
       ? 'Prompt copied'
       : status === 'error'
         ? 'Copy failed'
-        : filledCount > 0
-          ? 'Copy filled prompt'
+        : personalised
+          ? 'Copy your prompt'
           : 'Copy prompt';
 
   return (
@@ -434,6 +468,17 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </div>
 
           <div className="sheet__body">
+            {situation !== undefined && (
+              <section className="section section--situation">
+                <SituationCard
+                  text={situation}
+                  fieldCount={fields.length}
+                  onChange={changeSituation}
+                  onRemove={removeSituation}
+                />
+              </section>
+            )}
+
             <section className="section">
               <h3 className="section__label">What this skill does</h3>
               <p className="section__text">{skill.whatItDoes}</p>
@@ -484,9 +529,11 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
               <div className="prompt">
                 <div className="prompt__head">
                   <span className="prompt__head-label">
-                    {filledCount > 0 ? (
+                    {personalised ? (
                       <>
-                        <span className="prompt__key prompt__key--filled">Your details</span>
+                        <span className="prompt__key prompt__key--filled">
+                          {filledCount > 0 ? 'Your details' : 'Your situation'}
+                        </span>
                         <span className="prompt__key prompt__key--empty">Still to fill</span>
                       </>
                     ) : (
@@ -504,8 +551,8 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                       ? 'Copied'
                       : status === 'error'
                         ? 'Copy failed'
-                        : filledCount > 0
-                          ? 'Copy filled prompt'
+                        : personalised
+                          ? 'Copy your prompt'
                           : 'Copy prompt'}
                   </button>
                 </div>
@@ -627,7 +674,11 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                         type="button"
                         className="related__item"
                         key={r.id}
-                        onClick={() => onOpenSkill(r)}
+                        onClick={() => {
+                          // Same matter, next step: the situation comes along.
+                          shareSituation(situation, r.id);
+                          onOpenSkill(r);
+                        }}
                       >
                         <span className="related__name">{r.name}</span>
                         <span className="related__desc">{r.description}</span>
@@ -733,9 +784,13 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                         ? detailsState === 'failed'
                           ? "The prompt didn't load."
                           : 'Loading the prompt…'
-                        : fields.length > 0 && filledCount < fields.length
-                          ? `${filledCount} of ${fields.length} details filled`
-                          : ''}
+                        : hasSituation
+                          ? filledCount === 0
+                            ? 'Your situation is in the prompt. Ready to run.'
+                            : `Your situation and ${filledCount} of ${fields.length} details are in the prompt.`
+                          : fields.length > 0 && filledCount < fields.length
+                            ? `${filledCount} of ${fields.length} details filled`
+                            : ''}
           </span>
           <button
             type="button"
@@ -759,6 +814,57 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </button>
         </footer>
       </div>
+    </div>
+  );
+}
+
+interface SituationCardProps {
+  text: string;
+  /** How many fill-in details the skill has, to say what else would help. */
+  fieldCount: number;
+  onChange: (text: string) => void;
+  onRemove: () => void;
+}
+
+/**
+ * What the visitor described in the finder, already written into the prompt.
+ * Sits first in the sheet, so the first thing they see is their own matter
+ * and that the prompt is ready to run, not an empty form.
+ */
+function SituationCard({ text, fieldCount, onChange, onRemove }: SituationCardProps) {
+  const inPrompt = isFilled(text);
+  return (
+    <div className={`situation${inPrompt ? '' : ' situation--empty'}`}>
+      <div className="situation__head">
+        <label className="situation__label" htmlFor="situation-text">
+          Your situation
+        </label>
+        {inPrompt && (
+          <span className="situation__badge">
+            <CheckIcon size={12} />
+            In the prompt
+          </span>
+        )}
+        <button type="button" className="link-btn situation__remove" onClick={onRemove}>
+          Remove
+        </button>
+      </div>
+      <GrowingTextarea
+        id="situation-text"
+        className="situation__input"
+        value={text}
+        placeholder="Describe what happened, who is involved and what you need"
+        describedBy="situation-note"
+        onChange={onChange}
+      />
+      <p className="situation__note" id="situation-note">
+        Taken from what you typed in the finder and written into the prompt above its inputs. Add
+        any facts you have.{' '}
+        {fieldCount > 0
+          ? `The ${fieldCount} details below sharpen the answer; the model asks about anything missing.`
+          : 'The model asks about anything missing.'}{' '}
+        It stays in this tab, and shared links leave it out.
+      </p>
     </div>
   );
 }

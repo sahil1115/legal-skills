@@ -6,13 +6,14 @@ import { getCategory } from '../data/categories';
 import { agentsById } from '../data/agents';
 import { readSituation } from '../data/intents';
 import { buildIndex, closestMatches, parseSituation } from '../lib/search';
+import { carrySituation, isSituation } from '../lib/situation';
 import {
   trackFinderAgentOpened,
   trackFinderBrowse,
   trackFinderResultOpened,
 } from '../lib/analytics';
 import { JurisdictionFlag } from './Flag';
-import { AgentIcon, ArrowRightIcon, CloseIcon, SearchIcon } from './Icons';
+import { AgentIcon, ArrowRightIcon, CheckIcon, CloseIcon, SearchIcon } from './Icons';
 
 /** How many matches the panel shows before handing over to the catalogue. */
 const SHOWN = 6;
@@ -123,6 +124,8 @@ export function HeroFinder({
       onOpenAgent(option.agent.id);
     } else {
       trackFinderResultOpened(option.skill);
+      // What they described goes into the prompt, so it is never typed twice.
+      carrySituation(option.skill.id, query);
       onOpen(option.skill);
     }
   }
@@ -300,10 +303,17 @@ export function HeroFinder({
                 })}
               </ul>
               <div className="finder__foot">
-                <span className="finder__hint" aria-hidden>
-                  <kbd>↑</kbd>
-                  <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open
-                </span>
+                {isSituation(query) ? (
+                  <span className="finder__hint finder__hint--carry">
+                    <CheckIcon size={13} />
+                    What you wrote goes into the prompt
+                  </span>
+                ) : (
+                  <span className="finder__hint" aria-hidden>
+                    <kbd>↑</kbd>
+                    <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open
+                  </span>
+                )}
                 <button
                   type="button"
                   className="finder__all"

@@ -106,7 +106,7 @@ transmit any query string and would miss the hash this app routes on.
 | Pageview | `/legal-skills/` | — | First load, return to catalogue |
 | Pageview | `/legal-skills/#eu-ai-act-classifier` | `AI Act Classifier (eu / regulatory)` | A skill is opened |
 | Event | `copy/eu-ai-act-classifier` | `Copy: AI Act Classifier (eu / regulatory)` | Clipboard write **succeeded** |
-| Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered (answers never sent) |
+| Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered or the finder's situation carried in (neither is ever sent) |
 | Event | `share-link/eu-ai-act-classifier` | `Share (link): …` | Share link copied to the clipboard |
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |

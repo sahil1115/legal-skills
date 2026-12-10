@@ -189,9 +189,10 @@ export function trackSkillViewed(skill: SkillSummary): void {
 
 /**
  * Fires only after the clipboard write actually succeeded. `filled` says
- * whether any fill-in field had an answer — recorded as a separate path so
- * the dashboard shows how often people use the fields. The answers
- * themselves are never sent.
+ * whether the prompt carried anything of theirs (a fill-in answer, or the
+ * situation carried over from the finder) — recorded as a separate path so
+ * the dashboard shows how often prompts go out personalised. The answers and
+ * the situation themselves are never sent.
  */
 export function trackPromptCopied(skill: SkillSummary, filled = false): void {
   send({

@@ -87,6 +87,7 @@ export function PromptFields({ fields, values, inputs, onChange, onClear }: Prom
 
 interface GrowingTextareaProps {
   id: string;
+  className?: string;
   value: string;
   placeholder: string;
   describedBy?: string;
@@ -94,7 +95,14 @@ interface GrowingTextareaProps {
 }
 
 /** A textarea that grows with its content up to a cap, then scrolls. */
-function GrowingTextarea({ id, value, placeholder, describedBy, onChange }: GrowingTextareaProps) {
+export function GrowingTextarea({
+  id,
+  className = 'fill__input',
+  value,
+  placeholder,
+  describedBy,
+  onChange,
+}: GrowingTextareaProps) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
   useLayoutEffect(() => {
@@ -108,7 +116,7 @@ function GrowingTextarea({ id, value, placeholder, describedBy, onChange }: Grow
     <textarea
       ref={ref}
       id={id}
-      className="fill__input"
+      className={className}
       rows={1}
       value={value}
       placeholder={placeholder}
