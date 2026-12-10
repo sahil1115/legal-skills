@@ -88,7 +88,7 @@ export function HeroFinder({
   // agent that runs the whole workflow when there is one. Shown in the panel,
   // so a visitor can see why these results and not others.
   const reading = useMemo(() => readSituation(query), [query]);
-  const places = useMemo(() => parseSituation(query).jurisdictions, [query]);
+  const { jurisdictions: places, placeNames } = useMemo(() => parseSituation(query), [query]);
   const agent = reading.agentId ? agentsById.get(reading.agentId) : undefined;
   const situation = reading.intents[0];
 
@@ -208,12 +208,28 @@ export function HeroFinder({
                     {situation && (
                       <span className="finder__tag finder__tag--situation">{situation.label}</span>
                     )}
-                    {places.map((id) => (
-                      <span className="finder__tag" key={id}>
-                        <JurisdictionFlag id={id} size={14} />
-                        {getJurisdiction(id).name}
-                      </span>
-                    ))}
+                    {places.map((id) => {
+                      const j = getJurisdiction(id);
+                      const named = placeNames[id];
+                      // A place inside a jurisdiction keeps its own name, with
+                      // the jurisdiction whose skills will be shown beside it.
+                      return named ? (
+                        <span
+                          className="finder__tag"
+                          key={id}
+                          title={`Skills for ${named.join(' and ')} are written under ${j.name} law`}
+                        >
+                          <JurisdictionFlag id={id} size={14} />
+                          {named.join(', ')}
+                          <span className="finder__tag-note">{j.short}</span>
+                        </span>
+                      ) : (
+                        <span className="finder__tag" key={id}>
+                          <JurisdictionFlag id={id} size={14} />
+                          {j.name}
+                        </span>
+                      );
+                    })}
                   </p>
                 ) : null}
                 <p className="finder__caption" role="status" aria-live="polite">

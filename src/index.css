@@ -504,6 +504,13 @@ svg {
   white-space: nowrap;
 }
 
+.finder__tag-note {
+  padding-left: 6px;
+  border-left: 1px solid var(--border);
+  font-weight: 560;
+  color: var(--ink-muted);
+}
+
 .finder__tag--situation {
   border-color: transparent;
   background: var(--accent-soft);

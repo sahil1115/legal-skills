@@ -297,6 +297,7 @@ const SYNONYMS: Record<string, string[]> = {
   firing: ['dismissal', 'termination'],
   sacked: ['dismissal', 'termination'],
   dismiss: ['dismissal'],
+  compel: ['discovery'],
   layoff: ['redundancy', 'retrenchment', 'warn'],
   layoffs: ['redundancy', 'retrenchment', 'warn'],
   laid: ['redundancy', 'retrenchment'],
@@ -378,8 +379,13 @@ const SYNONYMS: Record<string, string[]> = {
   disruption: ['force majeure', 'hardship'],
 };
 
-/** Phrases whose meaning is more than their words. Each adds one search term. */
-const PHRASES: [RegExp, string[]][] = [
+/**
+ * Phrases whose meaning is more than their words. Each adds one search term.
+ * A phrase marked `true` also replaces its words, so they are not searched
+ * one by one: in "motion to dismiss", "dismiss" is not about an employee.
+ */
+const PHRASES: [RegExp, string[], boolean?][] = [
+  [/\bmo(?:tion|ve|ving)s? to dismiss\b/g, ['motion to dismiss', 'move to dismiss', 'pleading'], true],
   [/\bwork(?:ing)? (?:from|in|remotely)\b/, ['abroad', 'remote work']],
   [/\b(?:move|moving|relocate|relocating) to\b/, ['abroad', 'relocat']],
   [/\bprivacy (?:policy|policies)\b/, ['privacy notice']],
@@ -397,6 +403,26 @@ const PLACE_PHRASES: [string, JurisdictionId][] = [
   ['new south wales', 'au'],
   ['european union', 'eu'],
 ];
+
+/**
+ * Places inside a jurisdiction, as people name them. The finder shows the
+ * place typed ("Germany · EU") rather than silently swapping in the
+ * jurisdiction its skills are written for.
+ */
+const PLACE_NAMES: Record<string, string> = {
+  'new york': 'New York', california: 'California', texas: 'Texas', florida: 'Florida',
+  delaware: 'Delaware', illinois: 'Illinois', washington: 'Washington', massachusetts: 'Massachusetts',
+  england: 'England', english: 'England', wales: 'Wales', scotland: 'Scotland', london: 'London',
+  germany: 'Germany', german: 'Germany', france: 'France', french: 'France', spain: 'Spain',
+  italy: 'Italy', ireland: 'Ireland', irish: 'Ireland', netherlands: 'Netherlands',
+  dutch: 'Netherlands', belgium: 'Belgium', portugal: 'Portugal', poland: 'Poland',
+  sweden: 'Sweden', austria: 'Austria', denmark: 'Denmark', finland: 'Finland',
+  luxembourg: 'Luxembourg',
+  'british columbia': 'British Columbia', ontario: 'Ontario', quebec: 'Quebec', alberta: 'Alberta',
+  toronto: 'Toronto',
+  'new south wales': 'New South Wales', nsw: 'New South Wales', victoria: 'Victoria',
+  queensland: 'Queensland', sydney: 'Sydney', melbourne: 'Melbourne',
+};
 
 const PLACE_WORDS: Record<string, JurisdictionId> = {
   usa: 'us', america: 'us', american: 'us', federal: 'us', california: 'us', texas: 'us',
@@ -429,25 +455,38 @@ export interface ParsedSituation {
   /** Each entry is one query word and the alternatives that count for it. */
   terms: string[][];
   jurisdictions: JurisdictionId[];
+  /** Places named inside a jurisdiction, e.g. { eu: ['Germany'] }. */
+  placeNames: Partial<Record<JurisdictionId, string[]>>;
 }
 
 /** Splits free text into searchable terms and a jurisdiction preference. */
 export function parseSituation(query: string): ParsedSituation {
   const places = new Set<JurisdictionId>();
+  const placeNames: Partial<Record<JurisdictionId, string[]>> = {};
+  const note = (id: JurisdictionId, key: string) => {
+    places.add(id);
+    const name = PLACE_NAMES[key];
+    if (!name) return;
+    const names = (placeNames[id] ??= []);
+    if (!names.includes(name)) names.push(name);
+  };
   // "US" in capitals is the country; "us" in lower case is a pronoun.
   if (/\bU\.?S\.?A?\b/.test(query)) places.add('us');
 
   let text = query.toLowerCase();
   for (const [phrase, id] of PLACE_PHRASES) {
     if (text.includes(phrase)) {
-      places.add(id);
+      note(id, phrase);
       text = text.split(phrase).join(' ');
     }
   }
 
   const terms: string[][] = [];
-  for (const [pattern, alternatives] of PHRASES) {
-    if (pattern.test(text)) terms.push(alternatives);
+  for (const [pattern, alternatives, replaces] of PHRASES) {
+    pattern.lastIndex = 0;
+    if (!pattern.test(text)) continue;
+    terms.push(alternatives);
+    if (replaces) text = text.replace(pattern, ' ');
   }
   const seen = new Set<string>();
   for (const word of text.split(/[^a-z0-9&]+/)) {
@@ -455,7 +494,7 @@ export function parseSituation(query: string): ParsedSituation {
     seen.add(word);
     const place = PLACE_WORDS[word];
     if (place) {
-      places.add(place);
+      note(place, word);
       continue;
     }
     if (STOPWORDS.has(word)) continue;
@@ -463,20 +502,23 @@ export function parseSituation(query: string): ParsedSituation {
     if (word.length < 3 && !synonyms) continue;
     terms.push([stem(word), ...(synonyms ?? [])]);
   }
-  return { terms, jurisdictions: [...places] };
+  return { terms, jurisdictions: [...places], placeNames };
 }
 
 const wordPatterns = new Map<string, RegExp>();
 
-/** Longer words that must still match whole: a "SAFE" is not "safety". */
-const WHOLE_WORDS = new Set(['safe']);
+/**
+ * Longer words that must still match whole: a "SAFE" is not "safety", and a
+ * "motion" is not a "promotion". A plural still counts.
+ */
+const WHOLE_WORDS = new Set(['safe', 'motion']);
 
 /** Short terms match whole words only, so "ai" does not match "claim". */
 function contains(haystack: string, term: string): boolean {
   if (term.length > 3 && !WHOLE_WORDS.has(term)) return haystack.includes(term);
   let re = wordPatterns.get(term);
   if (!re) {
-    re = new RegExp(`\\b${term.replace(/[^a-z0-9]/g, '')}\\b`);
+    re = new RegExp(`\\b${term.replace(/[^a-z0-9]/g, '')}${WHOLE_WORDS.has(term) ? 's?' : ''}\\b`);
     wordPatterns.set(term, re);
   }
   return re.test(haystack);

@@ -62,6 +62,23 @@ export const INTENTS: Intent[] = [
     agentId: 'agent-dispute-strategy',
   },
   {
+    // A step inside litigation, not the dispute as a whole, so no agent.
+    id: 'court-motion',
+    label: 'A court motion',
+    patterns: [
+      /\bmo(?:tion|ve|ving)s? (?:to|for) (?:dismiss|strike|compel|stay|transfer|remand|amend|summary)\b/,
+      /\bsummary judg\w*/,
+      /\b(?:oppos\w*|respond\w* to|reply to|draft\w*|fil\w*|brief\w*) (?:a |an |the |their |our )?(?:\w+ ){0,2}motions?\b/,
+    ],
+    skills: [
+      'us-complaint-answer-builder',
+      'global-submission-stress-test',
+      'us-local-rules-formatter',
+      'us-discovery-response-builder',
+      'global-early-case-assessment',
+    ],
+  },
+  {
     id: 'unpaid',
     label: 'Getting paid what you are owed',
     patterns: [
