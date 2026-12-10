@@ -38,6 +38,7 @@
     "preview": "vite preview",
     "lint": "oxlint",
     "audit": "node scripts/audit-skills.mjs",
+    "eval:finder": "node scripts/eval-finder.mjs",
     "packs": "node scripts/build-skill-packs.mjs",
     "typecheck": "tsc -b --force",
     "social-images": "node scripts/render-social-images.mjs"

@@ -310,6 +310,14 @@ export function trackExampleOpened(skill: SkillSummary): void {
   send({ path: `example/${skill.id}`, title: `Example: ${skillLabel(skill)}`, event: true });
 }
 
+/**
+ * The finder recommended an agent for the situation and the visitor opened it.
+ * The id comes from the static agent registry; what was typed is not recorded.
+ */
+export function trackFinderAgentOpened(agentId: string): void {
+  send({ path: `finder-agent/${agentId}`, title: `Finder: agent ${agentId}`, event: true });
+}
+
 /** The finder's "see all matches" hand-off to the catalogue. Query not recorded. */
 export function trackFinderBrowse(): void {
   send({ path: 'finder/see-all', title: 'Finder: see all matches', event: true });

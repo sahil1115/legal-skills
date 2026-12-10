@@ -34,6 +34,7 @@ interface AppProps {
 
 export default function App({ prefill }: AppProps) {
   const [tab, setTab] = useState<TabId>('skills');
+  const [agentId, setAgentId] = useState<string | undefined>(agents[0]?.id);
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const catalogueRef = useRef<HTMLElement>(null);
 
@@ -81,6 +82,16 @@ export default function App({ prefill }: AppProps) {
     catalogueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
+  // An agent the finder recommended: shown in full on the Agents tab, with the
+  // page brought to it once the tab has rendered.
+  const openAgent = useCallback((id: string) => {
+    setAgentId(id);
+    setTab('agents');
+    requestAnimationFrame(() =>
+      document.getElementById('agent-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+    );
+  }, []);
+
   // The finder's "see all matches" carries its text into the catalogue search,
   // which shows exact matches or, failing those, the closest ones.
   const browseFromFinder = useCallback(
@@ -126,6 +137,7 @@ export default function App({ prefill }: AppProps) {
           onOpen={handleOpen}
           onBrowse={browseFromFinder}
           onBrowseAll={scrollToCatalogue}
+          onOpenAgent={openAgent}
           prefill={prefill}
         />
 
@@ -176,7 +188,12 @@ export default function App({ prefill }: AppProps) {
 
             {tab === 'agents' && (
               <div className="agents">
-                <AgentsTab agents={agents} onOpenSkill={handleOpen} />
+                <AgentsTab
+                  agents={agents}
+                  onOpenSkill={handleOpen}
+                  selectedId={agentId}
+                  onSelect={setAgentId}
+                />
                 <div className="panel">
                   <RoadmapPanel
                     icon={<AgentIcon size={18} />}

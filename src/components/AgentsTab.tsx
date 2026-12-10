@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import type { Agent, CategoryId, SkillSummary } from '../types/skill';
 import { agentSkills } from '../data/agents';
 import { getSkill } from '../data/catalog';
@@ -9,6 +9,9 @@ import { ArrowRightIcon, CategoryIcon } from './Icons';
 interface AgentsTabProps {
   agents: Agent[];
   onOpenSkill: (skill: SkillSummary) => void;
+  /** The agent shown in full. The app owns it so the finder can pick one. */
+  selectedId?: string;
+  onSelect: (id: string) => void;
 }
 
 /**
@@ -16,13 +19,12 @@ interface AgentsTabProps {
  * One agent at a time keeps the tab readable however many are added; each
  * card says what goes in, how many stages it runs and what comes out.
  */
-export function AgentsTab({ agents, onOpenSkill }: AgentsTabProps) {
-  const [selectedId, setSelectedId] = useState(agents[0]?.id);
+export function AgentsTab({ agents, onOpenSkill, selectedId, onSelect }: AgentsTabProps) {
   const selected = agents.find((a) => a.id === selectedId) ?? agents[0];
   const panelRef = useRef<HTMLDivElement>(null);
 
   const choose = (id: string) => {
-    setSelectedId(id);
+    onSelect(id);
     // Bring the panel into view when the cards have pushed it off screen.
     requestAnimationFrame(() => {
       const el = panelRef.current;

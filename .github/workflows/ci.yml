@@ -29,6 +29,10 @@ jobs:
       - name: Audit skill registry
         run: npm run audit
 
+      # Plain-language situations the hero finder must answer well.
+      - name: Finder eval
+        run: npm run eval:finder
+
       - name: Build
         run: npm run build
 

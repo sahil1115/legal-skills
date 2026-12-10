@@ -9,6 +9,7 @@ import type {
 } from '../types/skill';
 import { industries } from '../data/industries';
 import { isWorkflowTag } from '../data/tags';
+import { readSituation } from '../data/intents';
 
 /**
  * Client-side search and filtering. Deliberately dependency-free: the whole
@@ -467,9 +468,12 @@ export function parseSituation(query: string): ParsedSituation {
 
 const wordPatterns = new Map<string, RegExp>();
 
+/** Longer words that must still match whole: a "SAFE" is not "safety". */
+const WHOLE_WORDS = new Set(['safe']);
+
 /** Short terms match whole words only, so "ai" does not match "claim". */
 function contains(haystack: string, term: string): boolean {
-  if (term.length > 3) return haystack.includes(term);
+  if (term.length > 3 && !WHOLE_WORDS.has(term)) return haystack.includes(term);
   let re = wordPatterns.get(term);
   if (!re) {
     re = new RegExp(`\\b${term.replace(/[^a-z0-9]/g, '')}\\b`);
@@ -520,37 +524,53 @@ function rarity(index: IndexedSkill[], term: string): number {
  */
 export function findSkills(index: IndexedSkill[], query: string): SearchResult[] {
   const { terms: queryTerms, jurisdictions: places } = parseSituation(query);
-  if (queryTerms.length === 0 && places.length === 0) return [];
+  const { intents } = readSituation(query);
+  if (queryTerms.length === 0 && places.length === 0 && intents.length === 0) return [];
 
-  const results: SearchResult[] = [];
+  // Skills a recognised situation calls for, in the order its intents list them.
+  const curated = new Map<string, number>();
+  for (const intent of intents) {
+    for (const id of intent.skills) if (!curated.has(id)) curated.set(id, curated.size);
+  }
+
+  const scored: { entry: IndexedSkill; base: number }[] = [];
+  let best = 0;
   for (const entry of index) {
     let total = 0;
     let matched = 0;
     for (const alternatives of queryTerms) {
       // The word itself counts in full; a widened synonym counts a little less.
-      let best = 0;
+      let top = 0;
       alternatives.forEach((alt, i) => {
         const s = scoreSituationTerm(entry, alt) * rarity(index, alt) * (i === 0 ? 1 : 0.8);
-        if (s > best) best = s;
+        if (s > top) top = s;
       });
-      if (best > 0) matched++;
-      total += best;
+      if (top > 0) matched++;
+      total += top;
     }
 
-    let score: number;
-    if (queryTerms.length === 0) {
-      score = 1;
-    } else {
-      if (matched === 0) continue;
-      score = total * Math.pow(matched / queryTerms.length, 1.5);
-    }
+    let base: number;
+    if (queryTerms.length === 0) base = 1;
+    else if (matched === 0 && !curated.has(entry.skill.id)) continue;
+    else base = matched === 0 ? 0 : total * Math.pow(matched / queryTerms.length, 1.5);
+    if (base > best) best = base;
+    scored.push({ entry, base });
+  }
+
+  const results: SearchResult[] = [];
+  for (const { entry, base } of scored) {
+    let score = base;
+    // A curated skill outranks every keyword-only match; among curated skills
+    // the intent's order and the words typed both count.
+    const rank = curated.get(entry.skill.id);
+    if (rank !== undefined) score = base + (best + 1) * (1 + 0.08 * (curated.size - rank));
 
     if (places.length > 0) {
       const j = entry.skill.jurisdiction;
       if (places.includes(j)) score *= 1.8;
       else if (j === 'cross') score *= places.length > 1 ? 1.7 : 1.1;
       else if (j !== 'global') score *= 0.3;
-      if (queryTerms.length === 0 && !places.includes(j)) continue;
+      if (queryTerms.length === 0 && rank === undefined && !places.includes(j)) continue;
     }
     results.push({ skill: entry.skill, score });
   }

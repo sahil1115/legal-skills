@@ -28,6 +28,7 @@ const { SHARED_TAGS } = await server.ssrLoadModule('/src/data/tags.ts');
 const { LEGAL_SAFETY_BLOCK, composePrompt } = await server.ssrLoadModule('/src/data/safety.ts');
 const { toSkillMarkdown, toSkillJson } = await server.ssrLoadModule('/src/lib/export.ts');
 const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
+const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
 
 const errors = [];
 const warnings = [];
@@ -324,6 +325,21 @@ for (const a of agents) {
   }
 }
 console.log(`\n${agents.length} agent(s) checked`);
+
+// ---------------------------------------------------------------- intents
+// The finder's situation intents name skills and agents by id; a dangling id
+// would silently drop out of the ranking or offer an agent that is not there.
+const agentIds = new Set(agents.map((a) => a.id));
+const seenIntents = new Set();
+for (const intent of INTENTS) {
+  const at = `[intent ${intent.id}]`;
+  if (seenIntents.has(intent.id)) E(`${at} duplicate intent id`);
+  seenIntents.add(intent.id);
+  if (!intent.label?.trim() || !intent.patterns?.length || !intent.skills?.length) E(`${at} needs a label, patterns and skills`);
+  for (const id of intent.skills ?? []) if (!skillsById.has(id)) E(`${at} names unknown skill "${id}"`);
+  if (intent.agentId && !agentIds.has(intent.agentId)) E(`${at} names unknown agent "${intent.agentId}"`);
+}
+console.log(`${INTENTS.length} finder intent(s) checked`);
 
 // ---------------------------------------------------------------- coverage
 console.log('Jurisdictions');

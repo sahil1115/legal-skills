@@ -76,10 +76,12 @@ interface HeroProps {
   onOpen: (skill: SkillSummary) => void;
   onBrowse: (query: string) => void;
   onBrowseAll: () => void;
+  /** Opens an agent the finder recommended, on the Agents tab. */
+  onOpenAgent: (agentId: string) => void;
   prefill?: FinderPrefill;
 }
 
-export function Hero({ onOpen, onBrowse, onBrowseAll, prefill }: HeroProps) {
+export function Hero({ onOpen, onBrowse, onBrowseAll, onOpenAgent, prefill }: HeroProps) {
   return (
     <section className="hero">
       <div className="shell hero__inner">
@@ -101,6 +103,7 @@ export function Hero({ onOpen, onBrowse, onBrowseAll, prefill }: HeroProps) {
         <HeroFinder
           onOpen={onOpen}
           onBrowse={onBrowse}
+          onOpenAgent={onOpenAgent}
           initialQuery={prefill?.query}
           autoFocus={prefill?.focus}
         />

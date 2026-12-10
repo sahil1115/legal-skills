@@ -18,7 +18,7 @@ export function renderShell(): string {
     <div className="app">
       <Topbar theme="light" onToggleTheme={noop} />
       <main>
-        <Hero onOpen={noop} onBrowse={noop} onBrowseAll={noop} />
+        <Hero onOpen={noop} onBrowse={noop} onBrowseAll={noop} onOpenAgent={noop} />
         <WorkedExamples onOpen={noop} />
       </main>
     </div>,

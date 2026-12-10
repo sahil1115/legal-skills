@@ -37,7 +37,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 
 ### Features
 
-- **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples
+- **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples. It says how it read the problem ("Reading this as: Being sued · United States") and, when the situation calls for a whole workflow, offers the matching agent beside the skills, opening it in the Agents tab in one step. `npm run eval:finder` holds it to a fixed set of real-world situations
 - **See what you get:** under the hero, worked examples from real skills walk from a situation to the skill that handles it (and the details it asks for) to what comes back, with "Try this skill" on each. Alongside sit the four standing rules every prompt carries: never invent law, label every claim, ask instead of assuming, show the sources. The examples are read from the registry, so they always match the skill
 - **Browse by practice area:** with nothing searched or filtered, the catalogue is grouped into one shelf per area (its blurb, the jurisdictions it covers, and six skills spread across them), with a jump-to index and "See all" into the full area. Swipeable rows on phones. Any search, filter, sort or the list layout shows the flat results, and "Show as one list" is always one click away
 - **Cards that say what you get:** every skill card lists the first three things the skill gives back ("Deadline table, Dispute assessment, Response letter, +2 more") and how many details its form asks for, the same promise the worked examples make. The list view shows the full set on one line. Both are derived from the registry at build time, so they always match the skill
@@ -122,6 +122,7 @@ Open <http://localhost:5173>.
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
 | `npm run audit` | Validate the skill registry (see below) |
+| `npm run eval:finder` | Check the finder against a fixed set of plain-language situations: a right skill in the top 3, and the right agent offered |
 | `npm run packs` | Generate distributable skill packs into `dist-packs/` |
 | `npm run social-images` | Re-render the link-preview image and touch icon into `public/` (needs Chrome or Edge) |
 
@@ -185,6 +186,7 @@ src/
 │   ├── safety.ts           # Shared legal-safety block + composePrompt()
 │   ├── aiTools.ts          # The AI tools "Copy & open in…" can hand a prompt to
 │   ├── agents.ts           # Agents: skill workflows + composeAgentPrompt()
+│   ├── intents.ts          # Situations the finder recognises, with the skills and agent for each
 │   ├── jurisdictions.ts    # Jurisdiction registry
 │   ├── categories.ts       # Practice-area registry
 │   ├── industries.ts       # Optional industry dimension
@@ -207,6 +209,7 @@ src/
 
 scripts/
 ├── audit-skills.mjs        # npm run audit
+├── eval-finder.mjs         # npm run eval:finder
 ├── build-skill-packs.mjs   # npm run packs
 ├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
 ├── build-share-pages.mjs   # Skill pages, skill index and sitemap; last step of npm run build
@@ -287,9 +290,9 @@ Errors exit non-zero and fail CI. Warnings report without blocking.
 ## Contributor workflow
 
 1. **Fork and branch.** One skill or one focused change per PR.
-2. **Check locally:** `npm run audit`, `npm run lint`, `npm run typecheck`, `npm run build`.
+2. **Check locally:** `npm run audit`, `npm run lint`, `npm run typecheck`, `npm run build`. If you change search or `intents.ts`, also `npm run eval:finder`.
 3. **Open a PR** describing what changed. For a legal change, say what the correct position is and why the previous one was wrong.
-4. **CI runs** lint, typecheck, audit, build and pack generation on every push and PR.
+4. **CI runs** lint, typecheck, audit, the finder eval, build and pack generation on every push and PR.
 5. **Merge to `main`** triggers deployment — but only after CI passes: the deploy workflow is gated on CI success and builds the exact commit CI validated.
 
 Corrections from practising lawyers are the highest-value contribution this project can receive. If you spot an inaccuracy, open an issue naming the skill, the line and the correct position. Full guidance, including what makes a good prompt, is in [CONTRIBUTING.md](CONTRIBUTING.md).

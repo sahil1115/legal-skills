@@ -1,0 +1,105 @@
+/**
+ * Scores the hero finder against real situations — `npm run eval:finder`.
+ *
+ * Each case is a situation phrased the way a person types it, and the skills
+ * that would be a right answer. A case passes when one of them is in the top
+ * three results the finder shows. Agent cases pass when the finder recommends
+ * that agent. The run fails below MIN_PASS, so a change to search, synonyms or
+ * intents cannot quietly make the finder worse.
+ *
+ *   node scripts/eval-finder.mjs --verbose   prints every case's top three
+ */
+import { createServer } from 'vite';
+
+const MIN_PASS = 0.9;
+const TOP = 3;
+const verbose = process.argv.includes('--verbose');
+
+/** [situation, acceptable skill ids, expected agent id; null means no agent; omitted is not checked] */
+const CASES = [
+  ['A supplier sent us a statutory demand', ['uk-statutory-demand-winding-up-response']],
+  ['Data breach affecting customers in the EU and UK', ['cross-breach-notification-orchestrator', 'eu-gdpr-breach-notification', 'uk-gdpr-breach-assessor'], 'agent-breach-response'],
+  ['An employee wants to work from Spain', ['cross-remote-work-abroad-assessor']],
+  ['Our contractor might really be an employee in California', ['us-worker-classification']],
+  ['We need to lay off staff in Ireland and France', ['eu-collective-redundancy-ewc-planner']],
+  ['Dispute a tax reassessment in Canada', ['ca-cra-notice-of-objection-planner']],
+  ['we got sued', ['us-complaint-answer-builder', 'global-early-case-assessment', 'us-litigation-hold-builder'], 'agent-dispute-strategy'],
+  ['my employee was fired while pregnant in New York', ['us-eeoc-charge-response-builder', 'us-ada-fmla-interactive-process', 'us-separation-agreement-reviewer']],
+  ['customer asked for all the data we hold on them', ['global-data-rights-request-handler', 'us-privacy-request-router', 'uk-sar-exemption-triage']],
+  ['reviewing an NDA from a vendor', ['us-nda-reviewer', 'global-contract-triage', 'global-smart-redline'], 'agent-contract-review'],
+  ['we are launching an AI chatbot in Europe', ['eu-ai-act-classifier']],
+  ['raising a seed round on a SAFE', ['us-safe-convertible-note-reviewer', 'us-private-offering-exemption']],
+  ['landlord wants to end our office lease early', ['uk-lease-break-notice-checker', 'us-commercial-lease-reviewer', 'uk-business-lease-reviewer', 'au-retail-lease-reviewer']],
+  ['someone is using our trademark', ['global-demand-letter-drafter', 'us-trademark-clearance-triage']],
+  ['ransomware attack', ['cross-breach-notification-orchestrator', 'au-ransomware-payment-notification-triage', 'eu-nis2-incident-reporting', 'us-sec-cyber-8k-materiality-triage'], 'agent-breach-response'],
+  ['we got a cease and desist letter', ['us-demand-letter-responder']],
+  ['we are buying a company', ['global-due-diligence-review', 'global-spa-warranty-disclosure-reviewer'], 'agent-acquisition-review'],
+  ['the IRS sent us a letter', ['us-irs-notice-triage']],
+  ['we received a subpoena', ['us-subpoena-triage']],
+  ["customer won't pay our invoice", ['global-demand-letter-drafter', 'us-collection-alternatives-planner', 'global-early-case-assessment'], 'agent-dispute-strategy'],
+  ['check our privacy policy', ['global-privacy-notice-reviewer']],
+  ['employee complained about harassment by their manager', ['global-workplace-investigation-planner', 'uk-worker-protection-harassment-audit', 'ca-workplace-harassment-program-checker']],
+  ['my employee says she was harassed', ['global-workplace-investigation-planner', 'uk-worker-protection-harassment-audit', 'ca-workplace-harassment-program-checker', 'au-positive-duty-sexual-harassment-assessment']],
+  ['a whistleblower reported fraud', ['eu-whistleblower-intake-triage', 'uk-failure-to-prevent-fraud', 'global-workplace-investigation-planner']],
+  ['regulators raided our office', ['cross-dawn-raid-response']],
+  ['is our distributor owned by a sanctioned person', ['cross-sanctions-ownership-reconciler', 'us-ofac-export-screener']],
+  ['we want to use open source code in our product', ['global-open-source-licence-auditor']],
+  ['email marketing to customers in Canada', ['ca-casl-compliance-checker']],
+  ['board minutes approving a loan', ['global-board-minutes-drafter']],
+  ['check the citations in my brief', ['global-citation-verifier']],
+  ['our product injured a customer', ['us-cpsc-product-reporting-triage', 'eu-product-liability-directive-readiness', 'eu-gpsr-product-safety-checker']],
+  ['deposition next week', ['us-deposition-outline-builder']],
+  ['we received a settlement offer', ['global-settlement-position-analyser', 'global-settlement-agreement-reviewer']],
+  ['hiring someone in Singapore', ['sg-work-pass-planner', 'sg-employment-act-compliance-checker']],
+  ['a new regulation affects our business', ['global-horizon-scanner', 'global-regulation-obligation-mapper'], 'agent-regulatory-change'],
+  ['research whether a penalty clause is enforceable', ['global-legal-research', 'global-legal-memo-builder'], 'agent-research-memo'],
+  // Held out while the intents were written, and traps an intent must not fall into.
+  ['supplier is in breach of contract', ['global-early-case-assessment', 'global-demand-letter-drafter', 'global-termination-notice-planner'], 'agent-dispute-strategy'],
+  ['our former employee is suing us in Texas', ['us-complaint-answer-builder', 'us-litigation-hold-builder', 'global-early-case-assessment'], 'agent-dispute-strategy'],
+  ['we were hacked last night and customer emails leaked', ['cross-breach-notification-orchestrator', 'uk-gdpr-breach-assessor', 'us-state-breach-notification-matrix'], 'agent-breach-response'],
+  ['a fire at our factory delayed deliveries', ['global-force-majeure-hardship-assessor'], null],
+  ['how do I disable cookies on our site', ['uk-pecr-cookies-marketing-checker'], null],
+  ['a disabled employee asked for adjustments', ['us-ada-fmla-interactive-process', 'uk-employment-tribunal-risk']],
+];
+
+const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+const { skills } = await server.ssrLoadModule('/src/data/catalog.ts');
+const { default: details } = await server.ssrLoadModule('virtual:skills/details');
+const search = await server.ssrLoadModule('/src/lib/search.ts');
+// The intent layer may not exist yet; the eval still scores the ranking.
+const intents = await server.ssrLoadModule('/src/data/intents.ts').catch(() => null);
+await server.close();
+
+const index = search.buildIndex(skills, details);
+const known = new Set(skills.map((s) => s.id));
+let pass = 0;
+let agentCases = 0;
+let agentPass = 0;
+const failures = [];
+
+for (const [query, expected, agent] of CASES) {
+  for (const id of expected) if (!known.has(id)) throw new Error(`Unknown skill "${id}" in case "${query}"`);
+  const top = search.closestMatches(index, query).slice(0, TOP).map((r) => r.skill.id);
+  const ok = top.some((id) => expected.includes(id));
+  if (ok) pass++;
+  else failures.push(`  ✗ "${query}"\n      got: ${top.join(', ') || '(nothing)'}\n      want one of: ${expected.join(', ')}`);
+
+  if (agent !== undefined) {
+    agentCases++;
+    const got = intents?.readSituation?.(query)?.agentId ?? null;
+    if (got === agent) agentPass++;
+    else failures.push(`  ✗ agent for "${query}": got ${got ?? 'none'}, want ${agent ?? 'none'}`);
+  }
+  if (verbose) console.log(`${ok ? '✓' : '✗'} ${query}\n    ${top.join(', ')}`);
+}
+
+const top1 = CASES.filter(([q, expected]) => expected.includes(search.closestMatches(index, q)[0]?.skill.id)).length;
+const rate = pass / CASES.length;
+console.log(`\nFinder eval: ${pass}/${CASES.length} situations have a right answer in the top ${TOP} (${Math.round(rate * 100)}%)`);
+console.log(`Right answer ranked first: ${top1}/${CASES.length}`);
+console.log(`Agent recommendations: ${agentPass}/${agentCases}`);
+if (failures.length) console.log(`\n${failures.join('\n')}`);
+if (rate < MIN_PASS || agentPass < agentCases) {
+  console.error(`\nBelow the bar: need ${Math.round(MIN_PASS * 100)}% of situations and every agent case.`);
+  process.exit(1);
+}

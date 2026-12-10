@@ -1,15 +1,26 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { SkillSummary } from '../types/skill';
+import type { Agent, SkillSummary } from '../types/skill';
 import { skills, useSkillDetails } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
-import { buildIndex, closestMatches } from '../lib/search';
-import { trackFinderBrowse, trackFinderResultOpened } from '../lib/analytics';
+import { agentsById } from '../data/agents';
+import { readSituation } from '../data/intents';
+import { buildIndex, closestMatches, parseSituation } from '../lib/search';
+import {
+  trackFinderAgentOpened,
+  trackFinderBrowse,
+  trackFinderResultOpened,
+} from '../lib/analytics';
 import { JurisdictionFlag } from './Flag';
-import { ArrowRightIcon, CloseIcon, SearchIcon } from './Icons';
+import { AgentIcon, ArrowRightIcon, CloseIcon, SearchIcon } from './Icons';
 
 /** How many matches the panel shows before handing over to the catalogue. */
 const SHOWN = 6;
+/** Fewer when an agent is recommended too, so the panel stays the same height. */
+const SHOWN_WITH_AGENT = 4;
+
+/** One row of the results list: a skill, or the agent for the whole workflow. */
+type FinderOption = { kind: 'skill'; skill: SkillSummary } | { kind: 'agent'; agent: Agent };
 
 /**
  * Real situations, phrased the way people describe them. Each one lands on a
@@ -28,6 +39,8 @@ interface HeroFinderProps {
   onOpen: (skill: SkillSummary) => void;
   /** Hands the query to the full catalogue and scrolls to it. */
   onBrowse: (query: string) => void;
+  /** Opens a recommended agent on the Agents tab. */
+  onOpenAgent: (agentId: string) => void;
   /** Text already typed into the pre-rendered page before the app loaded. */
   initialQuery?: string;
   /** Whether that input had focus, so typing can carry straight on. */
@@ -43,7 +56,13 @@ interface HeroFinderProps {
  * panel. What is typed stays in the browser — it is never put in the URL or
  * sent to analytics.
  */
-export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = false }: HeroFinderProps) {
+export function HeroFinder({
+  onOpen,
+  onBrowse,
+  onOpenAgent,
+  initialQuery = '',
+  autoFocus = false,
+}: HeroFinderProps) {
   const [query, setQuery] = useState(initialQuery);
   const [active, setActive] = useState(0);
   const [dismissed, setDismissed] = useState(false);
@@ -64,7 +83,20 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
   const details = useSkillDetails();
   const index = useMemo(() => buildIndex(skills, details), [details]);
   const ranked = useMemo(() => closestMatches(index, query), [index, query]);
-  const shown = ranked.slice(0, SHOWN);
+
+  // What the finder understood: the situation, the places named, and the
+  // agent that runs the whole workflow when there is one. Shown in the panel,
+  // so a visitor can see why these results and not others.
+  const reading = useMemo(() => readSituation(query), [query]);
+  const places = useMemo(() => parseSituation(query).jurisdictions, [query]);
+  const agent = reading.agentId ? agentsById.get(reading.agentId) : undefined;
+  const situation = reading.intents[0];
+
+  const shown = ranked.slice(0, agent ? SHOWN_WITH_AGENT : SHOWN);
+  const options: FinderOption[] = [
+    ...shown.map(({ skill }): FinderOption => ({ kind: 'skill', skill })),
+    ...(agent ? [{ kind: 'agent', agent } as const] : []),
+  ];
   const hasQuery = query.trim() !== '';
   const open = hasQuery && !dismissed;
 
@@ -84,10 +116,15 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
     setDismissed(false);
   }
 
-  function choose(skill: SkillSummary) {
-    trackFinderResultOpened(skill);
+  function choose(option: FinderOption) {
     setDismissed(true);
-    onOpen(skill);
+    if (option.kind === 'agent') {
+      trackFinderAgentOpened(option.agent.id);
+      onOpenAgent(option.agent.id);
+    } else {
+      trackFinderResultOpened(option.skill);
+      onOpen(option.skill);
+    }
   }
 
   function browse() {
@@ -107,16 +144,16 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
       e.preventDefault();
       return;
     }
-    if (!open || shown.length === 0) return;
+    if (!open || options.length === 0) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActive((i) => (i + 1) % shown.length);
+      setActive((i) => (i + 1) % options.length);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActive((i) => (i - 1 + shown.length) % shown.length);
+      setActive((i) => (i - 1 + options.length) % options.length);
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      choose(shown[active].skill);
+      choose(options[Math.min(active, options.length - 1)]);
     }
   }
 
@@ -134,7 +171,7 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
-          aria-activedescendant={open && shown.length > 0 ? optionId(active) : undefined}
+          aria-activedescendant={open && options.length > 0 ? optionId(active) : undefined}
           aria-label="Describe your legal task or situation"
           placeholder="Describe your situation, e.g. “a supplier sent us a statutory demand”"
           value={query}
@@ -164,27 +201,73 @@ export function HeroFinder({ onOpen, onBrowse, initialQuery = '', autoFocus = fa
         <div className="finder__panel">
           {shown.length > 0 ? (
             <>
-              <p className="finder__caption" role="status" aria-live="polite">
-                {ranked.length === 1
-                  ? 'Best match'
-                  : ranked.length <= SHOWN
-                    ? `${ranked.length} matches`
-                    : `Best ${shown.length} of ${ranked.length} matches`}
-              </p>
+              <div className="finder__head">
+                {situation || places.length > 0 ? (
+                  <p className="finder__reading">
+                    <span className="finder__reading-label">Reading this as</span>
+                    {situation && (
+                      <span className="finder__tag finder__tag--situation">{situation.label}</span>
+                    )}
+                    {places.map((id) => (
+                      <span className="finder__tag" key={id}>
+                        <JurisdictionFlag id={id} size={14} />
+                        {getJurisdiction(id).name}
+                      </span>
+                    ))}
+                  </p>
+                ) : null}
+                <p className="finder__caption" role="status" aria-live="polite">
+                  {ranked.length === 1
+                    ? 'Best match'
+                    : ranked.length <= shown.length
+                      ? `${ranked.length} matches`
+                      : `Best ${shown.length} of ${ranked.length} matches`}
+                  {agent ? ' and a workflow' : ''}
+                </p>
+              </div>
               <ul className="finder__list" id={listId} role="listbox" aria-label="Matching skills">
-                {shown.map(({ skill }, i) => {
+                {options.map((option, i) => {
+                  const common = {
+                    id: optionId(i),
+                    role: 'option',
+                    'aria-selected': i === active,
+                    onPointerEnter: () => setActive(i),
+                    // Keep focus in the input, so typing can continue.
+                    onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
+                    onClick: () => choose(option),
+                  } as const;
+                  if (option.kind === 'agent') {
+                    const a = option.agent;
+                    return (
+                      <li
+                        key={a.id}
+                        {...common}
+                        className={`finder__option finder__option--agent${i === active ? ' finder__option--active' : ''}`}
+                      >
+                        <span className="finder__agent-icon" aria-hidden>
+                          <AgentIcon size={18} />
+                        </span>
+                        <span className="finder__text">
+                          <span className="finder__kicker">Or run the whole workflow</span>
+                          <span className="finder__name">{a.name}</span>
+                          <span className="finder__desc">
+                            {a.steps.length} skills in sequence, pausing for your review, ending with{' '}
+                            {/^[aeiou]/i.test(a.deliverable.name) ? 'an' : 'a'}{' '}
+                            {a.deliverable.name.toLowerCase()}.
+                          </span>
+                        </span>
+                        <span className="finder__area">Agent</span>
+                        <ArrowRightIcon size={15} className="finder__go" />
+                      </li>
+                    );
+                  }
+                  const { skill } = option;
                   const j = getJurisdiction(skill.jurisdiction);
                   return (
                     <li
                       key={skill.id}
-                      id={optionId(i)}
-                      role="option"
-                      aria-selected={i === active}
+                      {...common}
                       className={`finder__option${i === active ? ' finder__option--active' : ''}`}
-                      onPointerEnter={() => setActive(i)}
-                      // Keep focus in the input, so typing can continue.
-                      onPointerDown={(e) => e.preventDefault()}
-                      onClick={() => choose(skill)}
                     >
                       <span className="finder__juris" title={j.name}>
                         <JurisdictionFlag id={skill.jurisdiction} size={16} />
