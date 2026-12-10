@@ -49,7 +49,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **Copy & open in your AI tool:** the sheet's main action copies the filled prompt and opens a new chat in ChatGPT, Claude, Copilot, Gemini, Le Chat or Perplexity, so the next step is just paste and send. The first click picks the tool and the choice is remembered on that device. The prompt goes by clipboard, never in the link, and on returning to the tab the sheet reminds you to check each `[VERIFY]` point. Any other tool still works through Copy Prompt
 - **Fill in your details** in every skill: each line of the prompt's INPUTS block becomes a field, answers are written into the prompt in place of its placeholders with a live highlighted preview, and blank fields stay as placeholders for the model to ask about. Answers live in memory for the tab only — never stored or sent
 - **Skill workspace:** on wide screens the skill opens as a two-column workspace, with the details and form on the left and the live prompt pinned on the right, so each answer is seen landing in the prompt as it is typed. On every screen the whole sheet scrolls as one, under a slim bar that keeps Share and Close in reach; on phones that roughly doubles the visible content and the footer is just the open and Copy actions
-- **Agents** that chain skills into one workflow, copied as a single prompt or opened straight in your AI tool — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. Pick one from the cards on the Agents tab:
+- **Agents** that chain skills into one workflow, copied as a single prompt or opened straight in your AI tool — with an optional review checkpoint after every stage, so nothing builds on an unchecked step. All six are laid out on the home page, between the worked examples and the catalogue: each card shows the skills it chains, the review pause after each one and the document it ends with, and opens the agent in one click. They are also on the Agents tab:
   - **Contract Review** — triage → redline → obligations → reviewer briefing
   - **Dispute Strategy** — chronology → early case assessment → settlement position → demand letter → case strategy note
   - **Data Breach Response** — incident timeline → multi-regime notification plan → executive briefing → incident decision sheet
@@ -60,7 +60,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to its skill page, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
-- **Instant first paint:** the top of the page (header, finder and worked examples) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept. The app itself is about a quarter of its former size, because each skill's prompt, sources and examples load as a second file once the page is up, so the catalogue can be searched and browsed about 2 seconds after opening on a slow phone rather than about 5
+- **Instant first paint:** the top of the page (header, finder, worked examples and agents) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept. The app itself is about a quarter of its former size, because each skill's prompt, sources and examples load as a second file once the page is up, so the catalogue can be searched and browsed about 2 seconds after opening on a slow phone rather than about 5
 - Light and dark themes, responsive from 320px
 - No accounts, no cookies, no user-content collection; optional [privacy-friendly analytics](#analytics), off by default
 
@@ -202,8 +202,8 @@ src/
 │   ├── useDialog.ts        # Shared modal behaviour: Escape, focus trap, scroll lock
 │   ├── useSkillRoute.ts    # Hash routing, Back/Forward correctness
 │   └── useCopyToClipboard.ts
-├── components/             # PageTop.tsx holds the header and hero shared with the pre-render
-├── prerender.tsx           # The page top rendered to HTML at build time
+├── components/             # PageTop.tsx, WorkedExamples.tsx and AgentShowcase.tsx are shared with the pre-render
+├── prerender.tsx           # The page above the catalogue rendered to HTML at build time
 ├── index.css               # Design tokens and all styles
 └── App.tsx
 

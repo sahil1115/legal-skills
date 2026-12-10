@@ -7,6 +7,7 @@ import { useSkillRoute } from './hooks/useSkillRoute';
 import { Catalogue } from './components/Catalogue';
 import { SkillDetail } from './components/SkillDetail';
 import { WorkedExamples } from './components/WorkedExamples';
+import { AgentShowcase } from './components/AgentShowcase';
 import { Hero, Topbar, type FinderPrefill } from './components/PageTop';
 import { RoadmapPanel } from './components/RoadmapPanel';
 import { AgentsTab } from './components/AgentsTab';
@@ -142,6 +143,7 @@ export default function App({ prefill }: AppProps) {
         />
 
         <WorkedExamples onOpen={handleOpen} />
+        <AgentShowcase onOpenAgent={openAgent} />
 
         <section
           className="catalogue"

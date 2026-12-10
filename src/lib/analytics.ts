@@ -318,6 +318,11 @@ export function trackFinderAgentOpened(agentId: string): void {
   send({ path: `finder-agent/${agentId}`, title: `Finder: agent ${agentId}`, event: true });
 }
 
+/** An agent opened from the agents section on the home page. */
+export function trackShowcaseAgentOpened(agentId: string): void {
+  send({ path: `home-agent/${agentId}`, title: `Home: agent ${agentId}`, event: true });
+}
+
 /** The finder's "see all matches" hand-off to the catalogue. Query not recorded. */
 export function trackFinderBrowse(): void {
   send({ path: 'finder/see-all', title: 'Finder: see all matches', event: true });

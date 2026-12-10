@@ -4635,3 +4635,303 @@ button.pipeline__card:hover {
     transform: none;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Agents on the home page: a deep band between the worked examples and the
+   catalogue, so whole workflows read as a tier above single skills.
+   -------------------------------------------------------------------------- */
+
+.flows {
+  --flows-bg: #0f3a31;
+  --flows-ink: #f2f7f5;
+  --flows-muted: rgba(226, 240, 234, 0.74);
+  --flows-line: rgba(255, 255, 255, 0.14);
+  --flows-card: rgba(255, 255, 255, 0.045);
+  --flows-card-hover: rgba(255, 255, 255, 0.085);
+  --flows-rail: rgba(0, 0, 0, 0.2);
+  --flows-accent: #8fd6c1;
+  --flows-on-accent: #0c221c;
+  padding: 88px 0 92px;
+  background:
+    radial-gradient(1100px 420px at 50% -8%, rgba(143, 214, 193, 0.2), transparent 70%),
+    var(--flows-bg);
+  color: var(--flows-ink);
+}
+
+:root[data-theme='dark'] .flows {
+  --flows-bg: #0f211c;
+  --flows-rail: rgba(0, 0, 0, 0.28);
+  border-block: 1px solid var(--border);
+}
+
+.flows__head {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.flows__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(143, 214, 193, 0.14);
+  color: var(--flows-accent);
+  font-size: 12px;
+  font-weight: 680;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.flows__title {
+  margin-top: 16px;
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: var(--flows-ink);
+  text-wrap: balance;
+}
+
+.flows__lead {
+  max-width: 640px;
+  margin: 14px auto 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--flows-muted);
+  text-wrap: pretty;
+}
+
+.flows__grid {
+  list-style: none;
+  padding: 0;
+  margin-top: 44px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.flow {
+  display: flex;
+}
+
+.flow__button {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid var(--flows-line);
+  border-radius: var(--radius-lg);
+  background: var(--flows-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.16s var(--ease),
+    border-color 0.16s var(--ease),
+    background 0.16s var(--ease);
+}
+
+.flow__button:hover {
+  transform: translateY(-2px);
+  border-color: rgba(143, 214, 193, 0.5);
+  background: var(--flows-card-hover);
+}
+
+.flow__button:focus-visible {
+  outline: 2px solid var(--flows-accent);
+  outline-offset: 3px;
+}
+
+.flow__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.flow__icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-md);
+  background: linear-gradient(150deg, #a5e2d0, #4fae94);
+  color: var(--flows-on-accent);
+}
+
+.flow__count {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--flows-muted);
+}
+
+.flow__name {
+  margin-top: 16px;
+  font-size: 19px;
+  font-weight: 660;
+  letter-spacing: -0.015em;
+  color: var(--flows-ink);
+}
+
+.flow__desc {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--flows-muted);
+}
+
+.flow__rail {
+  display: flex;
+  flex-direction: column;
+  margin-top: 18px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--flows-rail);
+}
+
+.flow__step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--flows-ink);
+}
+
+/* The thread joining one step's number to the next. */
+.flow__step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 10.5px;
+  top: calc(50% + 11px);
+  bottom: calc(11px - 50%);
+  width: 1px;
+  background: var(--flows-line);
+}
+
+.flow__num {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--flows-line);
+  border-radius: 50%;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--flows-muted);
+}
+
+.flow__pause {
+  color: var(--flows-accent);
+  opacity: 0.85;
+}
+
+.flow__step--end .flow__num {
+  border-color: transparent;
+  background: var(--flows-accent);
+  color: var(--flows-on-accent);
+}
+
+.flow__step--end .flow__skill {
+  font-weight: 650;
+  color: var(--flows-accent);
+}
+
+.flow__go {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 14px;
+  font-weight: 620;
+  color: var(--flows-accent);
+}
+
+.flow__go svg {
+  transition: transform 0.16s var(--ease);
+}
+
+.flow__button:hover .flow__go svg {
+  transform: translateX(3px);
+}
+
+.flows__note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+  font-size: 13.5px;
+  color: var(--flows-muted);
+  text-align: center;
+}
+
+.flows__note svg {
+  flex: none;
+  color: var(--flows-accent);
+}
+
+@media (max-width: 1040px) {
+  .flows__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .flows {
+    padding: 60px 0 64px;
+  }
+  .flows__title {
+    font-size: 28px;
+  }
+  .flows__lead {
+    font-size: 15.5px;
+  }
+  /* A swipeable row, the next card peeking in, instead of six screens of cards. */
+  .flows__grid {
+    display: flex;
+    gap: 12px;
+    margin: 32px -16px 0;
+    padding: 4px 16px 10px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .flows__grid::-webkit-scrollbar {
+    display: none;
+  }
+  .flow {
+    flex: 0 0 84%;
+    scroll-snap-align: start;
+  }
+  .flow__button {
+    padding: 18px;
+  }
+  .flow__button:hover {
+    transform: none;
+  }
+  .flows__note {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flow__button,
+  .flow__go svg {
+    transition: none;
+  }
+  .flow__button:hover {
+    transform: none;
+  }
+}
