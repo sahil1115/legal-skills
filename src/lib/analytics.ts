@@ -216,6 +216,19 @@ export function trackPromptLaunched(skill: SkillSummary, tool: AiToolId, filled 
   });
 }
 
+/**
+ * The same hand-off as {@link trackPromptLaunched}, made from the finder's
+ * preview without opening the skill. Sent alongside it, so `open-*` stays the
+ * total and `finder-open-*` shows how much of it starts in the hero.
+ */
+export function trackFinderLaunched(skill: SkillSummary, tool: AiToolId, filled = false): void {
+  send({
+    path: `finder-open-${tool}${filled ? '-filled' : ''}/${skill.id}`,
+    title: `Open from finder in ${tool}${filled ? ' (filled)' : ''}: ${skillLabel(skill)}`,
+    event: true,
+  });
+}
+
 /** How a skill link left the page: the phone's share sheet, or the clipboard. */
 export type ShareMethod = 'native' | 'link';
 

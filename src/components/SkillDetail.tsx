@@ -4,17 +4,17 @@ import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { getIndustry } from '../data/industries';
 import { DEFAULT_DISCLAIMER } from '../data/disclaimer';
-import { composePrompt, LEGAL_SAFETY_BLOCK } from '../data/safety';
+import { REVIEW_LABEL } from '../data/review';
+import { LEGAL_SAFETY_BLOCK } from '../data/safety';
 import { getFullSkill, getSkill, useDetailsState, type DetailsState } from '../data/catalog';
 import { downloadSkillJson, downloadSkillMarkdown } from '../lib/export';
 import {
-  fillPrompt,
   isFilled,
   promptFields,
   promptSegments,
-  withSituation,
   type FieldValues,
 } from '../lib/fill';
+import { NO_VALUES, pasteHint, runPrompt, skillDrafts as drafts } from '../lib/handoff';
 import { dropSituation, editSituation, getSituation, shareSituation } from '../lib/situation';
 import { PromptFields } from './PromptFields';
 import { SituationCard } from './SituationCard';
@@ -58,12 +58,6 @@ const AUTHORITY_LABEL: Record<SourceAuthority, string> = {
 
 const AUTHORITY_ORDER: SourceAuthority[] = ['primary', 'regulator', 'guidance', 'secondary'];
 
-const REVIEW_LABEL: Record<ReviewStatus, string> = {
-  unverified: 'Unverified',
-  'community-reviewed': 'Community reviewed',
-  'practitioner-reviewed': 'Practitioner reviewed',
-};
-
 const REVIEW_EXPLAINER: Record<ReviewStatus, string> = {
   unverified:
     'Drafted against the sources listed below, but not signed off by a lawyer qualified in this jurisdiction. Treat every legal proposition it produces as unconfirmed.',
@@ -73,13 +67,6 @@ const REVIEW_EXPLAINER: Record<ReviewStatus, string> = {
     'Checked by a lawyer qualified in this jurisdiction as at the review date. Law changes — confirm currency before relying on it.',
 };
 
-/**
- * Fill-in answers per skill, kept in memory for the life of the tab so closing
- * a skill and coming back does not lose them. Deliberately not localStorage:
- * these are client facts and must not outlive the session or reach disk.
- */
-const drafts = new Map<string, FieldValues>();
-const NO_VALUES: FieldValues = Object.freeze({});
 
 /**
  * The skill's share page, built by scripts/build-share-pages.mjs. Unlike the
@@ -89,13 +76,6 @@ const NO_VALUES: FieldValues = Object.freeze({});
  */
 function shareUrl(id: string): string {
   return new URL(`s/${id}/`, document.baseURI).href;
-}
-
-/** The paste shortcut to name in the hand-off note, or none on touch screens. */
-function pasteHint(): string {
-  if (window.matchMedia('(pointer: coarse)').matches) return 'paste it into the message box';
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  return `paste with ${mac ? '⌘V' : 'Ctrl+V'}`;
 }
 
 /** Phones and tablets get the system share sheet; desktops copy the link. */
@@ -214,7 +194,7 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
   // clipboard. Exports stay unfilled: they are templates.
   const fullPrompt = useMemo(
     () =>
-      composePrompt({ ...skill, ...d, prompt: withSituation(fillPrompt(d.prompt, values), situation) }),
+      runPrompt({ ...skill, ...d }, values, situation),
     [skill, d, values, situation],
   );
   const segments = useMemo(

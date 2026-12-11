@@ -52,6 +52,18 @@ export function carrySituation(skillId: string, text: string): void {
   changed();
 }
 
+/**
+ * What a skill would hold if this finder text were handed to it now: the same
+ * answer {@link carrySituation} then {@link getSituation} give, without
+ * changing anything. Lets the finder preview the prompt it is about to copy.
+ */
+export function situationFor(skillId: string, text: string): string | undefined {
+  const seed = text.trim();
+  const current = carried.get(skillId);
+  if (!isSituation(seed)) return current?.text;
+  return current?.seed === seed ? current.text : seed;
+}
+
 /** The situation carried into a skill, or undefined when there is none. */
 export function getSituation(skillId: string): string | undefined {
   return carried.get(skillId)?.text;

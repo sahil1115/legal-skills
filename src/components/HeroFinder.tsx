@@ -13,12 +13,21 @@ import {
   trackFinderResultOpened,
 } from '../lib/analytics';
 import { JurisdictionFlag } from './Flag';
+import { FinderPreview } from './FinderPreview';
 import { AgentIcon, ArrowRightIcon, CheckIcon, CloseIcon, SearchIcon } from './Icons';
 
 /** How many matches the panel shows before handing over to the catalogue. */
 const SHOWN = 6;
 /** Fewer when an agent is recommended too, so the panel stays the same height. */
 const SHOWN_WITH_AGENT = 4;
+/**
+ * How long the pointer rests on a row before it becomes the active one. Long
+ * enough that crossing rows on the way to the preview does not swap it, short
+ * enough not to be felt.
+ */
+const HOVER_DELAY_MS = 90;
+/** Where the preview pane appears beside the list. Matches index.css. */
+const WIDE = '(min-width: 1140px)';
 
 /** One row of the results list: a skill, or the agent for the whole workflow. */
 type FinderOption = { kind: 'skill'; skill: SkillSummary } | { kind: 'agent'; agent: Agent };
@@ -70,6 +79,8 @@ export function HeroFinder({
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
+  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
   // Someone who started typing before the app loaded carries straight on,
   // with the caret at the end of what they typed.
@@ -111,7 +122,21 @@ export function HeroFinder({
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
+  // On wide screens the panel, with its preview, can open below the fold.
+  // Each time it opens, bring the whole of it into view; while it stays open
+  // the page stays put. Phones keep their own scrolling around the keyboard.
+  const panelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !panel || !window.matchMedia(WIDE).matches) return;
+    const hidden = panel.getBoundingClientRect().bottom - window.innerHeight;
+    if (hidden <= 24) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollBy({ top: hidden + 16, behavior: reduce ? 'auto' : 'smooth' });
+  }, [open]);
+
   function update(next: string) {
+    clearTimeout(hoverTimer.current);
     setQuery(next);
     setActive(0);
     setDismissed(false);
@@ -162,6 +187,7 @@ export function HeroFinder({
   }
 
   const optionId = (i: number) => `${listId}-opt-${i}`;
+  const current: FinderOption | undefined = options[Math.min(active, options.length - 1)];
 
   return (
     <div className="finder" ref={rootRef}>
@@ -181,6 +207,9 @@ export function HeroFinder({
           value={query}
           onChange={(e) => update(e.target.value)}
           onFocus={() => setDismissed(false)}
+          // Back from a skill, the input can still have focus; a click on it
+          // brings the results (and the preview) back.
+          onClick={() => setDismissed(false)}
           onKeyDown={onKeyDown}
           autoComplete="off"
           spellCheck={false}
@@ -202,129 +231,153 @@ export function HeroFinder({
       </div>
 
       {open && (
-        <div className="finder__panel">
+        <div
+          className={`finder__panel${shown.length > 0 ? ' finder__panel--split' : ''}`}
+          ref={panelRef}
+        >
           {shown.length > 0 ? (
             <>
-              <div className="finder__head">
-                {situation || places.length > 0 ? (
-                  <p className="finder__reading">
-                    <span className="finder__reading-label">Reading this as</span>
-                    {situation && (
-                      <span className="finder__tag finder__tag--situation">{situation.label}</span>
-                    )}
-                    {places.map((id) => {
-                      const j = getJurisdiction(id);
-                      const named = placeNames[id];
-                      // A place inside a jurisdiction keeps its own name, with
-                      // the jurisdiction whose skills will be shown beside it.
-                      return named ? (
-                        <span
-                          className="finder__tag"
-                          key={id}
-                          title={`Skills for ${named.join(' and ')} are written under ${j.name} law`}
-                        >
-                          <JurisdictionFlag id={id} size={14} />
-                          {named.join(', ')}
-                          <span className="finder__tag-note">{j.short}</span>
-                        </span>
-                      ) : (
-                        <span className="finder__tag" key={id}>
-                          <JurisdictionFlag id={id} size={14} />
-                          {j.name}
-                        </span>
-                      );
-                    })}
+              <div className="finder__results">
+                <div className="finder__head">
+                  {situation || places.length > 0 ? (
+                    <p className="finder__reading">
+                      <span className="finder__reading-label">Reading this as</span>
+                      {situation && (
+                        <span className="finder__tag finder__tag--situation">{situation.label}</span>
+                      )}
+                      {places.map((id) => {
+                        const j = getJurisdiction(id);
+                        const named = placeNames[id];
+                        // A place inside a jurisdiction keeps its own name, with
+                        // the jurisdiction whose skills will be shown beside it.
+                        return named ? (
+                          <span
+                            className="finder__tag"
+                            key={id}
+                            title={`Skills for ${named.join(' and ')} are written under ${j.name} law`}
+                          >
+                            <JurisdictionFlag id={id} size={14} />
+                            {named.join(', ')}
+                            <span className="finder__tag-note">{j.short}</span>
+                          </span>
+                        ) : (
+                          <span className="finder__tag" key={id}>
+                            <JurisdictionFlag id={id} size={14} />
+                            {j.name}
+                          </span>
+                        );
+                      })}
+                    </p>
+                  ) : null}
+                  <p className="finder__caption" role="status" aria-live="polite">
+                    {ranked.length === 1
+                      ? 'Best match'
+                      : ranked.length <= shown.length
+                        ? `${ranked.length} matches`
+                        : `Best ${shown.length} of ${ranked.length} matches`}
+                    {agent ? ' and a workflow' : ''}
                   </p>
-                ) : null}
-                <p className="finder__caption" role="status" aria-live="polite">
-                  {ranked.length === 1
-                    ? 'Best match'
-                    : ranked.length <= shown.length
-                      ? `${ranked.length} matches`
-                      : `Best ${shown.length} of ${ranked.length} matches`}
-                  {agent ? ' and a workflow' : ''}
-                </p>
-              </div>
-              <ul className="finder__list" id={listId} role="listbox" aria-label="Matching skills">
-                {options.map((option, i) => {
-                  const common = {
-                    id: optionId(i),
-                    role: 'option',
-                    'aria-selected': i === active,
-                    onPointerEnter: () => setActive(i),
-                    // Keep focus in the input, so typing can continue.
-                    onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
-                    onClick: () => choose(option),
-                  } as const;
-                  if (option.kind === 'agent') {
-                    const a = option.agent;
+                </div>
+                <ul className="finder__list" id={listId} role="listbox" aria-label="Matching skills">
+                  {options.map((option, i) => {
+                    const common = {
+                      id: optionId(i),
+                      role: 'option',
+                      'aria-selected': i === active,
+                      onPointerEnter: () => {
+                        clearTimeout(hoverTimer.current);
+                        hoverTimer.current = setTimeout(() => setActive(i), HOVER_DELAY_MS);
+                      },
+                      onPointerLeave: () => clearTimeout(hoverTimer.current),
+                      // Keep focus in the input, so typing can continue.
+                      onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
+                      onClick: () => choose(option),
+                    } as const;
+                    if (option.kind === 'agent') {
+                      const a = option.agent;
+                      return (
+                        <li
+                          key={a.id}
+                          {...common}
+                          className={`finder__option finder__option--agent${i === active ? ' finder__option--active' : ''}`}
+                        >
+                          <span className="finder__agent-icon" aria-hidden>
+                            <AgentIcon size={18} />
+                          </span>
+                          <span className="finder__text">
+                            <span className="finder__kicker">Or run the whole workflow</span>
+                            <span className="finder__name">{a.name}</span>
+                            <span className="finder__desc">
+                              {a.steps.length} skills in sequence, pausing for your review, ending with{' '}
+                              {/^[aeiou]/i.test(a.deliverable.name) ? 'an' : 'a'}{' '}
+                              {a.deliverable.name.toLowerCase()}.
+                            </span>
+                          </span>
+                          <span className="finder__area">Agent</span>
+                          <ArrowRightIcon size={15} className="finder__go" />
+                        </li>
+                      );
+                    }
+                    const { skill } = option;
+                    const j = getJurisdiction(skill.jurisdiction);
                     return (
                       <li
-                        key={a.id}
+                        key={skill.id}
                         {...common}
-                        className={`finder__option finder__option--agent${i === active ? ' finder__option--active' : ''}`}
+                        className={`finder__option${i === active ? ' finder__option--active' : ''}`}
                       >
-                        <span className="finder__agent-icon" aria-hidden>
-                          <AgentIcon size={18} />
+                        <span className="finder__juris" title={j.name}>
+                          <JurisdictionFlag id={skill.jurisdiction} size={16} />
+                          <span className="finder__juris-label">{j.short}</span>
                         </span>
                         <span className="finder__text">
-                          <span className="finder__kicker">Or run the whole workflow</span>
-                          <span className="finder__name">{a.name}</span>
-                          <span className="finder__desc">
-                            {a.steps.length} skills in sequence, pausing for your review, ending with{' '}
-                            {/^[aeiou]/i.test(a.deliverable.name) ? 'an' : 'a'}{' '}
-                            {a.deliverable.name.toLowerCase()}.
-                          </span>
+                          <span className="finder__name">{skill.name}</span>
+                          <span className="finder__desc">{skill.description}</span>
                         </span>
-                        <span className="finder__area">Agent</span>
+                        <span className="finder__area">{getCategory(skill.category).name}</span>
                         <ArrowRightIcon size={15} className="finder__go" />
                       </li>
                     );
-                  }
-                  const { skill } = option;
-                  const j = getJurisdiction(skill.jurisdiction);
-                  return (
-                    <li
-                      key={skill.id}
-                      {...common}
-                      className={`finder__option${i === active ? ' finder__option--active' : ''}`}
-                    >
-                      <span className="finder__juris" title={j.name}>
-                        <JurisdictionFlag id={skill.jurisdiction} size={16} />
-                        <span className="finder__juris-label">{j.short}</span>
-                      </span>
-                      <span className="finder__text">
-                        <span className="finder__name">{skill.name}</span>
-                        <span className="finder__desc">{skill.description}</span>
-                      </span>
-                      <span className="finder__area">{getCategory(skill.category).name}</span>
-                      <ArrowRightIcon size={15} className="finder__go" />
-                    </li>
-                  );
-                })}
-              </ul>
-              <div className="finder__foot">
-                {isSituation(query) ? (
-                  <span className="finder__hint finder__hint--carry">
-                    <CheckIcon size={13} />
-                    What you wrote goes into the prompt
-                  </span>
-                ) : (
-                  <span className="finder__hint" aria-hidden>
-                    <kbd>↑</kbd>
-                    <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open
-                  </span>
-                )}
-                <button
-                  type="button"
-                  className="finder__all"
-                  onPointerDown={(e) => e.preventDefault()}
-                  onClick={browse}
-                >
-                  See all matches in the catalogue
-                  <ArrowRightIcon size={14} />
-                </button>
+                  })}
+                </ul>
+                <div className="finder__foot">
+                  {isSituation(query) ? (
+                    <span className="finder__hint finder__hint--carry">
+                      <CheckIcon size={13} />
+                      What you wrote goes into the prompt
+                    </span>
+                  ) : (
+                    <span className="finder__hint" aria-hidden>
+                      <kbd>↑</kbd>
+                      <kbd>↓</kbd> to move · <kbd>Enter</kbd> to open
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    className="finder__all"
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={browse}
+                  >
+                    See all matches in the catalogue
+                    <ArrowRightIcon size={14} />
+                  </button>
+                </div>
               </div>
+              {current?.kind === 'skill' ? (
+                <FinderPreview
+                  kind="skill"
+                  skill={current.skill}
+                  query={query}
+                  onOpen={() => choose(current)}
+                />
+              ) : current?.kind === 'agent' ? (
+                <FinderPreview
+                  kind="agent"
+                  agent={current.agent}
+                  query={query}
+                  onOpen={() => choose(current)}
+                />
+              ) : null}
             </>
           ) : (
             <div className="finder__empty" id={listId} role="listbox" aria-label="Matching skills">
