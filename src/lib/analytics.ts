@@ -328,3 +328,26 @@ export function trackShowcaseAgentOpened(agentId: string): void {
 export function trackFinderBrowse(): void {
   send({ path: 'finder/see-all', title: 'Finder: see all matches', event: true });
 }
+
+/**
+ * An agent's prompt was copied. Fires only after the clipboard write
+ * succeeded. `filled` says whether any of the agent's inputs had an answer or
+ * the finder's situation was carried in; the id comes from the static agent
+ * registry, and nothing typed is ever sent.
+ */
+export function trackAgentPromptCopied(agentId: string, filled = false): void {
+  send({
+    path: `agent-copy${filled ? '-filled' : ''}/${agentId}`,
+    title: `Agent copy${filled ? ' (filled)' : ''}: ${agentId}`,
+    event: true,
+  });
+}
+
+/** "Copy & open in…" for an agent: which agent, which tool, and whether filled. */
+export function trackAgentPromptLaunched(agentId: string, tool: AiToolId, filled = false): void {
+  send({
+    path: `agent-open-${tool}${filled ? '-filled' : ''}/${agentId}`,
+    title: `Agent open in ${tool}${filled ? ' (filled)' : ''}: ${agentId}`,
+    event: true,
+  });
+}

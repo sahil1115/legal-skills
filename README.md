@@ -57,6 +57,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
   - **Acquisition Review** — due diligence red flags → SPA warranties and disclosure → closing checklist → deal committee briefing
   - **Regulatory Change** — horizon scan → obligations register → policy draft → compliance change briefing
   - **Research Memo** — research → citation verification worksheet → memo → supervisor cover note
+- **Fill in an agent once:** every agent has a "Run it on your matter" form, one field per line of its AGENT INPUTS block, with each input's help text and the optional ones marked. Answers are written into the agent's inputs, so every stage uses them and the model never asks twice; long documents are indented so they stay inside their input. The status names any required input still empty, and "Show prompt" previews the filled prompt with your facts highlighted. Open an agent from the finder and your situation comes too, as on a skill, and passes on to any stage's skill opened from the pipeline. Answers live in memory for the tab only, per agent, so switching agents or opening a stage loses nothing
 - **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt with a working Copy button — so a skill can be found by search and read without loading the app. "Fill in your details and run it" opens the skill in the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
 - **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to its skill page, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description. Fill-in answers are never part of the link
@@ -330,7 +331,7 @@ secret.
 **What is measured:** visitors and pageviews; which skills are opened (each
 skill has its own URL, so it appears as its own path); which prompts are copied
 (`copy/<skill-id>`); which prompts are opened in an AI tool and which tool
-(`open-<tool>/<skill-id>`, with `-filled` when details were filled in or the finder's situation was carried in); which skills are shared (`share-link/…`, `share-native/…`);
+(`open-<tool>/<skill-id>`, with `-filled` when details were filled in or the finder's situation was carried in); which agents are copied or opened and in which tool (`agent-copy/<agent-id>`, `agent-open-<tool>/<agent-id>`, with `-filled` when inputs were filled in or a situation carried); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). On the static skill pages: pageviews by path,

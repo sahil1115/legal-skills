@@ -1,7 +1,8 @@
 /**
  * Fill-in support for skill prompts.
  *
- * Every prompt carries an INPUTS block of lines shaped `- Label: <hint>`.
+ * Every skill prompt carries an INPUTS block of lines shaped `- Label: <hint>`,
+ * and every agent prompt an AGENT INPUTS block of the same shape.
  * Rather than ask people to find and hand-edit those placeholders after
  * pasting a long prompt into a chat box, the detail view turns each line into
  * a field and writes the answers back into the same line before copying.
@@ -12,9 +13,14 @@
 
 /** One fillable line of a prompt's INPUTS block. */
 export interface PromptField {
-  /** Stable within a prompt: the line's label, e.g. "Demand or threat". */
+  /** Stable within a prompt: the line's label as written, e.g. "Playbook (optional)". */
   key: string;
+  /** The label as written in the prompt, used when the answer is written back. */
   label: string;
+  /** The label to show, without any "(optional)" marker. */
+  name: string;
+  /** The prompt marks this input "(optional)". */
+  optional: boolean;
   /** The placeholder text without its brackets, shown as a hint. */
   hint: string;
   /** Zero-based line number in the prompt. */
@@ -22,11 +28,23 @@ export interface PromptField {
 }
 
 const FIELD_LINE = /^- ([^:]+): (.*<[^>]+>.*)$/;
+const OPTIONAL = /\s*\(optional\)$/i;
 
-/** The fillable lines of a prompt's INPUTS block, in order. */
-export function promptFields(prompt: string): PromptField[] {
+/** Which block holds the fields: a skill's INPUTS, or an agent's AGENT INPUTS. */
+export type InputsHeader = 'INPUTS' | 'AGENT INPUTS';
+
+/**
+ * The line that opens the inputs block: exactly the header, or the header
+ * followed by a parenthetical note, as agents write it.
+ */
+function headerLine(lines: string[], header: InputsHeader): number {
+  return lines.findIndex((l) => l === header || l.startsWith(`${header} (`));
+}
+
+/** The fillable lines of a prompt's inputs block, in order. */
+export function promptFields(prompt: string, header: InputsHeader = 'INPUTS'): PromptField[] {
   const lines = prompt.split('\n');
-  const start = lines.findIndex((l) => l.trim() === 'INPUTS');
+  const start = headerLine(lines, header);
   if (start < 0) return [];
 
   const fields: PromptField[] = [];
@@ -42,6 +60,8 @@ export function promptFields(prompt: string): PromptField[] {
     fields.push({
       key: label.trim(),
       label: label.trim(),
+      name: label.trim().replace(OPTIONAL, ''),
+      optional: OPTIONAL.test(label.trim()),
       hint: rest.replace(/[<>]/g, '').trim(),
       line: i,
     });
@@ -72,8 +92,12 @@ function formatValue(value: string): string {
  * Unfilled fields keep their placeholder, so the model sees exactly what is
  * still missing and — under the shared safety rules — asks rather than guesses.
  */
-export function fillPrompt(prompt: string, values: FieldValues): string {
-  const fields = promptFields(prompt);
+export function fillPrompt(
+  prompt: string,
+  values: FieldValues,
+  header: InputsHeader = 'INPUTS',
+): string {
+  const fields = promptFields(prompt, header);
   if (fields.length === 0) return prompt;
   const lines = prompt.split('\n');
   for (const field of fields) {
@@ -96,21 +120,21 @@ function situationText(situation: string): string {
   return situation.replace(/\r\n?/g, '\n').trim();
 }
 
-/** The line the situation goes above: the prompt's INPUTS header. */
-function inputsLine(lines: string[]): number {
-  return lines.findIndex((l) => l === 'INPUTS');
-}
 
 /**
  * The prompt with the person's own description of their situation written in
  * directly above its INPUTS block, or at the end if a prompt has none. Apply
  * after `fillPrompt`, so nothing typed here can be mistaken for a field line.
  */
-export function withSituation(prompt: string, situation: string | undefined): string {
+export function withSituation(
+  prompt: string,
+  situation: string | undefined,
+  header: InputsHeader = 'INPUTS',
+): string {
   if (!isFilled(situation)) return prompt;
   const block = `${SITUATION_HEADING}\n${situationText(situation)}`;
   const lines = prompt.split('\n');
-  const at = inputsLine(lines);
+  const at = headerLine(lines, header);
   if (at < 0) return `${prompt.trimEnd()}\n\n${block}`;
   lines.splice(at, 0, block, '');
   return lines.join('\n');
@@ -132,8 +156,9 @@ export function promptSegments(
   prompt: string,
   values: FieldValues,
   situation?: string,
+  header: InputsHeader = 'INPUTS',
 ): PromptSegment[] {
-  const fields = new Map(promptFields(prompt).map((f) => [f.line, f]));
+  const fields = new Map(promptFields(prompt, header).map((f) => [f.line, f]));
   const segments: PromptSegment[] = [];
   const push = (text: string, kind: PromptSegment['kind']) => {
     const last = segments[segments.length - 1];
@@ -141,7 +166,7 @@ export function promptSegments(
     else segments.push({ text, kind });
   };
   const lines = prompt.split('\n');
-  const at = isFilled(situation) ? inputsLine(lines) : -1;
+  const at = isFilled(situation) ? headerLine(lines, header) : -1;
 
   lines.forEach((line, i, all) => {
     if (i === at) {

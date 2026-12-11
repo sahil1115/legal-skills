@@ -3890,6 +3890,7 @@ button.tag:hover {
 }
 
 .situation__label {
+  white-space: nowrap;
   font-size: 11.5px;
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -3898,6 +3899,7 @@ button.tag:hover {
 }
 
 .situation__badge {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -4712,6 +4714,47 @@ button.pipeline__card:hover {
 
 .agent__status:empty {
   display: none;
+}
+
+/* Inputs still needed are named, in the amber of an unfilled placeholder. */
+.agent__status--todo {
+  color: var(--slot-ink);
+}
+
+/* The run box now holds the form: a heading, and fields on a lighter card. */
+.agent__run {
+  gap: 12px;
+  margin: 10px 0 8px;
+}
+
+.agent__run-title {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.agent__run .fill {
+  background: var(--surface);
+}
+
+/* Phones: three nested boxes would leave the fields too narrow. */
+@media (max-width: 640px) {
+  .agent__run {
+    margin-inline: -6px;
+    padding: 14px 12px;
+  }
+  .agent__run .fill,
+  .agent__run .situation {
+    padding: 12px;
+  }
+  .situation__head {
+    gap: 8px;
+  }
+}
+
+.agent__cols .agent__text {
+  margin-top: 14px;
 }
 
 @media (max-width: 640px) {

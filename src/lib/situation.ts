@@ -1,6 +1,6 @@
 /**
  * The situation a person described in the hero finder, carried into the
- * skill they open from it, so the prompt they copy already says what they
+ * skill or agent they open from it, so the prompt they copy already says what they
  * are dealing with and they never type it twice.
  *
  * Kept in memory for the life of the tab, per skill, like the fill-in
@@ -17,6 +17,20 @@ interface Carried {
 }
 
 const carried = new Map<string, Carried>();
+const listeners = new Set<() => void>();
+
+function changed(): void {
+  for (const listener of listeners) listener();
+}
+
+/**
+ * For useSyncExternalStore: an agent panel that is already open picks up a
+ * situation the finder hands it, without remounting.
+ */
+export function subscribeSituations(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 /** Fewer words than this reads as a search ("nda review"), not a situation. */
 const MIN_WORDS = 3;
@@ -35,6 +49,7 @@ export function carrySituation(skillId: string, text: string): void {
   if (!isSituation(seed)) return;
   if (carried.get(skillId)?.seed === seed) return;
   carried.set(skillId, { seed, text: seed });
+  changed();
 }
 
 /** The situation carried into a skill, or undefined when there is none. */
@@ -46,18 +61,20 @@ export function getSituation(skillId: string): string | undefined {
 export function editSituation(skillId: string, text: string): void {
   const current = carried.get(skillId);
   carried.set(skillId, { seed: current?.seed ?? text.trim(), text });
+  changed();
 }
 
 /** Takes the situation out of a skill's prompt. */
 export function dropSituation(skillId: string): void {
-  carried.delete(skillId);
+  if (carried.delete(skillId)) changed();
 }
 
 /**
- * Passes a situation on to a related skill opened from the sheet, unless
- * that skill already has one of its own.
+ * Passes a situation on to a related skill opened from the sheet, or to a
+ * stage skill opened from an agent, unless it already has one of its own.
  */
 export function shareSituation(fromText: string | undefined, toSkillId: string): void {
   if (!fromText || fromText.trim() === '' || carried.has(toSkillId)) return;
   carried.set(toSkillId, { seed: fromText.trim(), text: fromText });
+  changed();
 }

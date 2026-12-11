@@ -16,7 +16,8 @@ import {
   type FieldValues,
 } from '../lib/fill';
 import { dropSituation, editSituation, getSituation, shareSituation } from '../lib/situation';
-import { GrowingTextarea, PromptFields } from './PromptFields';
+import { PromptFields } from './PromptFields';
+import { SituationCard } from './SituationCard';
 import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import { LaunchMenu } from './LaunchMenu';
 import type { AiTool } from '../data/aiTools';
@@ -814,57 +815,6 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </button>
         </footer>
       </div>
-    </div>
-  );
-}
-
-interface SituationCardProps {
-  text: string;
-  /** How many fill-in details the skill has, to say what else would help. */
-  fieldCount: number;
-  onChange: (text: string) => void;
-  onRemove: () => void;
-}
-
-/**
- * What the visitor described in the finder, already written into the prompt.
- * Sits first in the sheet, so the first thing they see is their own matter
- * and that the prompt is ready to run, not an empty form.
- */
-function SituationCard({ text, fieldCount, onChange, onRemove }: SituationCardProps) {
-  const inPrompt = isFilled(text);
-  return (
-    <div className={`situation${inPrompt ? '' : ' situation--empty'}`}>
-      <div className="situation__head">
-        <label className="situation__label" htmlFor="situation-text">
-          Your situation
-        </label>
-        {inPrompt && (
-          <span className="situation__badge">
-            <CheckIcon size={12} />
-            In the prompt
-          </span>
-        )}
-        <button type="button" className="link-btn situation__remove" onClick={onRemove}>
-          Remove
-        </button>
-      </div>
-      <GrowingTextarea
-        id="situation-text"
-        className="situation__input"
-        value={text}
-        placeholder="Describe what happened, who is involved and what you need"
-        describedBy="situation-note"
-        onChange={onChange}
-      />
-      <p className="situation__note" id="situation-note">
-        Taken from what you typed in the finder and written into the prompt above its inputs. Add
-        any facts you have.{' '}
-        {fieldCount > 0
-          ? `The ${fieldCount} details below sharpen the answer; the model asks about anything missing.`
-          : 'The model asks about anything missing.'}{' '}
-        It stays in this tab, and shared links leave it out.
-      </p>
     </div>
   );
 }

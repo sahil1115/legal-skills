@@ -121,6 +121,7 @@ export function HeroFinder({
     setDismissed(true);
     if (option.kind === 'agent') {
       trackFinderAgentOpened(option.agent.id);
+      carrySituation(option.agent.id, query);
       onOpenAgent(option.agent.id);
     } else {
       trackFinderResultOpened(option.skill);

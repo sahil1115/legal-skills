@@ -111,6 +111,8 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
 | Event | `finder/see-all` | `Finder: see all matches` | Finder handed off to the catalogue |
+| Event | `agent-copy/agent-breach-response` | `Agent copy: …` | An agent's prompt copied; `agent-copy-filled/…` when any input was answered or the finder's situation carried in (neither is ever sent) |
+| Event | `agent-open-claude/agent-breach-response` | `Agent open in claude: …` | "Copy & open in…" for an agent; `-filled` as above |
 | Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
 | Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Try this skill" in the worked examples |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
@@ -131,6 +133,7 @@ never a path or query string.
 | How many pageviews | **Dashboard → pageviews** |
 | Which skills people open | **Paths**, filter `#` — each skill is its own path |
 | Which skills people copy | **Paths**, filter `copy` (`copy-filled/` for copies with answers filled in) |
+| Which agents people run | **Paths**, filter `agent-copy` and `agent-open-` (`-filled` for runs with their facts in) |
 | Which skills people share | **Paths**, filter `share-` |
 | Which practice areas people browse into | **Paths**, filter `shelf/` |
 | Which download SKILL.md | **Paths**, filter `download-skill-md/` |

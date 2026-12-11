@@ -9,7 +9,12 @@ interface PromptFieldsProps {
   inputs: SkillInput[];
   onChange: (key: string, value: string) => void;
   onClear: () => void;
+  /** Overrides the opening line, e.g. for an agent's once-only inputs. */
+  intro?: string;
 }
+
+const DEFAULT_INTRO =
+  'Type or paste your facts. Each answer replaces its placeholder in the prompt, and anything left blank stays as a placeholder for the model to ask about.';
 
 /** Tallest a field grows before it scrolls, so a pasted contract stays usable. */
 const MAX_FIELD_HEIGHT = 260;
@@ -18,20 +23,24 @@ const MAX_FIELD_HEIGHT = 260;
  * The fill-in form: one field per line of the prompt's INPUTS block. Answers
  * are written into the prompt in place of the placeholders when it is copied.
  */
-export function PromptFields({ fields, values, inputs, onChange, onClear }: PromptFieldsProps) {
+export function PromptFields({
+  fields,
+  values,
+  inputs,
+  onChange,
+  onClear,
+  intro = DEFAULT_INTRO,
+}: PromptFieldsProps) {
   const id = useId();
   const filled = fields.filter((f) => isFilled(values[f.key])).length;
 
-  const describe = (label: string) =>
-    inputs.find((i) => i.name.toLowerCase() === label.toLowerCase())?.description;
+  const describe = (name: string) =>
+    inputs.find((i) => i.name.toLowerCase() === name.toLowerCase())?.description;
 
   return (
     <div className="fill">
       <div className="fill__head">
-        <p className="fill__intro">
-          Type or paste your facts. Each answer replaces its placeholder in the prompt, and anything
-          left blank stays as a placeholder for the model to ask about.
-        </p>
+        <p className="fill__intro">{intro}</p>
         <div className="fill__status">
           <span className="fill__progress" aria-live="polite">
             <span className="fill__meter" aria-hidden>
@@ -53,11 +62,12 @@ export function PromptFields({ fields, values, inputs, onChange, onClear }: Prom
       <div className="fill__fields">
         {fields.map((field, i) => {
           const fieldId = `${id}-${i}`;
-          const help = describe(field.label);
+          const help = describe(field.name);
           return (
             <div className="fill__field" key={field.key}>
               <label className="fill__label" htmlFor={fieldId}>
-                {field.label}
+                {field.name}
+                {field.optional && <span className="deflist__optional">optional</span>}
                 {isFilled(values[field.key]) && <span className="fill__tick" aria-hidden />}
               </label>
               {help && (

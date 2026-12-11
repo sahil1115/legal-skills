@@ -1,11 +1,35 @@
-import { useCallback, useMemo, useState, type CSSProperties } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import type { Agent, SkillSummary } from '../types/skill';
 import { agentSkills, composeAgentPrompt } from '../data/agents';
 import { getFullSkill, getSkill, useDetailsState } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
 import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
 import type { AiTool } from '../data/aiTools';
+import {
+  fillPrompt,
+  isFilled,
+  promptFields,
+  promptSegments,
+  withSituation,
+  type FieldValues,
+} from '../lib/fill';
+import {
+  dropSituation,
+  editSituation,
+  getSituation,
+  shareSituation,
+  subscribeSituations,
+} from '../lib/situation';
+import { trackAgentPromptCopied, trackAgentPromptLaunched } from '../lib/analytics';
 import { LaunchMenu } from './LaunchMenu';
+import { PromptFields } from './PromptFields';
+import { SituationCard } from './SituationCard';
 import { JurisdictionFlag } from './Flag';
 import {
   AgentIcon,
@@ -22,10 +46,24 @@ interface AgentPanelProps {
   onOpenSkill: (skill: SkillSummary) => void;
 }
 
+/** The block of an agent prompt that holds its once-only inputs. */
+const HEADER = 'AGENT INPUTS';
+
 /**
- * A built agent: its stages as a pipeline of the skills it runs, what it needs
- * and returns, and the one prompt to copy — with or without a review pause
- * after each stage.
+ * Answers to each agent's inputs, kept in memory for the life of the tab so
+ * switching agents, or opening a stage's skill and coming back, loses
+ * nothing. Deliberately not localStorage: these are client facts and must not
+ * outlive the session or reach disk.
+ */
+const drafts = new Map<string, FieldValues>();
+
+const AGENT_FORM_INTRO =
+  'Give the agent your facts once. Each answer is written into its inputs and used by every stage. Paste documents in full. Anything left blank, the agent asks for before it relies on it.';
+
+/**
+ * A built agent: its stages as a pipeline of the skills it runs, a form for
+ * the facts it needs once, and the one prompt to copy — with or without a
+ * review pause after each stage.
  */
 export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
   const [checkpoints, setCheckpoints] = useState(true);
@@ -33,12 +71,49 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
   const { copy, status } = useCopyToClipboard();
 
   const skills = useMemo(() => agentSkills(agent, getSkill), [agent]);
-  // The prompt needs each skill's full text, which arrives just after the page.
+
+  // The form comes from the agent's own intro, so it is usable at once; the
+  // full prompt needs each skill's text, which arrives just after the page.
+  const fields = useMemo(() => promptFields(agent.intro, HEADER), [agent.intro]);
+  const [values, setValuesState] = useState<FieldValues>(() => drafts.get(agent.id) ?? {});
+  const setValues = useCallback(
+    (next: FieldValues) => {
+      drafts.set(agent.id, next);
+      setValuesState(next);
+    },
+    [agent.id],
+  );
+  const filledCount = fields.filter((f) => isFilled(values[f.key])).length;
+  const missingRequired = fields.filter((f) => !f.optional && !isFilled(values[f.key]));
+
+  // What they described in the finder, if the agent was opened from it.
+  const situation = useSyncExternalStore(subscribeSituations, () => getSituation(agent.id));
+  const hasSituation = isFilled(situation);
+  const personalised = filledCount > 0 || hasSituation;
+
   const ready = useDetailsState() === 'ready';
-  const prompt = useMemo(
+  const template = useMemo(
     () => (ready ? composeAgentPrompt(agent, getFullSkill, { checkpoints }) : null),
     [agent, checkpoints, ready],
   );
+  const prompt = useMemo(
+    () =>
+      template === null
+        ? null
+        : withSituation(fillPrompt(template, values, HEADER), situation, HEADER),
+    [template, values, situation],
+  );
+  const segments = useMemo(
+    () => (template === null || !showPrompt ? [] : promptSegments(template, values, situation, HEADER)),
+    [template, values, situation, showPrompt],
+  );
+
+  const handleCopy = useCallback(() => {
+    if (!prompt) return;
+    void copy(prompt).then((ok) => {
+      if (ok) trackAgentPromptCopied(agent.id, personalised);
+    });
+  }, [prompt, copy, agent.id, personalised]);
 
   // Same hand-off as a skill: copy inside the click, then the tool's tab opens.
   const [launched, setLaunched] = useState<{ agentId: string; tool: AiTool } | null>(null);
@@ -46,11 +121,43 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
   const handleLaunch = useCallback(
     (tool: AiTool) => {
       if (!prompt) return;
-      if (copyTextSync(prompt)) setLaunched({ agentId: agent.id, tool });
-      else void copy(prompt).then((ok) => ok && setLaunched({ agentId: agent.id, tool }));
+      const done = () => {
+        trackAgentPromptLaunched(agent.id, tool.id, personalised);
+        setLaunched({ agentId: agent.id, tool });
+      };
+      if (copyTextSync(prompt)) done();
+      else void copy(prompt).then((ok) => ok && done());
     },
-    [prompt, copy, agent.id],
+    [prompt, copy, agent.id, personalised],
   );
+
+  // A stage opened from the pipeline is the same matter: its skill gets the
+  // situation too.
+  const openStage = useCallback(
+    (skill: SkillSummary) => {
+      shareSituation(situation, skill.id);
+      onOpenSkill(skill);
+    },
+    [situation, onOpenSkill],
+  );
+
+  const runStatus = launchedTool
+    ? `Copied. In ${launchedTool.name}, paste it into a new chat and send.${
+        checkpoints ? ' It will stop after stage 1 for your review.' : ''
+      }`
+    : status === 'copied'
+      ? 'Copied. Paste it into a new chat in the AI tool you use.'
+      : status === 'error'
+        ? 'Copy failed. Open "Show prompt", select the text and copy it by hand.'
+        : missingRequired.length > 0 && personalised
+          ? `${hasSituation && filledCount === 0 ? 'Your situation is in the prompt. ' : ''}Still needed: ${missingRequired
+              .map((f) => f.name)
+              .join(', ')}. The agent will ask for ${missingRequired.length === 1 ? 'it' : 'them'} first.`
+          : filledCount > 0
+            ? `${filledCount} of ${fields.length} inputs are in the prompt. Ready to run.`
+            : hasSituation
+              ? 'Your situation is in the prompt. Ready to run.'
+              : '';
 
   return (
     <article className="agent" aria-labelledby={`${agent.id}-title`}>
@@ -86,7 +193,7 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
               <button
                 type="button"
                 className="pipeline__card"
-                onClick={() => onOpenSkill(skill)}
+                onClick={() => openStage(skill)}
                 aria-label={`Stage ${i + 1}: ${skill.name}. Open skill`}
               >
                 <span className="pipeline__top">
@@ -133,47 +240,33 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
         </li>
       </ol>
 
-      <div className="agent__cols">
-        <section>
-          <h4 className="section__label">You provide once</h4>
-          <ul className="agent__list">
-            {agent.inputs.map((input) => (
-              <li key={input.name}>
-                <strong>{input.name}</strong>
-                {!input.required && <span className="deflist__optional">optional</span>} —{' '}
-                {input.description}
-              </li>
-            ))}
-          </ul>
-        </section>
-        <section>
-          <h4 className="section__label">You get back</h4>
-          <ul className="agent__list">
-            {agent.outputs.map((output) => (
-              <li key={output.name}>
-                <strong>{output.name}</strong> — {output.description}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+      {/* The work itself, straight after the pipeline: the facts once, then run. */}
+      <section className="agent__run" aria-labelledby={`${agent.id}-run`}>
+        <h4 className="agent__run-title" id={`${agent.id}-run`}>
+          Run it on your matter
+        </h4>
 
-      <h4 className="section__label">When to use it</h4>
-      <p className="agent__text">{agent.whenToUse}</p>
+        {situation !== undefined && (
+          <SituationCard
+            text={situation}
+            fieldCount={fields.length}
+            fieldNoun="inputs"
+            onChange={(text) => editSituation(agent.id, text)}
+            onRemove={() => dropSituation(agent.id)}
+          />
+        )}
 
-      <h4 className="section__label">Example</h4>
-      <div className="example">
-        <div className="example__row">
-          <div className="example__label">Scenario</div>
-          <p className="example__text">{agent.example.scenario}</p>
-        </div>
-        <div className="example__row">
-          <div className="example__label">What you get back</div>
-          <p className="example__text">{agent.example.result}</p>
-        </div>
-      </div>
+        {fields.length > 0 && (
+          <PromptFields
+            fields={fields}
+            values={values}
+            inputs={agent.inputs}
+            intro={AGENT_FORM_INTRO}
+            onChange={(key, value) => setValues({ ...values, [key]: value })}
+            onClear={() => setValues({})}
+          />
+        )}
 
-      <div className="agent__run">
         <label className="switch">
           <input
             type="checkbox"
@@ -194,7 +287,7 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
           <button
             type="button"
             className={`btn ${status === 'copied' ? 'btn--copied' : 'btn--secondary'}`}
-            onClick={() => prompt && void copy(prompt)}
+            onClick={handleCopy}
             disabled={!prompt}
           >
             {status === 'copied' ? <CheckIcon /> : <CopyIcon />}
@@ -202,9 +295,11 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
               ? 'Copied'
               : status === 'error'
                 ? 'Copy failed'
-                : prompt
-                  ? 'Copy agent prompt'
-                  : 'Loading prompt…'}
+                : !prompt
+                  ? 'Loading prompt…'
+                  : personalised
+                    ? 'Copy your agent prompt'
+                    : 'Copy agent prompt'}
           </button>
           <button
             type="button"
@@ -215,24 +310,75 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
             {showPrompt ? 'Hide prompt' : 'Show prompt'}
           </button>
         </div>
-        <p className="agent__status" role="status" aria-live="polite">
-          {launchedTool
-            ? `Copied. In ${launchedTool.name}, paste it into a new chat and send.${
-                checkpoints ? ' It will stop after stage 1 for your review.' : ''
-              }`
-            : ''}
+        <p
+          className={`agent__status${missingRequired.length > 0 && personalised && !launchedTool && status === 'idle' ? ' agent__status--todo' : ''}`}
+          role="status"
+          aria-live="polite"
+        >
+          {runStatus}
         </p>
         {showPrompt && (
           <div className="prompt">
             <div className="prompt__head">
               <span className="prompt__head-label">
-                One prompt, {skills.length} skills, shared legal-safety rules included once. Works
-                with any LLM.
+                {personalised ? (
+                  <>
+                    <span className="prompt__key prompt__key--filled">Your facts</span>
+                    <span className="prompt__key prompt__key--empty">Still to fill</span>
+                  </>
+                ) : (
+                  `One prompt, ${skills.length} skills, shared legal-safety rules included once. Works with any LLM.`
+                )}
               </span>
             </div>
-            <pre className="prompt__code">{prompt ?? 'Loading prompt…'}</pre>
+            <pre className="prompt__code">
+              {template === null
+                ? 'Loading prompt…'
+                : segments.map((seg, i) =>
+                    seg.kind === 'filled' ? (
+                      <mark className="prompt__filled" key={i}>
+                        {seg.text}
+                      </mark>
+                    ) : seg.kind === 'empty' ? (
+                      <span className="prompt__slot" key={i}>
+                        {seg.text}
+                      </span>
+                    ) : (
+                      seg.text
+                    ),
+                  )}
+            </pre>
           </div>
         )}
+      </section>
+
+      <div className="agent__cols">
+        <section>
+          <h4 className="section__label">You get back</h4>
+          <ul className="agent__list">
+            {agent.outputs.map((output) => (
+              <li key={output.name}>
+                <strong>{output.name}</strong> — {output.description}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <section>
+          <h4 className="section__label">When to use it</h4>
+          <p className="agent__text">{agent.whenToUse}</p>
+        </section>
+      </div>
+
+      <h4 className="section__label">Example</h4>
+      <div className="example">
+        <div className="example__row">
+          <div className="example__label">Scenario</div>
+          <p className="example__text">{agent.example.scenario}</p>
+        </div>
+        <div className="example__row">
+          <div className="example__label">What you get back</div>
+          <p className="example__text">{agent.example.result}</p>
+        </div>
       </div>
 
       <div className="disclaimer">
