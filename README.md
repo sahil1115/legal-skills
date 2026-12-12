@@ -59,7 +59,8 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
   - **Research Memo** — research → citation verification worksheet → memo → supervisor cover note
 - **Run it straight from the finder:** on wide screens the finder's results come with a preview pane for the highlighted one: its jurisdiction, review status and what it gives back, then its prompt with what you typed already written in and highlighted. "Copy & open in…" works from there, so a visitor goes from describing a situation to a running prompt without leaving the hero. What it copies is exactly what the skill sheet would, including any situation edits or fill-in answers made there earlier. Arrow keys or a resting pointer move the preview; an agent shows its stages and opens on the Agents tab
 - **Fill in an agent once:** every agent has a "Run it on your matter" form, one field per line of its AGENT INPUTS block, with each input's help text and the optional ones marked. Answers are written into the agent's inputs, so every stage uses them and the model never asks twice; long documents are indented so they stay inside their input. The status names any required input still empty, and "Show prompt" previews the filled prompt with your facts highlighted. Open an agent from the finder and your situation comes too, as on a skill, and passes on to any stage's skill opened from the pipeline. Answers live in memory for the tab only, per agent, so switching agents or opening a stage loses nothing
-- **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt with a working Copy button — so a skill can be found by search and read without loading the app. "Fill in your details and run it" opens the skill in the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
+- **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt — so a skill can be found by search and read without loading the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
+- **Run a skill from its own page:** someone arriving from a search engine or a shared link can use the skill right there. A composer beside the title takes their situation in their own words (or the skill's example, in one click), with the skill's own fields for anyone who wants to add more. The prompt on the page updates as they type, and one click copies it and opens ChatGPT, Claude, Copilot, Gemini, Le Chat or Perplexity. The prompt is the one the app would produce: the page's small script (`src/skill-page/main.ts`) is bundled from the app's own prompt code. What is typed stays in the form: never stored, put in a link or sent to analytics
 - **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to its skill page, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
@@ -200,6 +201,7 @@ src/
 │   ├── export.ts           # SKILL.md / JSON transforms + download
 │   ├── fill.ts             # Fill-in fields parsed from a prompt's INPUTS block, and the carried situation
 │   ├── situation.ts        # The finder's text, carried in memory into the skill opened from it
+│   ├── clipboard.ts        # Synchronous copy, shared by the app and the skill pages
 │   ├── handoff.ts          # The prompt a person runs, their in-memory answers, and the paste hint
 │   └── analytics.ts        # Optional GoatCounter hits; no-ops when unconfigured
 ├── hooks/
@@ -208,6 +210,7 @@ src/
 │   ├── useSkillRoute.ts    # Hash routing, Back/Forward correctness
 │   └── useCopyToClipboard.ts
 ├── components/             # PageTop.tsx, WorkedExamples.tsx and AgentShowcase.tsx are shared with the pre-render
+├── skill-page/main.ts      # The composer on the static skill pages; bundled without React by build-share-pages.mjs
 ├── prerender.tsx           # The page above the catalogue rendered to HTML at build time
 ├── index.css               # Design tokens and all styles
 └── App.tsx
@@ -337,7 +340,9 @@ skill has its own URL, so it appears as its own path); which prompts are copied
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). On the static skill pages: pageviews by path,
-prompt copies (`page-copy/<skill-id>`) and clicks through to the app
+prompt copies (`page-copy/<skill-id>`), prompts opened in an AI tool
+(`page-run-<tool>/<skill-id>`, as well as the usual `open-<tool>/…`), both with
+`-filled` when the visitor had written something of their own, and clicks through to the app
 (`page-open/<skill-id>`). Hit titles carry the skill's jurisdiction and
 category — `AI Act Classifier (eu / regulatory)` — so "which jurisdictions and
 practice areas do people care about" is readable straight from the dashboard.

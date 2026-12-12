@@ -16,6 +16,7 @@
   --accent: #14584a;
   --accent-hover: #0f453a;
   --accent-soft: #e8f0ed;
+  --accent-soft-strong: #d3e3dd;
   --accent-ink: #0d3d33;
   --on-accent: #ffffff;
   --slot-bg: #fbf0d9;
@@ -47,6 +48,7 @@
   --accent: #63b8a1;
   --accent-hover: #7cc9b3;
   --accent-soft: #1d302b;
+  --accent-soft-strong: #26433b;
   --accent-ink: #a5dccc;
   --on-accent: #0c221c;
   --slot-bg: #3a2e17;
@@ -163,9 +165,270 @@ a {
   text-decoration: underline;
 }
 
+/* The composer sits beside the title, so the first screen both says what the
+   skill is and runs it. */
 .hero {
-  padding: 22px 0 30px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'intro run' 'facts run';
+  column-gap: 56px;
+  padding: 22px 0 36px;
   border-bottom: 1px solid var(--border);
+}
+
+.hero__intro {
+  grid-area: intro;
+}
+
+.hero__facts {
+  grid-area: facts;
+}
+
+.gets {
+  margin-top: 26px;
+}
+
+.gets__title {
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.gets ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 20px;
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink-secondary);
+}
+
+.gets li::before {
+  content: '✓';
+  margin-right: 7px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- composer */
+
+.run {
+  grid-area: run;
+  align-self: start;
+  padding: 20px 22px 16px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  scroll-margin-top: 74px;
+}
+
+.run__head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.run__head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 19px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.link {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: 600 13.5px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.run__box {
+  display: block;
+  width: 100%;
+  padding: 10px 13px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font: 15px/1.55 var(--font-sans);
+  resize: none;
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+#situation {
+  min-height: 108px;
+}
+
+.run__box::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.run__box:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.run__more {
+  margin-top: 12px;
+}
+
+.run__more summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 560;
+  color: var(--ink-secondary);
+}
+
+.run__more summary span {
+  margin-left: 4px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.run__fields {
+  display: grid;
+  gap: 14px;
+  max-height: 340px;
+  margin-top: 10px;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.run__fields label {
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.run__fields p {
+  margin: 1px 0 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.run__fields .run__box {
+  font-size: 14.5px;
+}
+
+.run__label {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 620;
+}
+
+.tools {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 14.5px;
+  font-weight: 620;
+  text-decoration: none;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.tool svg {
+  opacity: 0.65;
+}
+
+/* Solid once there is something of theirs to run, and for the tool used last. */
+.run[data-filled='true'] .tool,
+.tool--last,
+.tool:hover {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.run[data-filled='true'] .tool:hover,
+.tool--last:hover {
+  background: var(--accent-hover);
+}
+
+.run__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 40px;
+  margin-top: 12px;
+}
+
+.run__foot p {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.run__foot p[data-tone='sent'] {
+  color: var(--accent-ink);
+  font-weight: 560;
+}
+
+.run__foot p[data-tone='error'] {
+  color: var(--slot-ink);
+  font-weight: 560;
+}
+
+.run__foot .btn {
+  flex: none;
+}
+
+/* Narrow screens only: shown once the composer has scrolled away. */
+.run-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 6;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.run-bar .btn {
+  width: 100%;
+}
+
+@media (min-width: 921px) {
+  .run-bar {
+    display: none;
+  }
 }
 
 .chips {
@@ -217,14 +480,6 @@ h1 {
   font-size: 18px;
   line-height: 1.55;
   color: var(--ink-secondary);
-}
-
-.cta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 26px;
 }
 
 .btn {
@@ -279,12 +534,6 @@ h1 {
   color: var(--accent-ink);
 }
 
-.cta__note {
-  margin-top: 12px;
-  font-size: 13px;
-  color: var(--ink-muted);
-}
-
 .facts {
   display: flex;
   flex-wrap: wrap;
@@ -309,8 +558,8 @@ h1 {
 
 .grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 470px);
-  gap: 48px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 56px;
   padding: 34px 0 20px;
 }
 
@@ -531,6 +780,21 @@ h2 {
   color: var(--slot-ink);
 }
 
+.yours {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: var(--accent-soft-strong);
+  color: var(--accent-ink);
+}
+
+.prompt__app {
+  display: block;
+  margin-top: 9px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
 .prompt__foot {
   padding: 12px 14px;
   border-top: 1px solid var(--border);
@@ -691,6 +955,20 @@ h2 {
 /* ---------------------------------------------------------------- small screens */
 
 @media (max-width: 920px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'intro' 'run' 'facts';
+  }
+  .run {
+    margin-top: 22px;
+  }
+  .run__fields {
+    max-height: none;
+  }
+  /* Room for the run bar at the foot of the page. */
+  .foot {
+    padding-bottom: 96px;
+  }
   .grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 34px;
@@ -715,13 +993,26 @@ h2 {
   .lede {
     font-size: 16.5px;
   }
-  .cta .btn {
-    flex: 1 1 100%;
+  .run {
+    padding: 16px 16px 12px;
+  }
+  .run__head h2 {
+    font-size: 17.5px;
+  }
+  /* 16px stops iOS zooming the page when a box takes focus. */
+  .run__box,
+  .run__fields .run__box {
+    font-size: 16px;
+  }
+  .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn,
+  .tool,
+  .run__box,
   .card {
     transition: none;
   }

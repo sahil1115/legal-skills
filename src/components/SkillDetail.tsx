@@ -18,7 +18,8 @@ import { NO_VALUES, pasteHint, runPrompt, skillDrafts as drafts } from '../lib/h
 import { dropSituation, editSituation, getSituation, shareSituation } from '../lib/situation';
 import { PromptFields } from './PromptFields';
 import { SituationCard } from './SituationCard';
-import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { copyTextSync } from '../lib/clipboard';
 import { LaunchMenu } from './LaunchMenu';
 import type { AiTool } from '../data/aiTools';
 import { useDialog } from '../hooks/useDialog';

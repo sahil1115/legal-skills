@@ -11,8 +11,10 @@
  * link-preview crawlers see. These pages are plain HTML at real paths, so a
  * skill can be found by search, previews with its own name when shared, and
  * reads in full without loading the app: what it does, what you provide, what
- * you get back, an example, its sources, and the complete prompt with a
- * working Copy button. "Fill in your details" opens the skill in the app.
+ * you get back, an example, its sources and the complete prompt. It also runs
+ * there: the composer at the top writes the visitor's situation into the
+ * prompt and opens it in their AI tool. That script is src/skill-page/main.ts,
+ * bundled here from the app's own prompt code.
  *
  * The absolute site URL is read from the built `dist/index.html` (its og:url),
  * which vite.config.ts fills in from VITE_SITE_URL, so it is set in one place.
@@ -22,7 +24,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createServer } from 'vite';
+import { build, createServer } from 'vite';
 
 const DIST = 'dist';
 const OUT = join(DIST, 's');
@@ -43,6 +45,8 @@ const { jurisdictions, getJurisdiction } = await server.ssrLoadModule('/src/data
 const { categories, getCategory } = await server.ssrLoadModule('/src/data/categories.ts');
 const { composePrompt } = await server.ssrLoadModule('/src/data/safety.ts');
 const { DEFAULT_DISCLAIMER } = await server.ssrLoadModule('/src/data/disclaimer.ts');
+const { promptFields } = await server.ssrLoadModule('/src/lib/fill.ts');
+const { AI_TOOLS } = await server.ssrLoadModule('/src/data/aiTools.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -92,68 +96,23 @@ function formatDate(iso) {
 
 // The app's scale mark, so the pages carry the same brand.
 const MARK = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M7 21h10M6 7l-3 7h6L6 7zM18 7l-3 7h6l-3-7z"/><path d="M3 14a3 3 0 0 0 6 0M15 14a3 3 0 0 0 6 0M5 7l7-2 7 2"/></svg>`;
+const LAUNCH_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>`;
 const COPY_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>`;
 
 // ------------------------------------------------------------ shared assets
 
 const css = await readFile('scripts/skill-page.css', 'utf8');
 
-const js = `// Copy buttons and privacy-safe counts for the static skill pages.
-(function () {
-  var skill = document.body.getAttribute('data-skill');
-  function count(path, title) {
-    try {
-      if (window.goatcounter && window.goatcounter.count)
-        window.goatcounter.count({ path: path, title: title, event: true });
-    } catch (e) {}
-  }
-  function legacyCopy(text) {
-    var el = document.createElement('textarea');
-    el.value = text;
-    el.setAttribute('readonly', '');
-    el.style.position = 'fixed';
-    el.style.top = '-1000px';
-    document.body.appendChild(el);
-    el.select();
-    el.setSelectionRange(0, text.length);
-    var ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) {}
-    document.body.removeChild(el);
-    return ok;
-  }
-  var source = document.getElementById('prompt');
-  var status = document.getElementById('copy-status');
-  document.querySelectorAll('[data-copy]').forEach(function (button) {
-    var label = button.querySelector('[data-label]');
-    var idle = label ? label.textContent : '';
-    button.addEventListener('click', function () {
-      var text = source ? source.textContent : '';
-      var done = function (ok) {
-        button.setAttribute('data-state', ok ? 'copied' : 'error');
-        if (label) label.textContent = ok ? 'Copied' : 'Copy failed';
-        if (status)
-          status.textContent = ok
-            ? 'Prompt copied. Paste it into the AI tool you use, then replace each <placeholder> with your facts.'
-            : 'Copy failed. Select the prompt text and copy it by hand.';
-        if (ok && skill) count('page-copy/' + skill, 'Copy from skill page: ' + skill);
-        setTimeout(function () {
-          button.removeAttribute('data-state');
-          if (label) label.textContent = idle;
-        }, 2200);
-      };
-      if (legacyCopy(text)) return done(true);
-      if (navigator.clipboard && navigator.clipboard.writeText)
-        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-      else done(false);
-    });
-  });
-  document.querySelectorAll('[data-open-app]').forEach(function (link) {
-    link.addEventListener('click', function () {
-      if (skill) count('page-open/' + skill, 'Open in app from skill page: ' + skill);
-    });
-  });
-})();
-`;
+const bundle = await build({
+  configFile: false,
+  logLevel: 'error',
+  publicDir: false,
+  build: {
+    write: false,
+    lib: { entry: 'src/skill-page/main.ts', formats: ['iife'], name: 'skillPage' },
+  },
+});
+const js = [bundle].flat()[0].output.find((file) => file.type === 'chunk').code;
 
 const fingerprint = (text) => createHash('sha1').update(text).digest('hex').slice(0, 10);
 const CSS_FILE = `page.css?v=${fingerprint(css)}`;
@@ -251,6 +210,54 @@ function promptHtml(text) {
   return escape(text).replace(/&lt;([^\n]{1,220}?)&gt;/g, '<span class="slot">&lt;$1&gt;</span>');
 }
 
+/**
+ * The composer: what they are dealing with, the skill's own fields for anyone
+ * who wants to add more, and one button per AI tool. Each tool link is its
+ * plain new-chat page; the prompt travels by clipboard only.
+ */
+function composer(skill) {
+  const fields = promptFields(skill.prompt);
+  const help = new Map(skill.inputs.map((i) => [i.name.toLowerCase(), i.description]));
+  return `<section class="run" id="run" aria-labelledby="run-title">
+          <div class="run__head">
+            <h2 id="run-title">Run it on your situation</h2>
+            <button type="button" class="link" data-example="${escape(skill.example.scenario)}">Try an example</button>
+            <button type="button" class="link" data-clear hidden>Clear</button>
+          </div>
+          <label class="sr-only" for="situation">Describe your situation</label>
+          <textarea id="situation" class="run__box" rows="4" autocomplete="off" placeholder="Describe it in your own words: who is involved, what happened, dates and amounts."></textarea>
+${
+  fields.length
+    ? `          <details class="run__more">
+            <summary>Add details for a sharper answer <span data-progress>0 of ${fields.length}</span></summary>
+            <div class="run__fields">
+${fields
+  .map((f, i) => {
+    const text = help.get(f.name.toLowerCase());
+    return `              <div>
+                <label for="f${i}">${escape(f.name)}${f.optional ? '<span class="defs__opt">optional</span>' : ''}</label>
+${text ? `                <p id="h${i}">${escape(text)}</p>\n` : ''}                <textarea id="f${i}" class="run__box" rows="1" autocomplete="off" data-key="${escape(f.key)}" placeholder="${escape(f.hint)}"${text ? ` aria-describedby="h${i}"` : ''}></textarea>
+              </div>`;
+  })
+  .join('\n')}
+            </div>
+          </details>
+`
+    : ''
+}          <p class="run__label" id="run-tools">Copy your prompt and open it in</p>
+          <div class="tools" role="group" aria-labelledby="run-tools">
+${AI_TOOLS.map(
+  (tool) =>
+    `            <a class="tool" href="${escape(tool.url)}" target="_blank" rel="noopener noreferrer" data-tool="${tool.id}">${escape(tool.name)}${LAUNCH_ICON}</a>`,
+).join('\n')}
+          </div>
+          <div class="run__foot">
+            <p id="run-status" role="status" aria-live="polite">Free, no sign-up. What you type stays on this page.</p>
+            <button type="button" class="btn btn--secondary btn--small" data-copy>${COPY_ICON}<span data-label>Just copy</span></button>
+          </div>
+        </section>`;
+}
+
 // ------------------------------------------------------------ skill page
 
 function skillPage(skill) {
@@ -261,7 +268,6 @@ function skillPage(skill) {
   const app = `${root}#${skill.id}`;
   const prompt = composePrompt(skill);
   const [reviewLabel, reviewText] = REVIEW[skill.reviewStatus] ?? REVIEW.unverified;
-  const required = skill.inputs.filter((i) => i.required).length;
 
   const related = (skill.relatedSkills ?? []).map((id) => byId.get(id)).filter(Boolean);
   const shown = new Set([skill.id, ...related.map((s) => s.id)]);
@@ -308,7 +314,7 @@ function skillPage(skill) {
     root,
     jsonLd,
   })}
-  <body data-skill="${escape(skill.id)}">${topbar(root)}
+  <body data-skill="${escape(skill.id)}" data-label="${escape(`${skill.name} (${skill.jurisdiction} / ${skill.category})`)}">${topbar(root)}
     <main class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href="${root}">Legal Skills</a><span aria-hidden="true">/</span>
@@ -317,27 +323,31 @@ function skillPage(skill) {
         <a href="${root}s/#j-${j.id}-${c.id}">${escape(c.name)}</a>
       </nav>
 
-      <section class="hero">
-        <div class="chips">
-          <a class="chip" href="${root}s/#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)}</a>
-          <a class="chip" href="${root}s/#j-${j.id}-${c.id}">${escape(c.name)}</a>
-          <span class="chip chip--accent">Free AI prompt</span>
+      <div class="hero">
+        <div class="hero__intro">
+          <div class="chips">
+            <a class="chip" href="${root}s/#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)}</a>
+            <a class="chip" href="${root}s/#j-${j.id}-${c.id}">${escape(c.name)}</a>
+            <span class="chip chip--accent">Free AI prompt</span>
+          </div>
+          <h1>${escape(skill.name)}</h1>
+          <p class="lede">${escape(skill.description)}</p>
         </div>
-        <h1>${escape(skill.name)}</h1>
-        <p class="lede">${escape(skill.description)}</p>
-        <div class="cta">
-          <a class="btn btn--primary" href="${escape(app)}" data-open-app>Fill in your details and run it <span aria-hidden="true">→</span></a>
-          <button type="button" class="btn btn--secondary" data-copy>${COPY_ICON}<span data-label>Copy the prompt</span></button>
+        ${composer(skill)}
+        <div class="hero__facts">
+          <div class="gets">
+            <p class="gets__title">What the answer gives you</p>
+            <ul>
+${skill.outputs.map((o) => `              <li>${escape(o.name)}</li>`).join('\n')}
+            </ul>
+          </div>
+          <dl class="facts">
+            <div><dt>Review status</dt><dd>${escape(reviewLabel)}</dd></div>
+            <div><dt>Last reviewed</dt><dd><time datetime="${escape(skill.lastReviewed)}">${formatDate(skill.lastReviewed)}</time></dd></div>
+            <div><dt>Sources</dt><dd>${skill.sources.length}</dd></div>
+          </dl>
         </div>
-        <p class="cta__note" id="copy-status" role="status" aria-live="polite">Free and open source. No sign-up. Your details stay in your browser.</p>
-        <dl class="facts">
-          <div><dt>You fill in</dt><dd>${skill.inputs.length} details${required ? ` (${required} required)` : ''}</dd></div>
-          <div><dt>You get back</dt><dd>${skill.outputs.length} outputs</dd></div>
-          <div><dt>Sources</dt><dd>${skill.sources.length}</dd></div>
-          <div><dt>Review status</dt><dd>${escape(reviewLabel)}</dd></div>
-          <div><dt>Last reviewed</dt><dd><time datetime="${escape(skill.lastReviewed)}">${formatDate(skill.lastReviewed)}</time></dd></div>
-        </dl>
-      </section>
+      </div>
 
       <div class="grid">
         <div class="main">
@@ -397,12 +407,13 @@ ${sources
         <aside class="side" aria-label="The prompt">
           <div class="prompt">
             <div class="prompt__head">
-              <span class="prompt__title">The prompt<span class="prompt__sub">Includes the shared legal-safety rules. Works with any AI tool.</span></span>
+              <span class="prompt__title"><span data-prompt-title>The prompt</span><span class="prompt__sub">Includes the shared legal-safety rules. Works with any AI tool.</span></span>
               <button type="button" class="btn btn--secondary btn--small" data-copy>${COPY_ICON}<span data-label>Copy</span></button>
             </div>
             <pre id="prompt">${promptHtml(prompt.trimEnd())}</pre>
             <div class="prompt__foot">
-              <a class="btn btn--primary" href="${escape(app)}" data-open-app>Fill in the placeholders in the app <span aria-hidden="true">→</span></a>
+              <a class="btn btn--primary" href="#run" data-to-run>Run it on your situation <span aria-hidden="true">↑</span></a>
+              <a class="prompt__app" href="${escape(app)}" data-open-app>Open in the app to share it or download SKILL.md</a>
             </div>
           </div>
         </aside>
@@ -429,6 +440,7 @@ ${
     : ''
 }
     </main>${footer(root)}
+    <div class="run-bar" data-run-bar hidden><a class="btn btn--primary" href="#run" data-to-run>Run it on your situation <span aria-hidden="true">↑</span></a></div>
     <script src="${root}s/${JS_FILE}" defer></script>
   </body>
 </html>

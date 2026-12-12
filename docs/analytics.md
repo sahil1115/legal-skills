@@ -109,6 +109,9 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered or the finder's situation carried in (neither is ever sent) |
 | Event | `open-claude/eu-ai-act-classifier` | `Open in claude: …` | "Copy & open in…": prompt copied and the tool's new-chat page opened; `-filled` as above |
 | Event | `finder-open-claude/eu-ai-act-classifier` | `Open from finder in claude: …` | The same hand-off made from the finder's preview pane without opening the skill. Sent **as well as** `open-…`, so `open-` stays the total; `-filled` as above |
+| Event | `page-run-claude/eu-ai-act-classifier` | `Open from skill page in claude: …` | The same hand-off made on a skill's own page (`/s/<id>/`). Sent **as well as** `open-…`; `-filled` when the visitor had written something of their own (the page's sample scenario doesn't count) |
+| Event | `page-copy/eu-ai-act-classifier` | `Copy from skill page: …` | Prompt copied on a skill's own page; `page-copy-filled/…` as above |
+| Event | `page-open/eu-ai-act-classifier` | `Open in app from skill page: …` | Click through from a skill's own page to the app |
 | Event | `share-link/eu-ai-act-classifier` | `Share (link): …` | Share link copied to the clipboard |
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
@@ -136,6 +139,7 @@ never a path or query string.
 | Which skills people open | **Paths**, filter `#` — each skill is its own path |
 | Which skills people copy | **Paths**, filter `copy` (`copy-filled/` for copies with answers filled in) |
 | How many runs start in the hero | **Paths**, filter `finder-open-`, against `open-` for all runs |
+| How many runs start on a skill's own page | **Paths**, filter `page-run-`, against pageviews of `/s/` |
 | Which agents people run | **Paths**, filter `agent-copy` and `agent-open-` (`-filled` for runs with their facts in) |
 | Which skills people share | **Paths**, filter `share-` |
 | Which practice areas people browse into | **Paths**, filter `shelf/` |

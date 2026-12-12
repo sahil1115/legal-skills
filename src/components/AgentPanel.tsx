@@ -9,7 +9,8 @@ import type { Agent, SkillSummary } from '../types/skill';
 import { agentSkills, composeAgentPrompt } from '../data/agents';
 import { getFullSkill, getSkill, useDetailsState } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
-import { copyTextSync, useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
+import { copyTextSync } from '../lib/clipboard';
 import type { AiTool } from '../data/aiTools';
 import {
   fillPrompt,
