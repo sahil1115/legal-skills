@@ -250,6 +250,15 @@ export function CategoryIcon({ id, size = 16, className }: IconProps & { id: Cat
 }
 
 const CATEGORY_PATHS: Record<CategoryId, ReactNode> = {
+  // A family tree: one generation passing to the next.
+  estates: (
+    <>
+      <circle cx="12" cy="5" r="2.5" />
+      <circle cx="5.5" cy="18.5" r="2.5" />
+      <circle cx="18.5" cy="18.5" r="2.5" />
+      <path d="M12 7.5V12M5.5 16v-4h13v4" />
+    </>
+  ),
   tax: (
     <>
       <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />

@@ -7,6 +7,8 @@ import { usCommercialSkills } from './commercial';
 import { usLegalOpsSkills } from './legal-ops';
 import { usTaxSkills } from './tax';
 import { usIpCapitalMarketsSkills } from './ip-capital-markets';
+import { usEstatePlanningSkills } from './estate-planning';
+import { usEstateAdministrationSkills } from './estate-administration';
 
 /**
  * United States skills — federal law and the 50-state patchwork.
@@ -29,4 +31,6 @@ export const usSkills: Skill[] = [
   ...usLegalOpsSkills,
   ...usTaxSkills,
   ...usIpCapitalMarketsSkills,
+  ...usEstatePlanningSkills,
+  ...usEstateAdministrationSkills,
 ];

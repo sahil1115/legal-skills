@@ -50,7 +50,8 @@ export type CategoryId =
   | 'compliance'
   | 'research'
   | 'corporate'
-  | 'tax';
+  | 'tax'
+  | 'estates';
 
 export interface Category {
   id: CategoryId;

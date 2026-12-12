@@ -61,6 +61,7 @@ export const DOMAIN_TAGS = [
   'supply-chain',
   'ai-governance',
   'tax-controversy',
+  'estate-planning',
 ] as const;
 
 export const SHARED_TAGS: readonly string[] = [...WORKFLOW_TAGS, ...DOMAIN_TAGS];

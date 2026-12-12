@@ -7,12 +7,15 @@ import { globalDisputesSkills } from './global-disputes';
 import { globalFinanceSkills } from './global-finance';
 import { globalCommercialSkills } from './global-commercial';
 import { globalPracticeSkills } from './global-practice';
+import { globalEstatesSkills } from './global-estates';
 import { usSkills } from './us';
 import { ukSkills } from './uk';
 import { euSkills } from './eu';
 import { caSkills } from './ca';
+import { caEstatesSkills } from './ca-estates';
 import { auSkills } from './au';
 import { sgSkills } from './sg';
+import { sgEstatesSkills } from './sg-estates';
 import { crossSkills } from './cross';
 import { crossMarketsSkills } from './cross-markets';
 import { ID_ALIASES } from './aliases';
@@ -34,12 +37,15 @@ export const skills: Skill[] = [
   ...globalFinanceSkills,
   ...globalCommercialSkills,
   ...globalPracticeSkills,
+  ...globalEstatesSkills,
   ...usSkills,
   ...ukSkills,
   ...euSkills,
   ...caSkills,
+  ...caEstatesSkills,
   ...auSkills,
   ...sgSkills,
+  ...sgEstatesSkills,
   ...crossSkills,
   ...crossMarketsSkills,
 ];

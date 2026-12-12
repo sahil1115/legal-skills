@@ -24,7 +24,164 @@ export interface Intent {
   agentId?: string;
 }
 
+/** Someone's relative, so that "an employee died" is not read as an estate. */
+const RELATIVE =
+  '(?:father|mother|dad|mum|mom|parents?|husband|wife|spouse|partner|brother|sister|son|daughter|uncle|aunt|grand(?:father|mother|parents?)|widow(?:er)?|client)';
+
 export const INTENTS: Intent[] = [
+  {
+    // "will" is also a verb, so a will is only recognised next to a word that makes it a document.
+    id: 'estate-contest',
+    label: 'A dispute over a will or trust',
+    patterns: [
+      /\b(?:contest|challeng|disput|overturn|invalidat)\w* (?:a |an |the |his |her |my |their |this )?(?:\w+'s )?(?:\w+ )?(?:will|trust|inheritance)\b/,
+      /\b(?:cut|left|written) out of (?:a |the |his |her |my |their )?(?:\w+'s )?(?:will|estate|inheritance)\b/,
+      /\b(?:disinherit\w*|undue influence|family provision|inheritance act)\b/,
+    ],
+    skills: [
+      'us-will-trust-contest-assessor',
+      'uk-inheritance-act-claim-assessor',
+      'global-capacity-undue-influence-file',
+      'uk-will-validity-checker',
+      'au-estate-plan-testamentary-trust',
+    ],
+  },
+  {
+    id: 'special-needs-planning',
+    label: 'Providing for someone with a disability',
+    patterns: [/\b(?:special|supplemental) needs (?:trust|plan\w*)\b/, /\bable account\b/],
+    skills: ['us-special-needs-trust-planner', 'us-retirement-beneficiary-planner', 'us-trust-administration-roadmap'],
+  },
+  {
+    id: 'digital-estate',
+    label: 'Crypto and online accounts after a death',
+    patterns: [
+      /\b(?:crypto\w*|bitcoin|digital assets?|online accounts?|passwords?)\b.*\b(?:die|dies|died|death|executor|inherit\w*|estate plan\w*|(?:my|his|her|a) will)\b/,
+    ],
+    skills: ['global-digital-assets-estate-planner', 'global-executor-checklist', 'global-estate-planning-intake'],
+  },
+  {
+    id: 'incapacity-planning',
+    label: 'Planning for illness or incapacity',
+    patterns: [
+      /\b(?:lasting |enduring |durable )?powers? of attorney\b/,
+      /\b(?:living will|advance (?:health ?care |medical )?directive|health ?care (?:proxy|agent|directive))\b/,
+    ],
+    skills: [
+      'us-durable-power-of-attorney-drafter',
+      'us-advance-health-care-directive-builder',
+      'global-capacity-undue-influence-file',
+      'global-estate-planning-intake',
+      'sg-estate-succession-planner',
+      'au-estate-plan-testamentary-trust',
+    ],
+  },
+  {
+    id: 'estate-cross-border',
+    label: 'An estate in more than one country',
+    patterns: [
+      /\b(?:estate (?:plan\w*|tax)|inherit\w*|succession|wills?|heirs?|forced heirship)\b.*\b(?:abroad|overseas|foreign|cross-border|(?:two|several|multiple|different|other|another) countr(?:y|ies)|non-?resident)\b/,
+      /\b(?:abroad|overseas|foreign|cross-border|(?:two|several|multiple|different|another) countr(?:y|ies)|non-?resident)\b.*\b(?:estate (?:plan\w*|tax)|inherit\w*|succession|heirs?|(?:a|his|her|their|my) will)\b/,
+      /\bforced heirship\b/,
+    ],
+    skills: [
+      'cross-succession-planner',
+      'eu-succession-regulation-planner',
+      'us-nonresident-estate-tax-planner',
+      'cross-foreign-trust-classifier',
+      'sg-estate-succession-planner',
+    ],
+  },
+  {
+    id: 'estate-tax',
+    label: 'Tax on an estate or gift',
+    patterns: [
+      /\b(?:estate|inheritance|gift|death|generation-skipping|gst transfer) (?:tax(?:es)?|dut(?:y|ies))\b/,
+      /\b(?:form 706|portability election|deceased spousal)\b/,
+    ],
+    skills: [
+      'us-estate-gift-tax-exposure',
+      'uk-inheritance-tax-planner',
+      'us-portability-form-706-planner',
+      'us-irrevocable-trust-selector',
+      'us-nonresident-estate-tax-planner',
+      'ca-estate-probate-trust-planner',
+    ],
+  },
+  {
+    id: 'estate-administration',
+    label: 'Dealing with an estate after a death',
+    patterns: [
+      /\b(?:executors?|executrix|probate|letters of administration|intestate|intestacy)\b/,
+      new RegExp(`\\b${RELATIVE} (?:has |have |had |just |recently )*(?:died|passed away)\\b`),
+      /\bdied without (?:a |leaving a )?will\b/,
+      /\b(?:deceased|decedent)(?:'s)? (?:estate|person)\b/,
+    ],
+    skills: [
+      'global-executor-checklist',
+      'us-probate-administration-planner',
+      'us-portability-form-706-planner',
+      'us-fiduciary-accounting-builder',
+      'uk-inheritance-tax-planner',
+      'ca-estate-probate-trust-planner',
+      'sg-estate-succession-planner',
+    ],
+  },
+  {
+    id: 'family-business-succession',
+    label: 'Passing on a family business',
+    patterns: [
+      /\bfamily (?:business|company|farm)\b.*\b(?:succession|retir\w*|next generation|children|kids|son|daughter|pass\w*|hand\w*)\b/,
+      /\b(?:succession|pass\w*|hand\w*|leav\w*)\b.*\bfamily (?:business|company|farm)\b/,
+      /\bbusiness succession\b/,
+    ],
+    skills: [
+      'global-family-business-succession-planner',
+      'uk-inheritance-tax-planner',
+      'us-irrevocable-trust-selector',
+      'ca-estate-probate-trust-planner',
+      'global-shareholders-agreement-reviewer',
+    ],
+  },
+  {
+    id: 'trusts',
+    label: 'Setting up or running a trust',
+    patterns: [
+      /\b(?:living|revocable|irrevocable|family|testamentary|discretionary|unit|offshore|foreign|grantor|charitable|children'?s) trusts?\b/,
+      /\b(?:(?<!(?:bankruptcy|security|indenture|note|pension) )trustees?|decant\w*)\b/,
+      /\b(?:set up|setting up|create|creating|draft|drafting|amend|amending|modify|modifying|change|changing|fund|funding) (?:a |an |the |my |our |his |her )?trusts?\b/,
+    ],
+    skills: [
+      'us-revocable-living-trust-drafter',
+      'us-trust-administration-roadmap',
+      'us-irrevocable-trust-selector',
+      'us-trust-modification-decanting',
+      'cross-foreign-trust-classifier',
+      'au-estate-plan-testamentary-trust',
+      'ca-estate-probate-trust-planner',
+    ],
+  },
+  {
+    id: 'estate-planning',
+    label: 'Making a will or estate plan',
+    patterns: [
+      /\bestate[- ]plan(?:s|ning|ner)?\b/,
+      /\b(?:last will|will and testament|wills and trusts|will or (?:a )?trust|pour-?over will|codicils?)\b/,
+      /\b(?:write|writing|make|making|draft|drafting|update|updating|review|reviewing|check|checking|need|needs|needing|want|wants|prepare|preparing|sign|signing|change|changing|rewrite) (?:an? |the |my |our |his |her |their )?(?:\w+'s )?(?:new |old |existing |simple |english )?wills?\b(?! (?:be|have|need|not|it|we|they|i|you)\b)/,
+      /\b(?:beneficiary designations?|testator|testamentary)\b/,
+    ],
+    skills: [
+      'global-estate-planning-intake',
+      'us-will-drafter',
+      'uk-will-validity-checker',
+      'us-estate-plan-reviewer',
+      'us-revocable-living-trust-drafter',
+      'au-estate-plan-testamentary-trust',
+      'ca-estate-probate-trust-planner',
+      'sg-estate-succession-planner',
+      'eu-succession-regulation-planner',
+    ],
+  },
   {
     id: 'demand-received',
     label: 'Responding to a demand or cease-and-desist',

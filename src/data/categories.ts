@@ -17,6 +17,7 @@ export const categories: Category[] = [
   { id: 'research', name: 'Research', blurb: 'Legal research, surveys and horizon scanning.' },
   { id: 'corporate', name: 'Corporate', blurb: 'Entity, governance and transactional support.' },
   { id: 'tax', name: 'Tax', blurb: 'Tax controversy: audits, appeals, penalties, collection and cross-border disputes.' },
+  { id: 'estates', name: 'Estates & Trusts', blurb: 'Wills, trusts, estate tax, probate, incapacity planning and cross-border succession.' },
 ];
 
 const byId = new Map<CategoryId, Category>(categories.map((c) => [c.id, c]));
