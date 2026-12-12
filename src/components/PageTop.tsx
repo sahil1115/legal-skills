@@ -109,23 +109,25 @@ export function Hero({ onOpen, onBrowse, onBrowseAll, onOpenAgent, prefill }: He
         />
 
         <div className="hero__links">
-          <button type="button" className="hero__link" onClick={onBrowseAll}>
-            Browse all {skills.length} skills
+          <button
+            type="button"
+            className="hero__link"
+            onClick={() =>
+              document
+                .getElementById('sample-answers')
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          >
+            See a sample answer
             <ArrowDownIcon size={14} />
           </button>
           <span className="hero__links-sep" aria-hidden>
             ·
           </span>
-          <a
-            className="hero__link"
-            href={`${REPO_URL}/blob/main/CONTRIBUTING.md`}
-            target="_blank"
-            rel="noreferrer noopener"
-            onClick={() => trackOutboundLink('github-contributing')}
-          >
-            <GithubIcon size={14} />
-            Contribute a skill
-          </a>
+          <button type="button" className="hero__link" onClick={onBrowseAll}>
+            Browse all {skills.length} skills
+            <ArrowDownIcon size={14} />
+          </button>
         </div>
         <div className="hero__stats">
           <div className="hero__stat">

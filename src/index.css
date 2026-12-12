@@ -1238,12 +1238,12 @@ svg {
 }
 
 .demo__panel {
-  margin-top: 22px;
-  padding: 30px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'brief answer' 'actions answer';
+  column-gap: 36px;
+  margin-top: 28px;
   animation: demo-in 0.25s var(--ease);
 }
 
@@ -1254,187 +1254,286 @@ svg {
   }
 }
 
-.demo__flow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr);
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.demo__brief {
+  grid-area: brief;
 }
 
-.demo__step {
-  position: relative;
-  min-width: 0;
-  padding: 0 28px;
-}
-
-.demo__step:first-child {
-  padding-left: 0;
-}
-
-.demo__step:last-child {
-  padding-right: 0;
-}
-
-.demo__step + .demo__step {
-  border-left: 1px solid var(--border);
-}
-
-/* A small arrow on each divider, reading left to right. */
-.demo__step + .demo__step::before {
-  content: '→';
-  position: absolute;
-  top: 0;
-  left: -12px;
-  width: 23px;
-  height: 23px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--border);
-  border-radius: 50%;
-  background: var(--surface);
-  font-size: 12px;
-  color: var(--ink-muted);
-}
-
-.demo__step-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
-}
-
-.demo__step + .demo__step .demo__step-label {
-  padding-left: 8px;
-}
-
-.demo__step-num {
-  width: 22px;
-  height: 22px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
+.demo__label {
+  margin-bottom: 10px;
+  font-size: 14px;
+  font-weight: 640;
+  color: var(--ink);
 }
 
 .demo__quote {
-  margin: 0;
+  margin: 0 0 26px;
   padding-left: 14px;
-  border-left: 3px solid var(--accent-soft-strong);
+  border-left: 3px solid var(--accent);
   font-size: 15.5px;
   line-height: 1.6;
-  color: var(--ink);
+  color: var(--ink-secondary);
 }
 
-.demo__skill {
+.demo__parts {
+  display: grid;
+  gap: 6px;
+}
+
+.demo__part {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
-}
-
-.demo__skill-name {
-  font-size: 17px;
-  font-weight: 650;
-  letter-spacing: -0.015em;
-  line-height: 1.3;
-  color: var(--ink);
-}
-
-.demo__juris {
-  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  color: var(--ink-muted);
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 580 15px/1.3 var(--font-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
 }
 
-.demo__sub {
-  margin-top: 16px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--ink-muted);
+.demo__part svg {
+  flex: none;
+  opacity: 0;
 }
 
-/* Styled like the fill-in placeholders in a skill's prompt. */
-.demo__fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
+.demo__part:hover {
+  background: var(--surface);
+  color: var(--ink);
 }
 
-.demo__fields li {
-  padding: 3px 9px;
-  border-radius: 7px;
-  background: var(--slot-bg);
-  color: var(--slot-ink);
-  font-family: var(--font-mono);
-  font-size: 12px;
+.demo__part[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
 }
 
-.demo__note {
-  margin-top: 16px;
+.demo__part[aria-pressed='true'] svg {
+  opacity: 1;
+  color: var(--accent);
+}
+
+.demo__unseen {
+  margin-top: 12px;
+  padding-left: 14px;
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink-muted);
 }
 
-.demo__outputs {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.demo__outputs li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 14.5px;
-  font-weight: 560;
-  color: var(--ink);
-}
-
-.demo__outputs svg {
-  flex: none;
-  color: var(--accent);
-}
-
-.demo__result {
-  margin-top: 16px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--surface-sunken);
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--ink-secondary);
-}
-
 .demo__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
+  grid-area: actions;
+  display: grid;
+  align-content: start;
+  gap: 10px;
   margin-top: 26px;
-  padding-top: 22px;
-  border-top: 1px solid var(--border);
+}
+
+.demo__actions .btn {
+  width: 100%;
 }
 
 .demo__actions-note {
   font-size: 13px;
+  text-align: center;
   color: var(--ink-muted);
+}
+
+/* The answer itself, set as a document on the page. */
+.answer {
+  grid-area: answer;
+  display: flex;
+  flex-direction: column;
+  /* Tall enough that changing part rarely moves the page under the reader. */
+  min-height: 560px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.answer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 30px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.answer__skill {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.answer__juris {
+  margin-left: 4px;
+  font-weight: 450;
+  color: var(--ink-muted);
+}
+
+.answer__badge {
+  flex: none;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--slot-bg);
+  color: var(--slot-ink);
+  font-size: 12.5px;
+  font-weight: 620;
+}
+
+.answer__body {
+  flex: 1;
+  padding: 28px 30px 30px;
+  animation: demo-in 0.2s var(--ease);
+}
+
+.answer__title {
+  font-size: 23px;
+  font-weight: 680;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.answer__text,
+.answer__list,
+.answer__draft,
+.answer__table {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--ink-secondary);
+}
+
+.answer__text {
+  max-width: 68ch;
+}
+
+.answer__list {
+  display: grid;
+  gap: 10px;
+  max-width: 70ch;
+  padding-left: 20px;
+}
+
+.answer__list li::marker {
+  color: var(--accent);
+}
+
+/* Wording to send is set in a serif, so it reads as the letter it would be. */
+.answer__draft {
+  display: grid;
+  gap: 12px;
+  max-width: 68ch;
+  padding: 22px 26px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15.5px;
+}
+
+.answer__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.answer__table th {
+  padding: 0 18px 9px 0;
+  border-bottom: 2px solid var(--border-strong);
+  font-size: 13px;
+  font-weight: 640;
+  text-align: left;
+  color: var(--ink-muted);
+}
+
+.answer__table td {
+  padding: 12px 18px 12px 0;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.answer__table td:first-child {
+  width: 30%;
+  font-weight: 580;
+  color: var(--ink);
+}
+
+.answer__table td:nth-child(2) {
+  width: 28%;
+}
+
+.answer__table th:last-child,
+.answer__table td:last-child {
+  padding-right: 0;
+}
+
+.answer__table tr:last-child td {
+  border-bottom: 0;
+}
+
+.answer__blank {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: var(--slot-bg);
+  color: var(--slot-ink);
+}
+
+.answer__foot {
+  padding: 13px 30px 15px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+/* The labels every prompt asks for. CONFIRMED and INFERRED are the AI's own
+   confidence; UNKNOWN and VERIFY are work left for the reader, so they stand out. */
+.mark {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.mark--confirmed {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.mark--inferred {
+  background: var(--accent-soft-strong);
+  color: var(--accent-ink);
+}
+
+.mark--unknown {
+  box-shadow: inset 0 0 0 1px var(--ink-muted);
+  color: var(--ink-secondary);
+}
+
+.mark--verify {
+  background: var(--slot-bg);
+  color: var(--slot-ink);
 }
 
 .demo__trust {
@@ -1474,48 +1573,33 @@ svg {
   margin-top: 9px;
 }
 
-.demo__labels code {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--accent-soft);
-  color: var(--accent-ink);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-}
-
-.demo__labels code:nth-child(3) {
-  background: var(--bg-subtle);
-  color: var(--ink-muted);
-}
-
-.demo__labels code:nth-child(4) {
-  background: var(--slot-bg);
-  color: var(--slot-ink);
-}
-
 @media (max-width: 960px) {
-  .demo__flow {
+  .demo__panel {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    grid-template-areas: 'brief' 'answer' 'actions';
   }
-  .demo__step,
-  .demo__step:first-child,
-  .demo__step:last-child {
-    padding: 0;
+  /* The parts become one swipeable row directly above the answer. */
+  .demo__parts {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin-bottom: 14px;
+    padding: 2px;
+    scrollbar-width: none;
   }
-  .demo__step + .demo__step {
-    border-left: none;
-    border-top: 1px solid var(--border);
-    margin-top: 22px;
-    padding-top: 22px;
+  .demo__part {
+    flex: none;
+    border-color: var(--border);
   }
-  .demo__step + .demo__step::before {
-    content: '↓';
-    top: -12px;
-    left: 0;
+  .demo__part svg {
+    display: none;
   }
-  .demo__step + .demo__step .demo__step-label {
-    padding-left: 0;
+  .demo__unseen {
+    display: none;
+  }
+  .answer {
+    min-height: 0;
   }
   .demo__trust {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1547,15 +1631,68 @@ svg {
   .demo__tabs::-webkit-scrollbar {
     display: none;
   }
-  .demo__panel {
-    padding: 20px 18px;
+  .demo__quote {
+    margin-bottom: 20px;
+    font-size: 15px;
   }
-  .demo__actions .btn {
-    flex: 1 1 100%;
+  .demo__parts {
+    margin-inline: -16px;
+    padding-inline: 16px;
   }
-  .demo__actions-note {
-    width: 100%;
-    text-align: center;
+  .answer__head,
+  .answer__body,
+  .answer__foot {
+    padding-inline: 18px;
+  }
+  .answer__body {
+    padding-block: 20px 22px;
+  }
+  .answer__title {
+    font-size: 20px;
+  }
+  .answer__draft {
+    padding: 16px 18px;
+  }
+  .answer__juris {
+    display: none;
+  }
+  /* Three columns don't fit: each row becomes a small entry of its own. */
+  .answer__table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .answer__table,
+  .answer__table tbody,
+  .answer__table tr,
+  .answer__table td {
+    display: block;
+    width: auto;
+  }
+  .answer__table tr {
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .answer__table tr:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .answer__table td,
+  .answer__table td:first-child,
+  .answer__table td:nth-child(2) {
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+  .answer__table td + td {
+    margin-top: 5px;
+  }
+  .answer__table td + td::before {
+    content: attr(data-column) ': ';
+    font-weight: 600;
+    color: var(--ink-muted);
   }
   .demo__trust {
     grid-template-columns: minmax(0, 1fr);

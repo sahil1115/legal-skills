@@ -1,8 +1,7 @@
 /**
- * The worked examples under the hero, in order. The scenario, fields, outputs
- * and result all come from each skill's own registry entry, so they cannot
- * drift from what the skill actually does. A skill that is renamed or removed
- * simply drops out.
+ * The worked examples under the hero, in order. The scenario comes from each
+ * skill's own registry entry and the answer shown from `sampleAnswers.ts`,
+ * which the audit checks against the skill. An example missing either drops out.
  *
  * These skills ship in full with the page (see `vite.skills.ts`), because the
  * examples are part of the first screen.

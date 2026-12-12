@@ -119,7 +119,8 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `agent-copy/agent-breach-response` | `Agent copy: …` | An agent's prompt copied; `agent-copy-filled/…` when any input was answered or the finder's situation carried in (neither is ever sent) |
 | Event | `agent-open-claude/agent-breach-response` | `Agent open in claude: …` | "Copy & open in…" for an agent; `-filled` as above |
 | Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
-| Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Try this skill" in the worked examples |
+| Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Get this for my situation" under a sample answer |
+| Event | `example-run/uk-statutory-demand-winding-up-response` | `Example run: …` | "Run this example myself" under a sample answer |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
 | Event | `download-json/eu-ai-act-classifier` | `Download json: …` | JSON download started |
 | Event | `outbound/github-repo` | `Outbound: github-repo` | Repository link clicked |

@@ -319,9 +319,14 @@ export function trackShelfSeeAll(category: CategoryId): void {
   send({ path: `shelf/${category}`, title: `Shelf: see all ${category}`, event: true });
 }
 
-/** "Try this skill" from the worked examples under the hero. */
+/** "Get this for my situation" from the sample answers under the hero. */
 export function trackExampleOpened(skill: SkillSummary): void {
   send({ path: `example/${skill.id}`, title: `Example: ${skillLabel(skill)}`, event: true });
+}
+
+/** "Run this example myself": the same skill, opened with its sample scenario. */
+export function trackExampleRun(skill: SkillSummary): void {
+  send({ path: `example-run/${skill.id}`, title: `Example run: ${skillLabel(skill)}`, event: true });
 }
 
 /**

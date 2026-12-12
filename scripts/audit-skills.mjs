@@ -28,6 +28,8 @@ const { SHARED_TAGS } = await server.ssrLoadModule('/src/data/tags.ts');
 const { LEGAL_SAFETY_BLOCK, composePrompt } = await server.ssrLoadModule('/src/data/safety.ts');
 const { toSkillMarkdown, toSkillJson } = await server.ssrLoadModule('/src/lib/export.ts');
 const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
+const { SAMPLE_ANSWERS } = await server.ssrLoadModule('/src/data/sampleAnswers.ts');
+const { WORKED_EXAMPLES } = await server.ssrLoadModule('/src/data/featured.ts');
 const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
 
 const errors = [];
@@ -325,6 +327,35 @@ for (const a of agents) {
   }
 }
 console.log(`\n${agents.length} agent(s) checked`);
+
+// --------------------------------------------------------- sample answers
+
+// The home page shows these as what each skill gives back, so every part must
+// be something the skill really returns, carrying the labels its prompt asks for.
+for (const { id } of WORKED_EXAMPLES) {
+  if (!SAMPLE_ANSWERS[id]) E(`sample answers: worked example "${id}" has none, so the home page drops it`);
+}
+for (const [id, parts] of Object.entries(SAMPLE_ANSWERS)) {
+  const at = `sample answers: ${id}`;
+  const skill = skillsById.get(id);
+  if (!skill) {
+    E(`${at} is not a skill`);
+    continue;
+  }
+  const outputs = new Set(skill.outputs.map((o) => o.name));
+  for (const part of parts) {
+    if (!outputs.has(part.output)) E(`${at}: "${part.output}" is not one of its outputs`);
+    for (const block of part.blocks) {
+      if (block.kind === 'table' && block.rows.some((r) => r.length !== block.columns.length))
+        E(`${at}: "${part.output}" has a table row with the wrong number of cells`);
+    }
+  }
+  const text = JSON.stringify(parts);
+  for (const [, label] of text.matchAll(/\[([A-Z]{4,})\]/g)) {
+    if (!['CONFIRMED', 'INFERRED', 'UNKNOWN', 'VERIFY'].includes(label)) E(`${at}: unknown label [${label}]`);
+  }
+  if (!text.includes('[VERIFY]') || !text.includes('[UNKNOWN]')) E(`${at}: no [VERIFY] or no [UNKNOWN] label`);
+}
 
 // ---------------------------------------------------------------- intents
 // The finder's situation intents name skills and agents by id; a dangling id
