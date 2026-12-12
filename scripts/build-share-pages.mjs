@@ -5,6 +5,7 @@
  *   dist/s/<skill-id>/index.html   one page per skill
  *   dist/s/index.html              every skill, by jurisdiction and practice area
  *   dist/s/page.css, page.js       shared by those pages (fingerprinted)
+ *   dist/404.html                  served by GitHub Pages for any missing address
  *   dist/sitemap.xml               the home page, the index and every skill page
  *
  * Why: the app routes skills by URL hash, which neither search engines nor
@@ -47,6 +48,7 @@ const { composePrompt } = await server.ssrLoadModule('/src/data/safety.ts');
 const { DEFAULT_DISCLAIMER } = await server.ssrLoadModule('/src/data/disclaimer.ts');
 const { promptFields } = await server.ssrLoadModule('/src/lib/fill.ts');
 const { AI_TOOLS } = await server.ssrLoadModule('/src/data/aiTools.ts');
+const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -103,31 +105,35 @@ const COPY_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 
 const css = await readFile('scripts/skill-page.css', 'utf8');
 
-const bundle = await build({
-  configFile: false,
-  logLevel: 'error',
-  publicDir: false,
-  build: {
-    write: false,
-    lib: { entry: 'src/skill-page/main.ts', formats: ['iife'], name: 'skillPage' },
-  },
-});
-const js = [bundle].flat()[0].output.find((file) => file.type === 'chunk').code;
+/** One page script as a single self-contained file. */
+async function bundle(entry) {
+  const result = await build({
+    configFile: false,
+    logLevel: 'error',
+    publicDir: false,
+    build: { write: false, lib: { entry, formats: ['iife'], name: 'skillPage' } },
+  });
+  return [result].flat()[0].output.find((file) => file.type === 'chunk').code;
+}
+const js = await bundle('src/skill-page/main.ts');
+const notFoundJs = await bundle('src/skill-page/not-found.ts');
 
 const fingerprint = (text) => createHash('sha1').update(text).digest('hex').slice(0, 10);
 const CSS_FILE = `page.css?v=${fingerprint(css)}`;
 const JS_FILE = `page.js?v=${fingerprint(js)}`;
+const NOT_FOUND_JS_FILE = `not-found.js?v=${fingerprint(notFoundJs)}`;
 
 // ------------------------------------------------------------ page parts
 
 /** Before first paint, as in index.html, so dark-mode visitors see no flash. */
 const THEME = `<script>try{var t=localStorage.getItem('legal-skills:theme');if(t!=='light'&&t!=='dark'){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.dataset.theme=t}catch(e){}</script>`;
 
-function analytics() {
+/** `path` is the JavaScript expression for the path to record. */
+function analytics(path = 'location.pathname') {
   if (!GC_ENDPOINT) return '';
   return `
     <script>window.goatcounter={no_onload:true};</script>
-    <script async src="https://gc.zgo.at/count.js" data-goatcounter="${escape(GC_ENDPOINT)}" onload="try{goatcounter.count({path:location.pathname})}catch(e){}"></script>`;
+    <script async src="https://gc.zgo.at/count.js" data-goatcounter="${escape(GC_ENDPOINT)}" onload="try{goatcounter.count({path:${path}})}catch(e){}"></script>`;
 }
 
 function head({ title, description, url, root, ogTitle, jsonLd }) {
@@ -522,6 +528,71 @@ ${areas
 `;
 }
 
+// ------------------------------------------------------------ 404 page
+
+/**
+ * GitHub Pages serves this for any address that doesn't exist, at any depth, so
+ * its links start from the site's root rather than being relative. The address
+ * is never sent to analytics: it could hold anything.
+ */
+function notFoundPage() {
+  const root = new URL(siteUrl).pathname;
+  const data = {
+    root,
+    aliases: ID_ALIASES,
+    skills: skills.map((s) => {
+      const j = getJurisdiction(s.jurisdiction);
+      return { id: s.id, name: s.name, meta: `${j.short} · ${getCategory(s.category).name}`, color: j.color };
+    }),
+  };
+  return `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    ${THEME}
+    <title>Page not found | Legal Skills</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="${root}favicon.svg" />
+    <link rel="stylesheet" href="${root}s/${CSS_FILE}" />${analytics("'not-found'")}
+  </head>
+  <body>${topbar(root)}
+    <main class="wrap">
+      <section class="lost">
+        <p class="lost__code">404</p>
+        <h1>This page isn’t here</h1>
+        <p class="lede">The link may be mistyped or out of date. All ${skills.length} skills are still free to use: describe your situation to find the right one, or browse the full list.</p>
+        <div class="lost__actions">
+          <a class="btn btn--primary" href="${root}">Describe your situation <span aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary" href="${root}s/">Browse all skills</a>
+        </div>
+      </section>
+      <section class="more" data-matches hidden>
+        <h2>Were you looking for one of these?</h2>
+        <div class="cards"></div>
+      </section>
+      <section class="more">
+        <h2>Browse by jurisdiction</h2>
+        <nav class="lost__places" aria-label="Jurisdictions">
+          ${jurisdictions
+            .map((j) => [j, skills.filter((s) => s.jurisdiction === j.id).length])
+            .filter(([, n]) => n > 0)
+            .map(
+              ([j, n]) =>
+                `<a class="chip" href="${root}s/#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${n}</small></a>`,
+            )
+            .join('\n          ')}
+        </nav>
+      </section>
+    </main>${footer(root)}
+    <script type="application/json" id="not-found-data">${JSON.stringify(data).replaceAll('<', '\\u003c')}</script>
+    <script src="${root}s/${NOT_FOUND_JS_FILE}" defer></script>
+  </body>
+</html>
+`;
+}
+
 // ------------------------------------------------------------ sitemap
 
 function sitemap() {
@@ -544,14 +615,16 @@ await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, 'page.css'), css, 'utf8');
 await writeFile(join(OUT, 'page.js'), js, 'utf8');
+await writeFile(join(OUT, 'not-found.js'), notFoundJs, 'utf8');
 for (const skill of skills) {
   const dir = join(OUT, skill.id);
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'index.html'), skillPage(skill), 'utf8');
 }
 await writeFile(join(OUT, 'index.html'), indexPage(), 'utf8');
+await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 
 console.log(
-  `Wrote ${skills.length} skill pages, the skill index and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
+  `Wrote ${skills.length} skill pages, the skill index, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
 );

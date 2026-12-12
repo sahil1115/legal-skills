@@ -921,6 +921,37 @@ h2 {
   color: var(--ink-muted);
 }
 
+/* ---------------------------------------------------------------- 404 page */
+
+.lost {
+  padding: 64px 0 44px;
+}
+
+.lost__code {
+  margin-bottom: 8px;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 680;
+}
+
+.lost__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.lost__places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lost ~ .more {
+  margin-top: 0;
+  padding-bottom: 34px;
+}
+
 /* ---------------------------------------------------------------- footer */
 
 .foot {
@@ -992,6 +1023,12 @@ h2 {
   }
   .lede {
     font-size: 16.5px;
+  }
+  .lost {
+    padding: 36px 0 34px;
+  }
+  .lost__actions .btn {
+    flex: 1 1 100%;
   }
   .run {
     padding: 16px 16px 12px;

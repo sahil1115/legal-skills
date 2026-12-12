@@ -62,6 +62,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt — so a skill can be found by search and read without loading the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
 - **Run a skill from its own page:** someone arriving from a search engine or a shared link can use the skill right there. A composer beside the title takes their situation in their own words (or the skill's example, in one click), with the skill's own fields for anyone who wants to add more. The prompt on the page updates as they type, and one click copies it and opens ChatGPT, Claude, Copilot, Gemini, Le Chat or Perplexity. The prompt is the one the app would produce: the page's small script (`src/skill-page/main.ts`) is bundled from the app's own prompt code. What is typed stays in the form: never stored, put in a link or sent to analytics
 - **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
+- **A 404 page that gets you there:** a link to a renamed skill, or one that picked up capitals or stray punctuation, goes straight to the skill. A mistyped one shows the closest matches, with ways to search or browse from there
 - **Share** from any skill: copies a link (or opens the share sheet on phones) to its skill page, so X, LinkedIn, Slack and messaging apps preview it with the skill's own name and description. Fill-in answers are never part of the link
 - Deep links with working Back/Forward, and permanent redirects for renamed skills
 - **Instant first paint:** the top of the page (header, finder, worked examples and agents) is pre-rendered into the HTML at build time, so it appears in about 1.5–2 seconds on a slow phone instead of a blank screen for about 8 while the app loads. The theme is set before paint, and anything typed into the finder before the app takes over is kept. The app itself is about a quarter of its former size, because each skill's prompt, sources and examples load as a second file once the page is up, so the catalogue can be searched and browsed about 2 seconds after opening on a slow phone rather than about 5
@@ -212,6 +213,7 @@ src/
 │   └── useCopyToClipboard.ts
 ├── components/             # PageTop.tsx, WorkedExamples.tsx and AgentShowcase.tsx are shared with the pre-render
 ├── skill-page/main.ts      # The composer on the static skill pages; bundled without React by build-share-pages.mjs
+├── skill-page/not-found.ts # The 404 page: redirects renamed links, suggests the closest skills (match-link.ts)
 ├── prerender.tsx           # The page above the catalogue rendered to HTML at build time
 ├── index.css               # Design tokens and all styles
 └── App.tsx
@@ -221,7 +223,7 @@ scripts/
 ├── eval-finder.mjs         # npm run eval:finder
 ├── build-skill-packs.mjs   # npm run packs
 ├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
-├── build-share-pages.mjs   # Skill pages, skill index and sitemap; last step of npm run build
+├── build-share-pages.mjs   # Skill pages, skill index, 404 page and sitemap; last step of npm run build
 ├── skill-page.css          # Styles for those pages (same tokens as the app)
 ├── render-social-images.mjs # npm run social-images
 └── social/                 # HTML sources for og.png and apple-touch-icon.png
