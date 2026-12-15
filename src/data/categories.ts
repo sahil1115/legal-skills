@@ -16,7 +16,7 @@ export const categories: Category[] = [
   { id: 'compliance', name: 'Compliance', blurb: 'Programme design, screening, controls and attestation.' },
   { id: 'research', name: 'Research', blurb: 'Legal research, surveys and horizon scanning.' },
   { id: 'corporate', name: 'Corporate', blurb: 'Entity, governance and transactional support.' },
-  { id: 'tax', name: 'Tax', blurb: 'Tax controversy: audits, appeals, penalties, collection and cross-border disputes.' },
+  { id: 'tax', name: 'Tax', blurb: 'Tax controversy and compliance: audits, appeals, penalties, collection, sales tax nexus and cross-border disputes.' },
   { id: 'estates', name: 'Estates & Trusts', blurb: 'Wills, trusts, estate tax, probate, incapacity planning and cross-border succession.' },
 ];
 

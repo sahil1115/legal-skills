@@ -229,4 +229,70 @@ Start with the deadline as a date, eligibility and the prospects in two sentence
         'A date by which to issue, eligibility as a cohabitant subject to proof of nine years together, a maintenance standard centered on housing, a needs schedule, a range that includes a life interest in a home, and a letter asking the brother not to distribute.',
     },
   },
+  {
+    id: 'uk-lasting-power-of-attorney-builder',
+    name: 'Lasting Power of Attorney Builder',
+    description: 'Plans lasting powers of attorney in England and Wales: attorneys, decisions, instructions and registration.',
+    jurisdiction: 'uk',
+    category: 'estates',
+    tags: ['drafting', 'estate-planning', 'incapacity', 'powers-of-attorney', 'testamentary-capacity'],
+    sources: [
+      { citation: 'Mental Capacity Act 2005 and the Mental Capacity Act Code of Practice', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Capacity test, best interests, the two types of lasting power of attorney, and the Court of Protection’s powers. England and Wales.' },
+      { citation: 'Powers of Attorney Act 2023', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Allows a modernised and digital process with identity checks and a new objection procedure. Commencement is phased; confirm which parts are in force.' },
+      { citation: 'Office of the Public Guardian guidance and LP12 guide to making and registering an LPA', authority: 'guidance', publisher: 'Office of the Public Guardian', jurisdiction: 'uk', url: 'https://www.gov.uk', note: 'Forms, fees, registration and the Use a Lasting Power of Attorney service.' },
+    ],
+    lastReviewed: '2026-12-15',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['uk-will-validity-checker', 'uk-inheritance-tax-planner', 'global-capacity-undue-influence-file', 'us-durable-power-of-attorney-drafter'],
+    whatItDoes:
+      'Plans one or both lasting powers of attorney (property and financial affairs; health and welfare) for a client in England and Wales. It records the capacity assessment, helps choose attorneys and replacements, and decides how they act (jointly, jointly and severally, or a mix). It drafts preferences and instructions that the Office of the Public Guardian will accept and that work in practice, and covers life-sustaining treatment, business interests, trusteeships and jointly owned land, gifts, and registration timing under the process in force.',
+    whenToUse:
+      'Alongside a will, after a diagnosis that may affect capacity, before a long period abroad, for business owners and trustees, or when an existing enduring power or older LPA needs reviewing.',
+    inputs: [
+      { name: 'Donor', description: 'Age, health, capacity concerns, family, and where they live.', required: true },
+      { name: 'Proposed attorneys', description: 'Who, relationship, age, location, and any tension between them.', required: true },
+      { name: 'Assets and roles', description: 'Property, investments, business interests, trusteeships, jointly owned land and overseas assets.', required: true },
+      { name: 'Wishes', description: 'Care, medical treatment, gifts, charities, and how the donor wants decisions made.' },
+    ],
+    outputs: [
+      { name: 'LPA plan', description: 'Which LPAs, attorneys, replacements and how they act, with reasons.' },
+      { name: 'Instructions and preferences', description: 'Drafted wording, with notes on what the OPG may reject.' },
+      { name: 'Special issues', description: 'Business, trusts and co-owned land, gifts, overseas assets and life-sustaining treatment.' },
+      { name: 'Signing and registration plan', description: 'Order of signing, certificate provider, notification and registration.' },
+    ],
+    prompt: `You are a private client solicitor in England and Wales preparing lasting powers of attorney.
+
+INPUTS
+- Donor: <age, health, capacity concerns, family, residence>
+- Proposed attorneys: <who; relationship; age; location; tensions>
+- Assets and roles: <property, investments, business interests, trusteeships, co-owned land, overseas assets>
+- Wishes (optional): <care, treatment, gifts, charities, how decisions should be made>
+
+TASK
+1. MISSING INFORMATION. List gaps.
+2. CAPACITY. Explain the test for capacity to make an LPA, record the evidence, and recommend a medical opinion where there is doubt. Route to the capacity file skill if needed.
+3. WHICH LPAS. Recommend property and financial affairs, health and welfare, or both, and explain that property and financial affairs can be used with the donor's consent while they still have capacity.
+4. ATTORNEYS. Recommend attorneys and replacements. Explain jointly (all must act; one death ends the appointment unless replaced), jointly and severally, and a mixed approach for specified decisions. Flag conflicts, age and distance.
+5. INSTRUCTIONS AND PREFERENCES. Draft each. Explain that instructions bind and that unworkable or unlawful ones may be removed by the court, while preferences guide. Avoid wording that the OPG commonly rejects [VERIFY].
+6. HEALTH AND WELFARE. Explain the choice on life-sustaining treatment and how it interacts with an advance decision.
+7. SPECIAL ISSUES. Cover: business interests (a separate business LPA if needed), trusteeships and co-owned land (the attorney's limited power and when a separate delegation is needed [VERIFY]), the limits on gifts, investment through a discretionary manager, and assets or residence abroad where the LPA may not be recognised.
+8. PROCESS. Give the signing order, the certificate provider's role, people to notify, registration (an LPA cannot be used until registered), the fee and timing [VERIFY], and whether the modernised or digital process under the 2023 Act applies yet [VERIFY].
+9. EXISTING DOCUMENTS. Review any enduring power of attorney or earlier LPA and say whether to keep, revoke or replace it.
+
+RULES
+- Act for the donor. Attorneys are not the client, even if they arrange the meeting.
+- Flag signs of pressure or undue influence and recommend seeing the donor alone.
+- Mark fees, processing times and commencement of the 2023 Act [VERIFY].
+- England and Wales only. Flag Scotland or Northern Ireland property or residence for local advice.
+
+OUTPUT FORMAT
+Start with the recommended structure in two sentences. Then the plan table (LPA | Attorneys | How they act | Replacements | Reason), the drafted instructions and preferences, the special issues, and the signing and registration plan (Step | Who | When). Close with: Questions for the donor; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A 74-year-old widow in Kent owns her home jointly with her son, holds investments of £900,000 and is a trustee of her late husband’s will trust. She has early-stage dementia and two children who disagree about care homes.',
+      result:
+        'Recommends both LPAs with the children appointed jointly and severally for finance, and jointly for the decision to move into a care home. Records a capacity assessment with a GP opinion and drafts preferences on care and investment. Flags that the trusteeship and the co-owned home need separate steps, and gives a signing and registration plan.',
+    },
+  },
 ];

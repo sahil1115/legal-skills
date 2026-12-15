@@ -388,4 +388,72 @@ Missing information; scope gate; purpose test; necessity test; balancing table (
         'The recommendation purpose assessed as available with conditions (pseudonymisation, a clear opt-out, retention limits), the third-party ad targeting failing the scope gate because cookie consent is required, a balancing table weighting reasonable expectations, and notice wording naming the interest pursued.',
     },
   },
+  {
+    id: 'eu-cookie-consent-auditor',
+    name: 'EU Cookie Consent Auditor',
+    description: 'Audits cookies, SDKs and trackers against the ePrivacy consent rule, GDPR consent and national regulator guidance.',
+    jurisdiction: 'eu',
+    category: 'privacy',
+    tags: ['review', 'data-protection', 'consent', 'cookies', 'gdpr'],
+    sources: [
+      { citation: 'Directive 2002/58/EC (ePrivacy Directive), as amended, and its national implementations', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'Consent for storing or accessing information on a user’s device, with narrow exemptions. National laws and regulators differ.' },
+      { citation: 'Regulation (EU) 2016/679 (General Data Protection Regulation)', authority: 'primary', publisher: 'European Union', jurisdiction: 'eu', url: 'https://eur-lex.europa.eu', note: 'The standard for valid consent and the rules for processing the data collected.' },
+      { citation: 'EDPB Guidelines on the technical scope of the ePrivacy consent rule, and the EDPB cookie banner taskforce report', authority: 'guidance', publisher: 'European Data Protection Board', jurisdiction: 'eu', url: 'https://www.edpb.europa.eu', note: 'Tracking pixels, URL tracking and fingerprinting are in scope; rejection must be as easy as acceptance.' },
+      { citation: 'Digital Omnibus proposal (November 2025) on cookie and terminal equipment rules', authority: 'secondary', publisher: 'European Commission', jurisdiction: 'eu', url: 'https://commission.europa.eu', note: 'Not adopted as at 2026-12-15. Reported Council compromises keep the rules in the ePrivacy Directive with extra exemptions.' },
+    ],
+    lastReviewed: '2026-12-15',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    industries: ['technology', 'retail-consumer'],
+    relatedSkills: ['uk-pecr-cookies-marketing-checker', 'global-privacy-notice-reviewer', 'eu-legitimate-interests-assessment', 'eu-dpia-ropa-builder'],
+    whatItDoes:
+      'Audits a website or app’s cookies, SDKs, pixels and fingerprinting against the EU rule that storing or reading information on a user’s device needs consent unless strictly necessary. It classifies each tracker, tests the consent banner for valid, informed, freely given consent with rejection as easy as acceptance, and checks that nothing fires before consent. It covers national differences (such as exemptions for audience measurement), consent or pay models, consent signals passed to ad partners, and the status of the pending reform, then lists fixes ranked by enforcement risk.',
+    whenToUse:
+      'Before launching a site or app in the EU, after adding marketing tags or SDKs, after a regulator’s sweep or complaint, when moving to a new consent platform, or when weighing a consent or pay model.',
+    inputs: [
+      { name: 'Tracker scan', description: 'A list of cookies, SDKs, pixels and scripts with domain, purpose, duration and when each fires.', required: true },
+      { name: 'Consent banner', description: 'Screenshots or text of each layer of the banner and settings page, on web and app.', required: true },
+      { name: 'Markets', description: 'EU countries targeted, and the lead supervisory authority if any.', required: true },
+      { name: 'Business model', description: 'Advertising, analytics, personalisation, consent or pay, and partners receiving data.' },
+    ],
+    outputs: [
+      { name: 'Tracker classification', description: 'Each tracker: strictly necessary, exempt in some countries, or consent needed.' },
+      { name: 'Banner assessment', description: 'Each element of the consent flow tested, with design fixes.' },
+      { name: 'Pre-consent firing findings', description: 'Trackers that load before or despite refusal.' },
+      { name: 'Remediation plan', description: 'Fixes ranked by enforcement risk, with country-specific notes.' },
+    ],
+    prompt: `You are an EU privacy lawyer auditing cookie and tracker consent.
+
+INPUTS
+- Tracker scan: <cookies, SDKs, pixels, scripts; domain; purpose; duration; when each fires>
+- Consent banner: <text or screenshots of each layer and the settings page, web and app>
+- Markets: <EU countries targeted; lead supervisory authority>
+- Business model (optional): <advertising, analytics, personalisation, consent or pay, partners>
+
+TASK
+1. MISSING INFORMATION. List gaps, especially whether the scan was run with no consent given and after refusal.
+2. SCOPE. Confirm the ePrivacy consent rule covers each technology, including pixels, local storage, SDKs and fingerprinting, under the EDPB's technical scope guidelines. Explain that the rule applies whether or not the data is personal.
+3. CLASSIFY. For each tracker, decide: strictly necessary for a service the user requested (exempt), exempt only in some countries (for example limited audience measurement under some regulators' guidance [VERIFY]), or consent required. Check durations against purpose and national guidance [VERIFY].
+4. CONSENT QUALITY. Test the banner against the GDPR consent standard: freely given, specific, informed, unambiguous, by a clear affirmative act (pre-ticked boxes are invalid, as held in Planet49), and as easy to withdraw as to give. Check a reject option on the first layer, no deceptive design (colour, placement, misleading wording), granular purposes, named partners, and no cookie walls except where national law allows [VERIFY].
+5. PRE-CONSENT FIRING. Identify trackers that fire before consent or after refusal, and server-side or tag manager set-ups that bypass the banner.
+6. CONSENT OR PAY. If used, assess it against EDPB views and national positions, including whether a genuine free alternative with less tracking is needed [VERIFY].
+7. PARTNERS. Check how consent is passed to ad and analytics partners, the status of consent strings as personal data, joint controller arrangements and data transfers.
+8. REFORM. Note that the Digital Omnibus proposal on cookie rules has not been adopted, and that reported Council compromises would keep the rules in the ePrivacy Directive with new exemptions [VERIFY current status]. Do not plan compliance around unadopted text.
+9. REMEDIATION. Rank fixes by enforcement risk, citing regulator enforcement priorities where known [VERIFY].
+
+RULES
+- Classify every tracker; do not group unknown trackers as strictly necessary.
+- National implementations and regulator guidance differ. Mark each country point [VERIFY] with the regulator named.
+- Do not suggest designs that nudge users to accept.
+- Keep the device-access consent question separate from the lawful basis for later processing.
+
+OUTPUT FORMAT
+Start with the three highest-risk findings. Then the tracker table (Tracker | Type | Purpose | Duration | Category | Fires before consent? | Fix), the banner assessment (Element | Finding | Fix), the partner findings and the ranked plan. Close with: Questions for the client; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A French fashion e-commerce site sells across the EU. Its banner has “Accept all” and “Settings” buttons, the scan shows a Meta pixel and two analytics tools firing on page load, and its app SDKs collect device IDs before any prompt.',
+      result:
+        'Finds the banner invalid because rejecting takes more steps than accepting, and the pixel, analytics and app SDKs breaching the consent rule by firing before consent. Notes one analytics tool may fit the French regulator’s audience measurement exemption if configured narrowly, subject to verification. Gives a redesigned first layer with “Refuse all”, a tag manager fix and an SDK initialisation change.',
+    },
+  },
 ];

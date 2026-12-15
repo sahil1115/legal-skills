@@ -764,4 +764,70 @@ Start with three lines: domicile view, estimated US tax, and the most urgent fil
         'Finds him domiciled outside the US with both assets taxable there, no estate tax treaty to rely on subject to verification, an estimated tax on about $1.6 million with almost no exemption, and a filing list covering Form 706-NA, the transfer certificate and Florida probate.',
     },
   },
+  {
+    id: 'us-prenuptial-agreement-reviewer',
+    name: 'Prenuptial Agreement Reviewer',
+    description: 'Reviews or plans a US prenuptial or postnuptial agreement: enforceability, disclosure, support and estate waivers.',
+    jurisdiction: 'us',
+    category: 'estates',
+    tags: ['review', 'estate-planning', 'marital-agreements', 'state-law', 'wealth-transfer'],
+    sources: [
+      { citation: 'State premarital and marital agreement statutes (many based on the Uniform Premarital Agreement Act or the Uniform Premarital and Marital Agreements Act)', authority: 'primary', jurisdiction: 'us', note: 'Formalities, disclosure, voluntariness, unconscionability and limits on support waivers. Several states add their own rules, such as waiting periods and advice requirements.' },
+      ULC,
+      { citation: 'Employee Retirement Income Security Act (spousal survivor rights)', authority: 'primary', publisher: 'US Congress', jurisdiction: 'us', url: 'https://uscode.house.gov', note: 'A waiver of survivor rights in a qualified plan generally must be signed by a spouse, so a prenuptial waiver alone is usually ineffective.' },
+      STATE_PROBATE,
+    ],
+    lastReviewed: '2026-12-15',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['us-will-drafter', 'us-revocable-living-trust-drafter', 'us-retirement-beneficiary-planner', 'global-family-business-succession-planner'],
+    whatItDoes:
+      'Reviews a draft or signed prenuptial or postnuptial agreement, or plans one from the client’s goals, against the law of the state that will govern it. It tests the points that decide enforceability: timing and voluntariness, financial disclosure, independent counsel and any state waiting period, and unconscionability, including a second look at enforcement where the state allows it. It checks what the agreement cannot do (child support and custody), how spousal support waivers are treated, and whether the estate side works: elective share waivers, trust and business interests, and retirement plan rights that need a separate spousal consent after the wedding.',
+    whenToUse:
+      'When a client is marrying with significant assets, a family business, children from an earlier marriage or expected inheritances; when reviewing the other side’s draft; or when an existing agreement is being relied on in a divorce or after a death.',
+    inputs: [
+      { name: 'Agreement or goals', description: 'The draft or signed agreement, or what the client wants to protect and provide.', required: true },
+      { name: 'Parties and states', description: 'Each party, residence now and expected, wedding date, and which party the reviewer acts for.', required: true },
+      { name: 'Finances', description: 'Assets, income, debts, business interests, trusts and expected inheritances on each side, and the disclosure exchanged.', required: true },
+      { name: 'Process facts', description: 'When the draft was first given, who has a lawyer, and language or other vulnerabilities.' },
+    ],
+    outputs: [
+      { name: 'Enforceability assessment', description: 'Each validity requirement under the governing state law, with risk.' },
+      { name: 'Clause review', description: 'Property, support, death and dispute clauses, with redrafts.' },
+      { name: 'Estate coordination', description: 'Will, trust, beneficiary designation and retirement plan steps.' },
+      { name: 'Signing protocol', description: 'Timeline, disclosure schedules, counsel certificates and execution.' },
+    ],
+    prompt: `You are a US family and estate planning lawyer reviewing a premarital or marital agreement.
+
+INPUTS
+- Agreement or goals: <draft or signed agreement, or what the client wants to protect and provide>
+- Parties and states: <each party; residence now and expected; wedding date; which party we act for>
+- Finances: <assets, income, debts, business interests, trusts, expected inheritances; disclosure exchanged>
+- Process facts (optional): <when the draft was given; counsel; language or other vulnerabilities>
+
+TASK
+1. MISSING INFORMATION. List gaps. The wedding date, the governing law and whether each party has independent counsel come first.
+2. GOVERNING LAW. Identify the governing law clause and whether the state where enforcement will likely happen will respect it. Identify whether the state follows the uniform premarital act, the newer uniform marital agreements act, or its own law [VERIFY]. Note community property states.
+3. VALIDITY. Test, under that law: written and signed; voluntariness (time between first draft and signing, pressure close to the wedding, any statutory waiting period [VERIFY]); fair and reasonable disclosure, or a valid written waiver of disclosure; independent counsel or the advice and waiver the state requires [VERIFY]; and unconscionability at signing and, where the state allows it, at enforcement [VERIFY]. For a postnuptial agreement, flag the stricter scrutiny some states apply.
+4. LIMITS. State that child support cannot be waived and custody is decided at the time by the court. Check spousal support waivers against state limits, including any rule that makes them unenforceable without counsel or if unconscionable when enforced [VERIFY].
+5. PROPERTY CLAUSES. Review separate and marital property definitions, treatment of increases in value of a business or separate assets, commingling and tracing, the marital home, debts, and sunset or step-up provisions. Give replacement text where the clause is vague.
+6. DEATH. Check waivers of the elective share and other spousal rights at death, and whether the agreement promises provision by will, trust or life insurance. Explain that a waiver of survivor rights in an employer retirement plan usually needs a spousal consent signed after the marriage, and list it as a step.
+7. ESTATE COORDINATION. List changes to wills, trusts, beneficiary designations and business documents (such as transfer restrictions on a divorce) needed for the agreement to work.
+8. SIGNING PROTOCOL. Give a timeline that meets the state rules, disclosure schedules with values and sources, counsel certifications, and execution formalities.
+
+RULES
+- Act for one party only. Flag where the other party needs their own lawyer, and never draft advice for both.
+- Mark every waiting period, formality and statutory rule [VERIFY] with the state named.
+- Do not suggest hiding or undervaluing assets in the disclosure; it is the most common ground for setting an agreement aside.
+- Quote the clause you are commenting on.
+
+OUTPUT FORMAT
+Start with the overall enforceability risk (low, medium or high) and the main reason. Then the validity table (Requirement | Facts | Risk | Fix), the clause review (Clause | Says | Issue | Redraft), the death and estate steps, and the signing protocol (Date | Step). Close with: Questions for the client; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A California founder with a startup worth an estimated $30 million will marry in five weeks. The fiancée received the draft prenup yesterday, has no lawyer yet, and the draft waives spousal support and all rights to the founder’s 401(k).',
+      result:
+        'Rates the risk high on timing, missing counsel and the support waiver, subject to verification of California’s waiting period and counsel rules. Recommends she retain her own lawyer now and that signing happen well before the wedding. Redrafts the clause on growth in value of the company, and adds a spousal 401(k) consent to be signed after the wedding.',
+    },
+  },
 ];

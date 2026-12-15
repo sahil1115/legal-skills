@@ -210,4 +210,70 @@ Start with a coverage summary: policies likely to respond, the main threats, and
         'A coverage map showing property damage and business interruption as the main response with an indemnity period question, the customer\'s claim falling largely within a contractual liability exclusion under the liability policy, a notification condition drafted as a condition precedent requiring notice within 30 days, a fair presentation question about an undisclosed earlier fire, and a notification plan.',
     },
   },
+  {
+    id: 'uk-residential-possession-notice-checker',
+    name: 'Residential Possession Notice Checker',
+    description: 'Checks a landlord’s possession notice in England under the Renters’ Rights Act regime from 1 May 2026.',
+    jurisdiction: 'uk',
+    category: 'contracts',
+    tags: ['assessment', 'disputes', 'real-estate', 'residential-tenancies', 'notice'],
+    sources: [
+      { citation: 'Renters’ Rights Act 2025', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Ended section 21 notices for new notices from 1 May 2026, turned most private tenancies into periodic assured tenancies, and changed the possession grounds and notice periods. Later phases commence separately.' },
+      { citation: 'Housing Act 1988 as amended, including the grounds for possession and the prescribed notice form', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'The grounds, their notice periods and conditions, and the court’s powers.' },
+      { citation: 'GOV.UK guidance for landlords and tenants on the Renters’ Rights Act and grounds for possession', authority: 'guidance', publisher: 'Ministry of Housing, Communities and Local Government', jurisdiction: 'uk', url: 'https://www.gov.uk', note: 'Notice periods by ground and commencement dates. Check the current version.' },
+      { citation: 'Housing Act 2004 (tenancy deposit protection and licensing) and related regulations', authority: 'primary', publisher: 'UK Parliament', jurisdiction: 'uk', url: 'https://www.legislation.gov.uk', note: 'Deposit protection, licensing and other compliance points that can affect possession and penalties.' },
+    ],
+    lastReviewed: '2026-12-15',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['uk-business-lease-reviewer', 'uk-lease-break-notice-checker', 'uk-civil-disclosure-planner', 'global-demand-letter-drafter'],
+    whatItDoes:
+      'Checks whether a possession notice for a private rented home in England is valid under the regime in force since 1 May 2026, when section 21 no-fault notices ended for new notices. It identifies the tenancy type and the ground relied on, then tests the notice period, timing restrictions (such as the bar on using the moving-in and sale grounds early in a tenancy), the prescribed form, service and the evidence the ground needs. It also covers the landlord compliance points that can defeat or delay a claim, the deadline to issue proceedings, and the tenant’s defences, for either side.',
+    whenToUse:
+      'Before a landlord serves notice, when a tenant or adviser receives a notice, when a pre-May 2026 notice is being relied on, or before issuing possession proceedings.',
+    inputs: [
+      { name: 'Tenancy', description: 'Start date, type, any written agreement, rent and payment dates, and whether it is a social, private or other tenancy.', required: true },
+      { name: 'Notice', description: 'The notice served (or planned), its date, ground or grounds, and how it was served.', required: true },
+      { name: 'Facts behind the ground', description: 'Arrears schedule, sale or occupation plans, conduct complaints, or other facts relied on.', required: true },
+      { name: 'Landlord compliance', description: 'Deposit protection, licensing, safety certificates, registrations and prior notices served.' },
+    ],
+    outputs: [
+      { name: 'Validity assessment', description: 'Each requirement for the notice and ground, met or not, with the fix.' },
+      { name: 'Date table', description: 'Earliest date to issue proceedings and the latest date before the notice lapses.' },
+      { name: 'Compliance and defence check', description: 'Landlord compliance gaps and the tenant’s likely defences.' },
+      { name: 'Next steps', description: 'Serve, re-serve, issue, negotiate or defend, with the documents needed.' },
+    ],
+    prompt: `You are a housing lawyer in England checking a residential possession notice.
+
+INPUTS
+- Tenancy: <start date; type; agreement; rent and payment dates; private, social or other>
+- Notice: <notice served or planned; date; grounds; method of service>
+- Facts behind the ground: <arrears schedule; sale or occupation plans; conduct; other facts>
+- Landlord compliance (optional): <deposit protection; licensing; safety certificates; registrations; prior notices>
+
+TASK
+1. MISSING INFORMATION. List gaps. The date of service and the tenancy start date come first.
+2. WHICH REGIME. Confirm the property is in England (Wales and Scotland have different law) and identify the tenancy type. Explain that from 1 May 2026 most private tenancies became periodic assured tenancies and section 21 notices can no longer be served [VERIFY]. If a notice was served before 1 May 2026, state that the transitional window to issue proceedings ended on 31 July 2026 [VERIFY].
+3. GROUND. For each ground relied on, state whether it is mandatory or discretionary and its conditions, and test the facts against them. For the landlord-occupation and sale grounds, check that the tenancy is past the period in which they cannot be used, the evidence of intention, and the restriction on re-letting afterwards [VERIFY]. For the mandatory rent arrears ground, check the arrears threshold at both service and the hearing [VERIFY].
+4. NOTICE. Check the prescribed form version, the notice period for each ground (the longest applies where several are combined) [VERIFY], the particulars given, and service in line with the tenancy and the rules.
+5. TIMING. Compute the earliest date proceedings can be issued and the date by which they must be issued before the notice lapses (12 months for notices served from 1 May 2026, according to council guidance [VERIFY]).
+6. COMPLIANCE. Check deposit protection and prescribed information, licensing, safety certificates, and any registration or ombudsman membership duties once in force [VERIFY commencement], and explain which of these can defeat the claim or create counterclaims or penalties.
+7. DEFENCES. For the tenant: invalid notice, ground not made out, reasonableness for discretionary grounds, disrepair counterclaims, discrimination or disability issues, and benefit delays behind arrears.
+8. NEXT STEPS. Recommend serving, re-serving, issuing, negotiating or defending, and list the documents for court.
+
+RULES
+- Every notice period, threshold, form version and commencement date is [VERIFY] against GOV.UK and the legislation; this regime is new and phased.
+- Do not advise unlawful eviction or harassment, such as changing locks or cutting off utilities; both are criminal offences.
+- Keep landlord and tenant advice separate. Act for one side.
+- Show every date calculation.
+
+OUTPUT FORMAT
+Start with whether the notice is valid and the next date that matters. Then the requirement table (Requirement | Facts | Met? | Fix), the date table (Date | Event | Source), the compliance and defence check, and next steps. Close with: Documents needed; [VERIFY] points.`,
+    example: {
+      scenario:
+        'A landlord in Leeds served a notice on 2 June 2026 relying on the sale ground and the rent arrears ground. The tenancy started in January 2026, rent is £1,100 a month, and arrears are £2,400. The deposit was protected late.',
+      result:
+        'Finds the sale ground probably unavailable because the notice would end within the first year of the tenancy, and the arrears probably below the mandatory threshold of three months’ rent, both subject to verification. Recommends re-serving on the discretionary arrears ground or waiting, computes the dates, flags the late deposit protection as a likely counterclaim, and lists the evidence needed.',
+    },
+  },
 ];
