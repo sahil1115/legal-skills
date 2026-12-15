@@ -5,8 +5,11 @@
  *   dist/s/<skill-id>/index.html   one page per skill
  *   dist/s/index.html              every skill, by jurisdiction and practice area
  *   dist/s/page.css, page.js       shared by those pages (fingerprinted)
+ *   dist/areas/index.html          the practice areas
+ *   dist/areas/<area>/index.html   one hub per practice area: situations, every
+ *                                  skill by jurisdiction, and the agents
  *   dist/404.html                  served by GitHub Pages for any missing address
- *   dist/sitemap.xml               the home page, the index and every skill page
+ *   dist/sitemap.xml               the home page, the index, the hubs and every skill page
  *
  * Why: the app routes skills by URL hash, which neither search engines nor
  * link-preview crawlers see. These pages are plain HTML at real paths, so a
@@ -29,6 +32,7 @@ import { build, createServer } from 'vite';
 
 const DIST = 'dist';
 const OUT = join(DIST, 's');
+const AREAS = join(DIST, 'areas');
 
 const html = await readFile(join(DIST, 'index.html'), 'utf8');
 const siteUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
@@ -49,6 +53,8 @@ const { DEFAULT_DISCLAIMER } = await server.ssrLoadModule('/src/data/disclaimer.
 const { promptFields } = await server.ssrLoadModule('/src/lib/fill.ts');
 const { AI_TOOLS } = await server.ssrLoadModule('/src/data/aiTools.ts');
 const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts');
+const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
+const { agents } = await server.ssrLoadModule('/src/data/agents.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -58,6 +64,91 @@ const GC_ENDPOINT =
   (GC_CODE ? `https://${GC_CODE}.goatcounter.com/count` : '');
 
 const byId = new Map(skills.map((s) => [s.id, s]));
+
+// ------------------------------------------------------------ practice areas
+
+/** "Estates & Trusts" -> "estates-and-trusts". */
+const areaSlug = (c) =>
+  c.name
+    .toLowerCase()
+    .replaceAll('&', 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** Who each hub is for, and what it covers, in the words a visitor would use. */
+const AREA_COPY = {
+  contracts: {
+    who: 'founders, in-house teams and anyone about to sign',
+    intro: 'Review, redline and draft agreements: NDAs, supplier and customer terms, leases, licences and the clauses that decide who pays when it goes wrong.',
+  },
+  privacy: {
+    who: 'privacy teams, product owners and anyone handling personal data',
+    intro: 'Data protection under GDPR, CCPA and their neighbours: notices, impact assessments, transfers, breaches, cookies and requests from the people whose data you hold.',
+  },
+  employment: {
+    who: 'employers, HR teams and employees',
+    intro: 'Hiring, pay, classification, leave, discipline and dismissal: the skills that check a decision before it becomes a claim, and help an employee see where they stand.',
+  },
+  litigation: {
+    who: 'litigators, in-house counsel and people facing a dispute',
+    intro: 'From a demand letter to trial: early case assessment, pleadings, discovery, privilege, deadlines, settlement and appeals.',
+  },
+  regulatory: {
+    who: 'regulated businesses and their advisers',
+    intro: 'Licences, sector regulators and supervisory expectations: financial services, health, consumer protection, AI, product safety and more.',
+  },
+  compliance: {
+    who: 'compliance officers and risk teams',
+    intro: 'Design and test a programme: sanctions and AML screening, anti-bribery, whistleblowing, policies, training and board attestation.',
+  },
+  research: {
+    who: 'lawyers, students and anyone researching the law',
+    intro: 'Research memos, multi-jurisdiction surveys, case summaries and horizon scanning, with every claim tied to a source you can check.',
+  },
+  corporate: {
+    who: 'founders, company secretaries and deal teams',
+    intro: 'Entity set-up, governance, board papers, financing rounds, M&A due diligence and the filings that keep a company in good standing.',
+  },
+  tax: {
+    who: 'taxpayers, finance teams and tax advisers',
+    intro: 'Audits, appeals, penalties, collection, sales tax nexus and cross-border disputes: the controversy side of tax, step by step.',
+  },
+  estates: {
+    who: 'families, executors, trustees and estate planners',
+    intro: 'Wills, trusts, powers of attorney, estate tax, probate and disputes over an inheritance, including estates that cross borders.',
+  },
+};
+
+/**
+ * One entry per practice area that has skills. Situations are the finder's
+ * intents whose best skill is in the area; agents are those with a stage in it.
+ */
+const areas = categories
+  .map((c) => {
+    const list = skills.filter((s) => s.category === c.id);
+    const situations = INTENTS.map((it) => ({
+      label: it.label,
+      skills: it.skills.map((id) => byId.get(id)).filter(Boolean),
+    })).filter((it) => it.skills[0]?.category === c.id);
+    const areaAgents = agents.filter((a) => a.steps.some((st) => byId.get(st.skillId)?.category === c.id));
+    const places = jurisdictions
+      .map((j) => ({ j, list: list.filter((s) => s.jurisdiction === j.id) }))
+      .filter((p) => p.list.length);
+    return { c, slug: areaSlug(c), copy: AREA_COPY[c.id] ?? { who: 'everyone', intro: c.blurb }, list, situations, agents: areaAgents, places };
+  })
+  .filter((a) => a.list.length);
+const areaById = new Map(areas.map((a) => [a.c.id, a]));
+/** The hub for a practice area, from a page at `root`. */
+const areaPath = (root, categoryId) => `${root}areas/${areaById.get(categoryId).slug}/`;
+/** One chip per practice area, with its count; `current` is shown, not linked. */
+const practiceAreaChips = (root, current) =>
+  areas
+    .map((a) =>
+      a.c.id === current
+        ? `<span class="chip chip--current" aria-current="page">${escape(a.c.name)} <small>${a.list.length}</small></span>`
+        : `<a class="chip" href="${root}areas/${a.slug}/">${escape(a.c.name)} <small>${a.list.length}</small></a>`,
+    )
+    .join('\n          ');
 
 const escape = (text) =>
   String(text)
@@ -174,7 +265,8 @@ function topbar(root) {
       <div class="wrap top__in">
         <a class="brand" href="${root}"><span class="brand__mark">${MARK}</span>Legal Skills</a>
         <nav aria-label="Site">
-          <a href="${root}s/">All skills</a>
+          <a href="${root}areas/">Practice areas</a>
+          <a href="${root}s/" data-wide>All skills</a>
           <a href="${root}" data-wide>Find a skill</a>
           <a href="${escape(REPO_URL)}" rel="noopener">GitHub</a>
         </nav>
@@ -189,6 +281,7 @@ function footer(root) {
         <p><strong>Legal Skills is not a law firm and does not give legal advice.</strong> Every skill produces AI-assisted research and drafting support that a qualified lawyer in the relevant jurisdiction must review before anyone relies on it. Free and open source under the MIT licence.</p>
         <nav aria-label="Footer">
           <a href="${root}">Home</a>
+          <a href="${root}areas/">Practice areas</a>
           <a href="${root}s/">All skills</a>
           <a href="${escape(REPO_URL)}/blob/main/CONTRIBUTING.md" rel="noopener">Contribute a skill</a>
           <a href="${escape(REPO_URL)}/issues" rel="noopener">Report an issue</a>
@@ -274,6 +367,8 @@ function skillPage(skill) {
   const app = `${root}#${skill.id}`;
   const prompt = composePrompt(skill);
   const [reviewLabel, reviewText] = REVIEW[skill.reviewStatus] ?? REVIEW.unverified;
+  const area = areaPath(root, c.id);
+  const hub = areaById.get(c.id);
 
   const related = (skill.relatedSkills ?? []).map((id) => byId.get(id)).filter(Boolean);
   const shown = new Set([skill.id, ...related.map((s) => s.id)]);
@@ -304,8 +399,8 @@ function skillPage(skill) {
         '@type': 'BreadcrumbList',
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'Legal Skills', item: siteUrl },
-          { '@type': 'ListItem', position: 2, name: 'All skills', item: `${siteUrl}s/` },
-          { '@type': 'ListItem', position: 3, name: j.name, item: `${siteUrl}s/#j-${j.id}` },
+          { '@type': 'ListItem', position: 2, name: 'Practice areas', item: `${siteUrl}areas/` },
+          { '@type': 'ListItem', position: 3, name: c.name, item: areaPath(siteUrl, c.id) },
           { '@type': 'ListItem', position: 4, name: skill.name, item: url },
         ],
       },
@@ -324,16 +419,16 @@ function skillPage(skill) {
     <main class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
         <a href="${root}">Legal Skills</a><span aria-hidden="true">/</span>
-        <a href="${root}s/">All skills</a><span aria-hidden="true">/</span>
-        <a href="${root}s/#j-${j.id}">${escape(j.name)}</a><span aria-hidden="true">/</span>
-        <a href="${root}s/#j-${j.id}-${c.id}">${escape(c.name)}</a>
+        <a href="${root}areas/">Practice areas</a><span aria-hidden="true">/</span>
+        <a href="${area}">${escape(c.name)}</a><span aria-hidden="true">/</span>
+        <a href="${area}#j-${j.id}">${escape(j.name)}</a>
       </nav>
 
       <div class="hero">
         <div class="hero__intro">
           <div class="chips">
             <a class="chip" href="${root}s/#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)}</a>
-            <a class="chip" href="${root}s/#j-${j.id}-${c.id}">${escape(c.name)}</a>
+            <a class="chip" href="${area}">${escape(c.name)}</a>
             <span class="chip chip--accent">Free AI prompt</span>
           </div>
           <h1>${escape(skill.name)}</h1>
@@ -445,6 +540,14 @@ ${
       </section>`
     : ''
 }
+      <section class="more more--area">
+        <a class="area-link" href="${area}">
+          <span class="area-link__kicker">Practice area</span>
+          <span class="area-link__name">All ${hub.list.length} ${escape(c.name)} skills</span>
+          <span class="area-link__desc">${hub.situations.length ? `${hub.situations.length} situations mapped to the right skill, ` : ''}${hub.places.length} ${hub.places.length === 1 ? 'jurisdiction' : 'jurisdictions'}${hub.agents.length ? `, ${hub.agents.length} ${hub.agents.length === 1 ? 'agent' : 'agents'}` : ''}.</span>
+          <span class="area-link__go" aria-hidden="true">→</span>
+        </a>
+      </section>
     </main>${footer(root)}
     <div class="run-bar" data-run-bar hidden><a class="btn btn--primary" href="#run" data-to-run>Run it on your situation <span aria-hidden="true">↑</span></a></div>
     <script src="${root}s/${JS_FILE}" defer></script>
@@ -484,7 +587,7 @@ function indexPage() {
 
   return `${head({
     title: `All ${skills.length} legal AI skills by jurisdiction — Legal Skills`,
-    description: `Browse ${skills.length} free, open-source legal AI prompts for ${groups.length} jurisdictions: contracts, privacy, employment, disputes, regulatory, compliance, corporate and tax.`,
+    description: `Browse ${skills.length} free, open-source legal AI prompts for ${groups.length} jurisdictions: contracts, privacy, employment, disputes, regulatory, compliance, corporate, tax, and estates and trusts.`,
     url,
     root,
     jsonLd,
@@ -494,6 +597,11 @@ function indexPage() {
       <section class="index-hero">
         <h1>All ${skills.length} legal skills</h1>
         <p class="lede">Every skill in the catalogue, by jurisdiction and practice area. Each one is a free, ready-to-run prompt with its sources listed. Open one to read it in full or copy its prompt, or <a href="${root}">describe your situation</a> to find the right one.</p>
+        <p class="jump__label">By practice area</p>
+        <nav class="jump jump--tight" aria-label="Practice areas">
+          ${practiceAreaChips(root)}
+        </nav>
+        <p class="jump__label">By jurisdiction</p>
         <nav class="jump" aria-label="Jurisdictions">
           ${groups
             .map(
@@ -512,7 +620,7 @@ ${groups
 ${areas
   .map(
     ({ c, list }) => `        <div class="area" id="j-${j.id}-${c.id}">
-          <h3>${escape(c.name)}<small>${list.length}</small></h3>
+          <h3><a href="${areaPath(root, c.id)}">${escape(c.name)}</a><small>${list.length}</small></h3>
           <div class="cards">
             ${list.map((s) => card(s, root, { meta: false })).join('\n            ')}
           </div>
@@ -522,6 +630,221 @@ ${areas
       </section>`,
   )
   .join('')}
+    </main>${footer(root)}
+  </body>
+</html>
+`;
+}
+
+// ------------------------------------------------------------ practice area pages
+
+/** A skill in a hub: where it applies, what it is, and what comes back. */
+function hubCard(skill, root) {
+  const j = getJurisdiction(skill.jurisdiction);
+  const gets = skill.outputs.slice(0, 3).map((o) => o.name);
+  return `<a class="card card--hub" href="${root}s/${skill.id}/">
+              <span class="card__meta"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.short)}</span>
+              <span class="card__name">${escape(skill.name)}</span>
+              <span class="card__desc">${escape(skill.description)}</span>
+              <span class="card__gets"><b>You get</b> ${gets.map(escape).join(' · ')}${skill.outputs.length > 3 ? ` · +${skill.outputs.length - 3} more` : ''}</span>
+            </a>`;
+}
+
+function areaPage(area) {
+  const root = '../../';
+  const { c, slug, copy, list, situations, places } = area;
+  const url = `${siteUrl}areas/${slug}/`;
+  const areaAgents = area.agents;
+  const title = `${c.name}: ${list.length} free legal AI skills | Legal Skills`;
+  const description = `${list.length} free, open-source legal AI skills for ${copy.who}. ${copy.intro} Each is a ready-to-run prompt with its sources listed.`;
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': url,
+        url,
+        name: `${c.name} legal AI skills`,
+        description,
+        inLanguage: 'en',
+        isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
+        about: c.name,
+        mainEntity: {
+          '@type': 'ItemList',
+          numberOfItems: list.length,
+          itemListElement: list.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}s/${s.id}/`, name: s.name })),
+        },
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Legal Skills', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Practice areas', item: `${siteUrl}areas/` },
+          { '@type': 'ListItem', position: 3, name: c.name, item: url },
+        ],
+      },
+    ],
+  };
+
+  return `${head({ title, ogTitle: `${c.name} · ${list.length} free legal AI skills`, description, url, root, jsonLd })}
+  <body>${topbar(root)}
+    <main class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="${root}">Legal Skills</a><span aria-hidden="true">/</span>
+        <a href="${root}areas/">Practice areas</a><span aria-hidden="true">/</span>
+        <span aria-current="page">${escape(c.name)}</span>
+      </nav>
+
+      <section class="hub-hero">
+        <p class="hub-hero__kicker">Practice area · for ${escape(copy.who)}</p>
+        <h1>${escape(c.name)}</h1>
+        <p class="lede">${escape(copy.intro)}</p>
+        <dl class="hub-stats">
+          <div><dt>Skills</dt><dd>${list.length}</dd></div>
+          <div><dt>Jurisdictions</dt><dd>${places.length}</dd></div>
+          ${situations.length ? `<div><dt>Situations mapped</dt><dd>${situations.length}</dd></div>` : ''}
+          <div><dt>Cost</dt><dd>Free</dd></div>
+        </dl>
+        <div class="hub-hero__actions">
+          <a class="btn btn--primary" href="${root}">Describe your situation <span aria-hidden="true">→</span></a>
+          <a class="btn btn--secondary" href="${root}?area=${escape(c.id)}">Open these in the app</a>
+        </div>
+        <nav class="jump" aria-label="Jurisdictions">
+          ${places.map(({ j, list: l }) => `<a class="chip" href="#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${l.length}</small></a>`).join('\n          ')}
+        </nav>
+      </section>
+${
+  situations.length
+    ? `
+      <section class="hub-section" aria-labelledby="situations">
+        <div class="hub-section__head">
+          <h2 id="situations">Start from the situation</h2>
+          <p>The situations people describe most, each with the skills that handle it, best first. When you use the finder, the place you name decides which country’s version leads.</p>
+        </div>
+        <div class="situations">
+${situations
+  .map(
+    (it) => `          <div class="situation">
+            <h3>${escape(it.label)}</h3>
+            <ol>
+${it.skills
+  .slice(0, 3)
+  .map((s) => {
+    const j = getJurisdiction(s.jurisdiction);
+    return `              <li><a href="${root}s/${s.id}/"><i class="dot" style="--c:${escape(j.color)}"></i><span>${escape(s.name)}</span><small>${escape(j.short)}</small></a></li>`;
+  })
+  .join('\n')}
+            </ol>
+          </div>`,
+  )
+  .join('\n')}
+        </div>
+      </section>`
+    : ''
+}
+${places
+  .map(
+    ({ j, list: l }) => `
+      <section class="jurisdiction" id="j-${j.id}">
+        <h2><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${l.length} ${l.length === 1 ? 'skill' : 'skills'}</small></h2>
+        <div class="cards cards--hub">
+            ${l.map((s) => hubCard(s, root)).join('\n            ')}
+        </div>
+      </section>`,
+  )
+  .join('')}
+${
+  areaAgents.length
+    ? `
+      <section class="hub-section" aria-labelledby="agents">
+        <div class="hub-section__head">
+          <h2 id="agents">Hand over the whole matter</h2>
+          <p>Agents chain several skills into one workflow, pausing after each stage for you to check it. Open them from the <a href="${root}">home page</a>.</p>
+        </div>
+        <div class="agents">
+${areaAgents
+  .map(
+    (a) => `          <div class="agent">
+            <h3>${escape(a.name)}</h3>
+            <p>${escape(a.description)}</p>
+            <ol>
+${a.steps
+  .map((st) => byId.get(st.skillId))
+  .filter(Boolean)
+  .map((s) => `              <li><a href="${root}s/${s.id}/">${escape(s.name)}</a></li>`)
+  .join('\n')}
+            </ol>
+          </div>`,
+  )
+  .join('\n')}
+        </div>
+      </section>`
+    : ''
+}
+      <section class="hub-section">
+        <div class="notice">
+          <p><strong>How these skills work.</strong> Each one is a structured prompt you fill in and run in the AI tool you already use: free, no sign-up, and what you type stays in your browser. Every prompt forbids invented law, labels each claim and lists the sources it was drafted against.</p>
+          <p><strong>Not legal advice.</strong> Skills are reviewed against their sources but most are not yet signed off by a qualified lawyer; each page shows its review status. Check the output before relying on it.</p>
+        </div>
+      </section>
+
+      <section class="more">
+        <h2>Other practice areas</h2>
+        <nav class="lost__places" aria-label="Practice areas">
+          ${practiceAreaChips(root, c.id)}
+        </nav>
+      </section>
+    </main>${footer(root)}
+  </body>
+</html>
+`;
+}
+
+function areasPage() {
+  const root = '../';
+  const url = `${siteUrl}areas/`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': url,
+    url,
+    name: 'Legal AI skills by practice area',
+    description: `${skills.length} free legal AI skills in ${areas.length} practice areas.`,
+    isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: areas.length,
+      itemListElement: areas.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}areas/${a.slug}/`, name: a.c.name })),
+    },
+  };
+  return `${head({
+    title: `Legal AI skills by practice area: ${areas.length} areas, ${skills.length} free skills | Legal Skills`,
+    description: `Free, open-source legal AI skills for ${areas.map((a) => a.c.name.toLowerCase()).join(', ')}. Pick your practice area to see the situations each skill handles.`,
+    url,
+    root,
+    jsonLd,
+  })}
+  <body>${topbar(root)}
+    <main class="wrap">
+      <section class="index-hero">
+        <h1>Practice areas</h1>
+        <p class="lede">${skills.length} free legal skills across ${areas.length} practice areas. Pick yours to see the situations each skill handles, every skill by jurisdiction, and the agents that run a whole matter. Or <a href="${root}">describe your situation</a> and let the finder choose.</p>
+      </section>
+      <div class="area-grid">
+${areas
+  .map(
+    (a) => `        <a class="area-tile" href="${root}areas/${a.slug}/">
+          <span class="area-tile__count">${a.list.length} skills</span>
+          <span class="area-tile__name">${escape(a.c.name)}</span>
+          <span class="area-tile__who">For ${escape(a.copy.who)}</span>
+          <span class="area-tile__desc">${escape(a.copy.intro)}</span>
+          ${a.situations.length ? `<span class="area-tile__eg">${a.situations.slice(0, 3).map((it) => escape(it.label)).join(' · ')}</span>` : ''}
+          <span class="area-tile__places">${a.places.map(({ j }) => `<i class="dot" style="--c:${escape(j.color)}" title="${escape(j.name)}"></i>`).join('')}</span>
+        </a>`,
+  )
+  .join('\n')}
+      </div>
     </main>${footer(root)}
   </body>
 </html>
@@ -573,6 +896,12 @@ function notFoundPage() {
         <div class="cards"></div>
       </section>
       <section class="more">
+        <h2>Browse by practice area</h2>
+        <nav class="lost__places" aria-label="Practice areas">
+          ${practiceAreaChips(root)}
+        </nav>
+      </section>
+      <section class="more">
         <h2>Browse by jurisdiction</h2>
         <nav class="lost__places" aria-label="Jurisdictions">
           ${jurisdictions
@@ -600,6 +929,8 @@ function sitemap() {
   const urls = [
     [siteUrl, newest],
     [`${siteUrl}s/`, newest],
+    [`${siteUrl}areas/`, newest],
+    ...areas.map((a) => [areaPath(siteUrl, a.c.id), a.list.map((s) => s.lastReviewed).sort().at(-1)]),
     ...skills.map((s) => [`${siteUrl}s/${s.id}/`, s.lastReviewed]),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -622,9 +953,17 @@ for (const skill of skills) {
   await writeFile(join(dir, 'index.html'), skillPage(skill), 'utf8');
 }
 await writeFile(join(OUT, 'index.html'), indexPage(), 'utf8');
+await rm(AREAS, { recursive: true, force: true });
+await mkdir(AREAS, { recursive: true });
+await writeFile(join(AREAS, 'index.html'), areasPage(), 'utf8');
+for (const area of areas) {
+  const dir = join(AREAS, area.slug);
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'index.html'), areaPage(area), 'utf8');
+}
 await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 
 console.log(
-  `Wrote ${skills.length} skill pages, the skill index, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
+  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
 );

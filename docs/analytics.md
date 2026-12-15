@@ -112,6 +112,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `page-run-claude/eu-ai-act-classifier` | `Open from skill page in claude: …` | The same hand-off made on a skill's own page (`/s/<id>/`). Sent **as well as** `open-…`; `-filled` when the visitor had written something of their own (the page's sample scenario doesn't count) |
 | Event | `page-copy/eu-ai-act-classifier` | `Copy from skill page: …` | Prompt copied on a skill's own page; `page-copy-filled/…` as above |
 | Event | `page-open/eu-ai-act-classifier` | `Open in app from skill page: …` | Click through from a skill's own page to the app |
+| Pageview | `/legal-skills/areas/estates-and-trusts/` | `Estates & Trusts: 32 free legal AI skills \| Legal Skills` | A practice area hub (or the `areas/` index) is viewed. Path only |
 | Pageview | `not-found` | `Page not found \| Legal Skills` | The 404 page was shown. The address asked for is never sent |
 | Event | `share-link/eu-ai-act-classifier` | `Share (link): …` | Share link copied to the clipboard |
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |

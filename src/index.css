@@ -1155,6 +1155,22 @@ svg {
   color: var(--ink-muted);
 }
 
+.hero__stat--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hero__stat--link .hero__stat-label {
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+}
+
+.hero__stat--link:hover .hero__stat-value,
+.hero__stat--link:hover .hero__stat-label {
+  color: var(--accent);
+}
+
 @media (max-width: 640px) {
   .hero {
     padding-top: 40px;

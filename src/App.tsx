@@ -240,6 +240,7 @@ export default function App({ prefill }: AppProps) {
           <nav className="footer__links">
             {/* The static index, which links every skill page; also in the top bar. */}
             <a href="s/">All skills</a>
+            <a href="areas/">Practice areas</a>
             <a
               href={REPO_URL}
               target="_blank"

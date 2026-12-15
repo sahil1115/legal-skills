@@ -138,10 +138,11 @@ export function Hero({ onOpen, onBrowse, onBrowseAll, onOpenAgent, prefill }: He
             <span className="hero__stat-value">{jurisdictions.length}</span>
             <span className="hero__stat-label">jurisdictions</span>
           </div>
-          <div className="hero__stat">
+          {/* The practice area hubs (static pages, so crawlers follow this too). */}
+          <a className="hero__stat hero__stat--link" href="areas/">
             <span className="hero__stat-value">{activeCategories.length}</span>
             <span className="hero__stat-label">practice areas</span>
-          </div>
+          </a>
           <div className="hero__stat">
             <span className="hero__stat-value">0</span>
             <span className="hero__stat-label">accounts required</span>
