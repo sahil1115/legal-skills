@@ -23,11 +23,6 @@ export const AGENT_ITEMS: RoadmapItem[] = [
     description:
       'Runs the scanner on a schedule against a saved business profile and reports only what changed since the last run.',
   },
-  {
-    name: 'Multi-jurisdiction analyst',
-    description:
-      'Fans a single question out across jurisdiction skills, then reconciles the answers with the strictest-rule resolver.',
-  },
 ];
 
 export const CONNECTOR_ITEMS: RoadmapItem[] = [

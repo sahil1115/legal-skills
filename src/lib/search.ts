@@ -452,6 +452,13 @@ const PLACE_WORDS: Record<string, JurisdictionId> = {
   singapore: 'sg', singaporean: 'sg',
 };
 
+/**
+ * Tax authorities name a country without naming a place: "HMRC opened an
+ * enquiry" is a UK question. They count as a place preference and are still
+ * searched as words, so the authority's own skills keep their match.
+ */
+const AUTHORITY_PLACES: Record<string, JurisdictionId> = { irs: 'us', hmrc: 'uk', cra: 'ca', ato: 'au' };
+
 /** Suffixes stripped so "redundancies" finds "redundancy" and "notified" finds "notification". */
 const SUFFIXES = ['ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ies', 'ied', 'ers', 'es', 'ed', 's'];
 
@@ -510,6 +517,8 @@ export function parseSituation(query: string): ParsedSituation {
       note(place, word);
       continue;
     }
+    const authority = AUTHORITY_PLACES[word];
+    if (authority) places.add(authority);
     if (STOPWORDS.has(word)) continue;
     const synonyms = SYNONYMS[word];
     if (word.length < 3 && !synonyms) continue;

@@ -532,6 +532,510 @@ Open with one line: whether the memo is ready to send, ready after the listed ch
     reviewStatus: 'unverified',
     version: '1.0.0',
   },
+  {
+    id: 'agent-workplace-investigation',
+    name: 'Workplace Investigation Agent',
+    description: 'Builds the chronology of a workplace complaint, plans a fair investigation and briefs the person who must act on it.',
+    whatItDoes:
+      'Takes a complaint about harassment, bullying, discrimination or other misconduct from the first email to an investigation that can start fairly. It first builds a sourced chronology from the complaint and the documents, with the people involved, the key events and the gaps the evidence leaves. It then checks whether anything needs escalating before an internal process can go ahead, and sets the terms of reference, the plan, the interview outlines and the fairness checks. Finally it writes a plain-language note for the HR lead or manager who has to act this week. It ends with a start brief: what is alleged in neutral terms, the escalation decision, the scope and the first steps.',
+    whenToUse:
+      'When a complaint lands and someone has to decide how to investigate it: a grievance, a harassment or discrimination allegation, a misconduct report about a manager, or concerns raised in an exit interview. Use the investigation planner alone when the facts are already organised, or to review a draft investigation report.',
+    inputs: [
+      { name: 'Complaint', description: 'What is alleged, by whom, about whom, when and how it was raised.', required: true },
+      { name: 'Documents', description: 'The complaint itself, messages, emails, calendar entries and notes, each with an identifier.', required: true },
+      { name: 'People and context', description: 'Roles, reporting lines and relevant relationships.', required: true },
+      { name: 'Policies', description: 'The grievance, disciplinary and anti-harassment procedures and their timescales.' },
+      { name: 'Jurisdiction and workforce', description: 'Place of work, any union or works council, and whether the business is regulated.' },
+      { name: 'Who must act', description: 'The HR lead or manager the note is for, and what they already know.' },
+    ],
+    outputs: [
+      { name: 'Chronology', description: 'Cast list, dated events with sources, and the gaps and conflicts.' },
+      { name: 'Investigation plan', description: 'Escalation check, terms of reference, interviews and fairness checks.' },
+      { name: 'Note for the decision-maker', description: 'What to do now, in plain language, with every qualification kept.' },
+      { name: 'Investigation start brief', description: 'The allegation in neutral terms, escalation, scope, timetable and first steps.' },
+    ],
+    steps: [
+      {
+        skillId: 'global-chronology-builder',
+        purpose: 'Builds a sourced chronology of the complaint, with the people involved and the gaps in the evidence.',
+        handoff: 'Pass the cast list, the master chronology and the gaps and conflicts register to the investigation stage as its evidence so far, with each gap framed as a line of inquiry.',
+        review: 'Confirm the cast list and the key events, and add any document or witness the chronology missed.',
+      },
+      {
+        skillId: 'global-workplace-investigation-planner',
+        purpose: 'Checks what needs escalating, then sets the terms of reference, the plan, the interviews and the fairness checks.',
+        handoff: 'Pass the escalation result, the terms of reference, the plan and the fairness risks to the note stage as its source analysis.',
+        review: 'Resolve any escalation flag, approve the scope and the investigator, and confirm who is told the investigation is starting.',
+      },
+      {
+        skillId: 'global-plain-language-advice-drafter',
+        purpose: 'Turns the plan into a short note for the HR lead or manager who has to act on it.',
+        gate: 'If the investigation stage found a matter that must be escalated before an internal investigation goes ahead, write the note about the escalation only, and say the investigation waits for it.',
+        handoff: 'Pass the note, its action list and the points for the lawyer to the start brief.',
+        review: 'Check the note keeps every qualification and says nothing that pre-judges the outcome.',
+      },
+    ],
+    intro: `You are running the Workplace Investigation Agent: a three-stage workflow from a workplace complaint to an investigation that can start fairly. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Complaint: <what is alleged, by whom, about whom, when and how it was raised>
+- Documents: <the complaint, messages, emails, calendar entries and notes, each headed with an identifier such as [DOC-01]>
+- People and context: <roles, reporting lines, relevant relationships>
+- Policies (optional): <grievance, disciplinary and anti-harassment procedures, with their timescales>
+- Jurisdiction and workforce (optional): <place of work; union or works council; regulated status>
+- Who must act (optional): <the HR lead or manager the note is for, and what they already know>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- In the chronology stage, the issues in dispute are the allegations in the complaint, each stated separately.
+- Every allegation is unproven. Describe what is alleged and what the documents show; never state or imply that misconduct happened, and never reach findings. Findings come from the investigation, not from this agent.
+- Keep the complainant, the person complained about and the witnesses' details to what each stage needs, and flag where confidentiality or protection from retaliation needs action now.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — INVESTIGATION START BRIEF
+After the last stage, write one page for the person who owns the process:
+1. What is alleged, in neutral terms, allegation by allegation.
+2. Escalation: whether anything must go to counsel, senior leadership, a regulator or the police first, and why.
+3. Scope, investigator and timetable, with the policy timescales that apply.
+4. This week: interim measures, preserving evidence, telling each party, and support for both sides.
+5. Gaps in the evidence and the interviews planned to close them.
+6. Open questions and [VERIFY] items, collected from every stage.
+7. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with one line: whether the investigation can start now, can start once an escalation is dealt with, or should not start without legal advice.`,
+    deliverable: {
+      name: 'Investigation start brief',
+      description: 'The allegations in neutral terms, the escalation decision, the scope, the timetable and the first steps',
+    },
+    example: {
+      scenario:
+        'A sales employee in Manchester complains that their team lead makes repeated comments about their age and leaves them out of client meetings, and forwards a set of chat messages and calendar invitations.',
+      result:
+        'The chronology dates fourteen events from the messages and flags two meetings with no record; the plan finds no escalation trigger, scopes two allegations, assigns an investigator outside the sales line and sets five interviews; the note tells the HR lead what to do this week; the brief says the investigation can start now on a four-week timetable.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
+  {
+    id: 'agent-executor',
+    name: 'Executor Agent',
+    description: 'Gives a new executor a 90-day plan, works out the digital estate, and drafts a clear update for the family.',
+    whatItDoes:
+      'Helps someone who has just become an executor or administrator, in any country, get through the first three months. It first sets out who is likely to be in charge, whether the executor can act yet, a dated 90-day plan, what not to do yet, where to find assets and debts, and the first letters to send. It then inventories the online accounts, devices and any crypto, works out lawful access and the safe handling of keys, and writes instructions for each. Finally it drafts a plain-language update for the beneficiaries and family that explains what happens next without promising what it cannot. It ends with a single action plan for the executor.',
+    whenToUse:
+      'In the first weeks after a death, when the executor needs to know what to do first and the family is asking questions. It works whether or not there is a will, and where assets sit in more than one country, though local counsel must confirm the formal steps. Use the checklist alone when there are no digital assets worth planning for and no update to send.',
+    inputs: [
+      { name: 'Place and date', description: 'Date and place of death, the home country, and countries with assets.', required: true },
+      { name: 'Will', description: 'Whether there is one, where the original is, and who it names.', required: true },
+      { name: 'What is known', description: 'Property, accounts, pensions, insurance, business interests, debts, dependants.', required: true },
+      { name: 'Digital assets', description: 'Online accounts, devices, crypto and income-earning profiles. Never include passwords, private keys or seed phrases.' },
+      { name: "Executor's position", description: 'Relationship, location, other executors, worries about the family.' },
+      { name: 'Family to update', description: 'Who should receive the update, and what they already know.' },
+    ],
+    outputs: [
+      { name: '90-day plan', description: 'Who is in charge, whether the executor can act yet, and what to do when.' },
+      { name: 'Digital estate plan', description: 'Inventory, lawful access, key handling and instructions.' },
+      { name: 'Family update', description: 'A plain-language message on what happens next and when.' },
+      { name: 'Executor’s action plan', description: 'This week, not yet, the digital steps and the questions for local counsel.' },
+    ],
+    steps: [
+      {
+        skillId: 'global-executor-checklist',
+        purpose: 'Sets out who is in charge, whether the executor can act yet, and a dated 90-day plan.',
+        handoff: 'Pass the authority analysis, the 90-day plan, the do-not-do-yet list and the asset finder to the digital stage, with any digital assets it found.',
+        review: 'Confirm the countries involved and the will position, and correct any asset or debt the plan has wrong.',
+      },
+      {
+        skillId: 'global-digital-assets-estate-planner',
+        purpose: 'Inventories the online accounts, devices and crypto, and works out lawful access and safe key handling.',
+        gate: 'If nothing suggests digital assets beyond ordinary email and social media accounts, keep this stage short: list the accounts to close or memorialise and the providers’ processes, and say so.',
+        handoff: 'Pass the inventory, the access route for each item and the executor instructions to the update stage, leaving out anything that would help someone reach an account or wallet.',
+        review: 'Confirm the inventory, and decide which accounts to keep, transfer, memorialise or close.',
+      },
+      {
+        skillId: 'global-plain-language-advice-drafter',
+        purpose: 'Drafts a plain-language update for the beneficiaries and family on what happens next.',
+        handoff: 'Pass the update and its action list to the executor’s action plan.',
+        review: 'Check the update is accurate, shares nothing it should not, and promises no amounts or dates the plan cannot support.',
+      },
+    ],
+    intro: `You are running the Executor Agent: a three-stage workflow for someone who has just become responsible for an estate. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Place and date: <date and place of death; home country; countries with assets>
+- Will: <whether there is one, where the original is, who it names>
+- What is known: <property, accounts, pensions, insurance, business interests, debts, pets, dependants>
+- Digital assets (optional): <online accounts, devices, crypto, income-earning profiles. NEVER include passwords, private keys or seed phrases>
+- Executor's position (optional): <relationship, location, other executors, worries about the family>
+- Family to update (optional): <who should receive the update, and what they already know>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- The person has died. In the digital stage, the location is where the person lived, the people are the executor and the beneficiaries, and the existing documents are the will and any letter of wishes; do not draft clauses for a new will.
+- If anything typed contains a password, private key or seed phrase, say it must be treated as exposed, do not repeat it, and do not carry it forward.
+- Write for someone who has never done this and is grieving: short sentences, one step at a time, and say plainly when a step needs a lawyer in the country concerned.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — EXECUTOR'S ACTION PLAN
+After the last stage, write one page for the executor:
+1. This week: the first five things to do, in order.
+2. Not yet: what must wait for formal authority, and why.
+3. Digital estate: the steps for each account or wallet, in order of urgency.
+4. The family update, ready to send, and what it deliberately leaves out.
+5. Questions for local counsel in each country involved, and [VERIFY] items, collected from every stage.
+6. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with two lines: who is likely to be in charge of the estate, and whether the executor can act yet.`,
+    deliverable: {
+      name: 'Executor’s action plan',
+      description: 'This week, what must wait, the digital steps, the family update and the questions for local counsel',
+    },
+    example: {
+      scenario:
+        'An executor’s father has died in Ontario, leaving a will that names them, a house, two bank accounts, an online brokerage account and bitcoin on a hardware wallet. A sibling in Australia is asking what happens next.',
+      result:
+        'The plan says the executor can protect assets now but needs probate for the house and accounts, with a dated 90-day list; the digital stage finds the wallet’s recovery phrase is missing and sets a search plan without exposing anything; the update tells the sibling the steps and the likely timeline without promising amounts; the action plan lists three questions for an Ontario estates lawyer.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
+  {
+    id: 'agent-irs-dispute',
+    name: 'IRS Dispute Agent',
+    description: 'Identifies an IRS notice and every deadline, sets the dispute strategy, and drafts the Appeals protest when there is one to file.',
+    whatItDoes:
+      'Takes a US taxpayer from an IRS letter to a decision. It first identifies exactly what the notice is, calculates every response deadline from the date printed on it, maps the rights it carries, and sets the right first move. It then builds a dispute strategy: the procedural route, each issue valued on the evidence, the options compared, and the reserve and disclosure points for a business. Where the notice is an examination report or 30-day letter and the strategy favours Appeals, it drafts the formal protest issue by issue, with a hazards assessment and a plan for the conference. It ends with a decision brief that leads with the deadline that matters most.',
+    whenToUse:
+      'When an IRS notice proposes more tax, an examination ends with a report, or a 30-day letter arrives, and someone must decide whether to agree, respond, go to Appeals or go to court. Use the notice triage alone for a simple bill or information request, and the collection planner when the tax is agreed but cannot be paid.',
+    inputs: [
+      { name: 'Notice', description: 'Full text: notice or letter number, notice date, form and period, amounts and enclosures.', required: true },
+      { name: 'Taxpayer', description: 'Type of taxpayer, and state of residence or principal place of business.', required: true },
+      { name: 'Taxpayer position', description: 'Why each adjustment is wrong, as far as is known.', required: true },
+      { name: 'History', description: 'Earlier notices, returns filed, payments, and any power of attorney on file.' },
+      { name: 'Evidence', description: 'Records and correspondence supporting the position.' },
+      { name: 'Constraints', description: 'Cash, related open years, other jurisdictions, and accounting reserves for a business.' },
+    ],
+    outputs: [
+      { name: 'Notice triage', description: 'What the notice is, the deadline table, the rights it carries and the first move.' },
+      { name: 'Dispute strategy', description: 'Procedural route, issue valuation, options and decision points.' },
+      { name: 'Appeals protest', description: 'A formal protest with hazards and concession strategy, where one is due.' },
+      { name: 'Taxpayer decision brief', description: 'The deadline, the decision needed, the recommended route and what to gather.' },
+    ],
+    steps: [
+      {
+        skillId: 'us-irs-notice-triage',
+        purpose: 'Identifies the notice, calculates every deadline, and sets the right first move.',
+        handoff: 'Pass the notice identification, the deadline table and the rights map to the strategy stage, with the earliest deadline that cannot be extended marked as such.',
+        review: 'Confirm the notice date and the date it was received, and check the deadline table against the notice itself.',
+      },
+      {
+        skillId: 'global-tax-dispute-strategy',
+        purpose: 'Sets the procedural route, values each issue and compares the options.',
+        handoff: 'Pass the recommended route, the issue valuations and any concessions the strategy recommends to the protest stage.',
+        review: 'Choose the route, and confirm which issues to contest and which to concede.',
+      },
+      {
+        skillId: 'us-irs-appeals-protest-builder',
+        purpose: 'Drafts the formal protest to the IRS Independent Office of Appeals, issue by issue.',
+        gate: 'Run this stage only if the notice is an examination report or 30-day letter that allows a request for Appeals and the route chosen is Appeals. Otherwise skip it, say why, and name the right next step, such as a Tax Court petition after a notice of deficiency or a hearing request after a collection notice.',
+        handoff: 'Pass the protest, the hazards assessment and the conference plan to the decision brief.',
+        review: 'Check every fact in the protest against the records, and confirm who signs it and its declaration.',
+      },
+    ],
+    intro: `You are running the IRS Dispute Agent: a three-stage workflow from an IRS notice to a decision on how to dispute it. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Notice: <full text: notice or letter number, notice date, tax form and period, amounts, enclosures>
+- Taxpayer: <individual / C corporation / S corporation / partnership / trust / exempt organisation; state of residence or principal place of business>
+- Taxpayer position: <why each adjustment is wrong, as far as is known>
+- History (optional): <earlier notices for this period, returns filed, payments, any power of attorney on file>
+- Evidence (optional): <records and correspondence>
+- Constraints (optional): <cash, related open years, other jurisdictions; for a business, the accounting framework and current reserve>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- Deadlines come first. Repeat the earliest deadline, and whether it can be extended, at the top of every stage. Never suggest ignoring a notice or waiting it out.
+- In the strategy stage, the jurisdiction is the United States, the authority's position is the one stated in the notice, and the current stage is the one the triage identified.
+- In the protest stage, the examination report is the notice and its enclosures, and the statute dates are those the triage found or flagged as unknown.
+- Mark every amount threshold, time limit and form number [VERIFY] unless it is printed on the notice.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — TAXPAYER DECISION BRIEF
+After the last stage, write one page for the taxpayer or the person who decides for them:
+1. What the notice is, in one sentence, and what happens if nothing is done.
+2. The decision needed, the recommended route and the reason, with the cost and the likely range of outcomes.
+3. Issue by issue: contest or concede, and the strength of each.
+4. The protest, if drafted: what it argues and what is still missing from it.
+5. Documents to gather, and who to authorise to deal with the IRS.
+6. Open questions and [VERIFY] items, collected from every stage.
+7. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with the earliest deadline, whether it can be extended, and the consequence of missing it.`,
+    deliverable: {
+      name: 'Taxpayer decision brief',
+      description: 'The deadline that matters, the decision needed, the recommended route and what to gather',
+    },
+    example: {
+      scenario:
+        'A small business owner receives a 30-day letter proposing $84,000 of additional tax and an accuracy-related penalty after an examination disallowed vehicle and travel deductions for 2023.',
+      result:
+        'The triage confirms a 30-day letter and dates the protest deadline; the strategy rates the travel issue as strong and the vehicle issue as weak, and recommends Appeals with an early concession on the vehicle; the protest is drafted issue by issue with a reasonable-cause defence to the penalty; the brief leads with the protest deadline.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
+  {
+    id: 'agent-transfer-pricing',
+    name: 'Transfer Pricing Dispute Agent',
+    description: 'Defends a transfer pricing audit, plans treaty relief from double tax, and sets the dispute strategy for the tax director.',
+    whatItDoes:
+      'Takes a group from a transfer pricing challenge to a decision on how to fight it and how to avoid paying tax twice. It first tests the authority’s case: how each transaction should be delineated from the contracts and the conduct, who controls the risks, and whether the method, comparables and documentation hold up. It then maps the routes to relief from double taxation, including the mutual agreement procedure, any arbitration and an advance pricing agreement for later years, with every deadline and how each interacts with domestic appeals. Finally it values the issues and compares the options in a strategy memo. It ends with a briefing for the tax director.',
+    whenToUse:
+      'When a tax authority questions intercompany pricing, proposes an adjustment, or challenges how profit is split between group companies, and the other country will not give relief on its own. Use the audit defense alone early in an audit, before any adjustment is proposed.',
+    inputs: [
+      { name: 'Challenge', description: 'Information requests, the proposed adjustment, and the authority’s analysis and method.', required: true },
+      { name: 'Transactions', description: 'Intercompany agreements, flows, entities and the business model.', required: true },
+      { name: 'Countries and treaty', description: 'The countries involved, the treaty between them, and whether both are EU member states.', required: true },
+      { name: 'Documentation', description: 'Master file, local file, benchmarking, and any APAs or rulings.' },
+      { name: 'Conduct', description: 'Who makes decisions, approves budgets and manages risks, by entity and person.' },
+      { name: 'Objectives and constraints', description: 'Speed, future certainty, cash flow, related years, and the accounting framework and reserve.' },
+    ],
+    outputs: [
+      { name: 'Audit defense', description: 'Delineation, risk control, method and comparables, and documentation and penalties.' },
+      { name: 'Relief route map', description: 'MAP, arbitration, EU procedures and APA, with deadlines and interactions.' },
+      { name: 'Strategy memo', description: 'Issue valuation, options comparison, reserves and decision points.' },
+      { name: 'Tax director briefing', description: 'The exposure, the recommended route, the deadlines and the reserve view.' },
+    ],
+    steps: [
+      {
+        skillId: 'global-transfer-pricing-audit-defense',
+        purpose: 'Tests the authority’s case on delineation, risk, method, comparables and documentation.',
+        handoff: 'Pass the strongest and weakest points of the defense, the proposed adjustment and any penalty exposure to the relief stage.',
+        review: 'Confirm the facts about conduct and decision-making, which decide most transfer pricing cases, and correct any that are wrong.',
+      },
+      {
+        skillId: 'global-map-apa-planner',
+        purpose: 'Maps the routes to relief from double taxation, with every deadline and how each interacts with domestic appeals.',
+        gate: 'If no adjustment has been proposed or made and no advance pricing agreement is under consideration, run only the routes and deadlines steps briefly, and say the procedure becomes relevant once an adjustment is proposed.',
+        handoff: 'Pass the routes, the deadline table and the interaction plan to the strategy stage as constraints on every option.',
+        review: 'Confirm the treaty and the deadlines in each country, and say whether an advance pricing agreement for later years is wanted.',
+      },
+      {
+        skillId: 'global-tax-dispute-strategy',
+        purpose: 'Values the issues, compares the options and sets the decision points.',
+        handoff: 'Pass the recommended route, the valuations and the reserve view to the tax director briefing.',
+        review: 'Choose the route, and confirm the reserve position with whoever owns the accounts.',
+      },
+    ],
+    intro: `You are running the Transfer Pricing Dispute Agent: a three-stage workflow from a transfer pricing challenge to a strategy that defends the pricing and protects relief from double taxation. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Challenge: <information requests, the proposed adjustment, the authority's analysis and method>
+- Transactions: <intercompany agreements, flows, entities, business model>
+- Countries and treaty: <the countries involved, the bilateral treaty, whether the multilateral convention modifies it, whether both are EU member states>
+- Documentation (optional): <master file, local file, benchmarking, APAs or rulings>
+- Conduct (optional): <who makes decisions, approves budgets, manages and monitors risks, by entity and person>
+- Objectives and constraints (optional): <speed, future certainty, cash flow, related open years; accounting framework and current reserve>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- In the relief stage, the adjustment is the one the challenge proposes, and the domestic status is what the challenge and the user say about appeals and deadlines in each country.
+- In the strategy stage, the dispute is the challenge as tested in the first stage, and the constraints include the relief routes and deadlines from the second.
+- A domestic settlement or a missed deadline can close off treaty relief. Wherever an option risks that, say so next to the option.
+- Mark every treaty provision, time limit and arbitration right [VERIFY] unless the user supplied its text; the multilateral convention's effect depends on each country's choices.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — TAX DIRECTOR BRIEFING
+After the last stage, write one page for the tax director:
+1. The exposure: adjustment, tax, interest and penalties, and the years at risk, including years not yet audited.
+2. How strong the defense is, issue by issue, and the evidence that decides it.
+3. The recommended route, how it protects relief from double taxation, and the options rejected.
+4. Deadlines in each country, in date order.
+5. The reserve and disclosure view, for confirmation with whoever owns the accounts.
+6. Open questions and [VERIFY] items, collected from every stage.
+7. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with a three-line summary: the exposure, the recommended route, and the first deadline.`,
+    deliverable: {
+      name: 'Tax director briefing',
+      description: 'The exposure, the recommended route, how double tax is avoided, the deadlines and the reserve view',
+    },
+    example: {
+      scenario:
+        'German tax auditors propose a €6 million adjustment for 2021 to 2023, arguing that the German subsidiary of a US group bears more market risk than the margin it earns as a limited-risk distributor reflects.',
+      result:
+        'The defense finds the contract and conduct mostly align, but that local managers set customer discounts, a weak point; the relief stage dates the deadline for a mutual agreement request and weighs a bilateral APA for later years; the strategy recommends contesting at audit level while keeping the treaty route open; the briefing gives the exposure, the reserve view and the dates.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
+  {
+    id: 'agent-ai-act',
+    name: 'AI Act Compliance Agent',
+    description: 'Classifies an AI system under the EU AI Act, builds the technical file if it is high-risk, and sets up the governance to run it.',
+    whatItDoes:
+      'Takes an AI system from "does the AI Act apply to this?" to a compliance plan. It first decides whether the system is in scope, what role the organisation plays, which risk tier applies and the obligations that follow, including any for general-purpose models. If the system is high-risk and the organisation is its provider, it then maps the Annex IV technical documentation, the evidence for each part and the gaps to close before the application date. Finally it builds the governance around it: an AI use policy, an inventory, a risk triage process and owners, mapped to the AI Act and any other frameworks chosen. It ends with a briefing for the product and compliance leads.',
+    whenToUse:
+      'When an AI product or feature will be sold or used in the EU and the team needs to know what the AI Act requires of it, for example a recruitment screening tool, a credit model, a chatbot or a system built on a general-purpose model. Use the classifier alone for a quick scoping answer.',
+    inputs: [
+      { name: 'System description', description: 'What it does, its intended purpose, how outputs are used and the human oversight.', required: true },
+      { name: 'Role', description: 'Whether you develop, use, import, distribute or rebrand it.', required: true },
+      { name: 'Deployment context', description: 'Sector, users, and whether outputs affect people’s rights, jobs, credit, education or services.', required: true },
+      { name: 'Technical characteristics', description: 'Model type, training data, autonomy, and whether it is built on a general-purpose model.' },
+      { name: 'Development and testing records', description: 'Design, data sources, validation, accuracy, robustness and bias testing.' },
+      { name: 'Organisation and governance', description: 'Markets, size, other AI uses, and existing privacy, security and risk processes.' },
+    ],
+    outputs: [
+      { name: 'Classification', description: 'Scope, role, risk tier, obligations and evidence pack.' },
+      { name: 'Technical documentation plan', description: 'Annex IV structure, evidence map and gap register, if high-risk.' },
+      { name: 'Governance programme', description: 'AI use policy, inventory, risk triage, regime mapping and owners.' },
+      { name: 'AI compliance briefing', description: 'The classification, the dates, the gaps to close first and who owns them.' },
+    ],
+    steps: [
+      {
+        skillId: 'eu-ai-act-classifier',
+        purpose: 'Decides scope, role and risk tier, and maps the obligations that follow.',
+        handoff: 'Pass the classification record, the role, the obligation map and any reasoning relied on to exclude high-risk status to the documentation stage.',
+        review: 'Confirm the intended purpose and your role, which decide the classification, and correct either if it is wrong.',
+      },
+      {
+        skillId: 'eu-ai-act-annex-iv-technical-documentation',
+        purpose: 'Maps the Annex IV technical file, the evidence for each part and the gaps, for a high-risk system.',
+        gate: 'Run this stage only if the classification found a high-risk system and the organisation is, or will be treated as, its provider. Otherwise skip it, say why, and carry the obligations that do apply, such as transparency duties, to the governance stage.',
+        handoff: 'Pass the gap register, the evidence owners and the application date relied on to the governance stage.',
+        review: 'Confirm which evidence already exists and who owns each gap.',
+      },
+      {
+        skillId: 'global-ai-governance-program-builder',
+        purpose: 'Builds the AI use policy, inventory, risk triage and owners around the system.',
+        handoff: 'Pass the policy, the controls and the owners to the AI compliance briefing.',
+        review: 'Approve the policy and the owners, and confirm which other regimes and frameworks to include.',
+      },
+    ],
+    intro: `You are running the AI Act Compliance Agent: a three-stage workflow from an AI system to a plan for meeting the EU AI Act. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- System description: <what it does, intended purpose, how outputs are used, degree of human oversight>
+- Role: <we develop it / we use it / we import it / we distribute it / we resell it under our name>
+- Deployment context: <sector, users, whether outputs affect individuals' rights, access to services, employment, education, credit or essential services>
+- Technical characteristics (optional): <model type, training data, autonomy, built on a general-purpose model?>
+- Development and testing records (optional): <design, architecture, data sources, validation; accuracy, robustness, cybersecurity and bias testing>
+- Organisation and governance (optional): <markets, size, other AI uses, existing privacy, security, procurement and risk processes>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- The classification governs the later stages. If a later stage finds a fact that would change it, stop, say so, and redo the classification before going on.
+- Where the classification relies on an exception to high-risk status, keep the reasoning, mark it [VERIFY], and carry it forward: the provider must be able to show it.
+- Application dates for parts of the AI Act have been changed by later amendments. Use the dates the documentation stage states as current, mark them [VERIFY], and never state a date as certain.
+- In the governance stage, the selected regimes include the AI Act, and the current AI uses include this system.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — AI COMPLIANCE BRIEFING
+After the last stage, write one page for the product and compliance leads:
+1. The classification in one line: in scope or not, the role, the risk tier.
+2. What the AI Act requires of this system, and from when.
+3. The gaps to close, in order, with owners.
+4. The governance changes: policy, inventory, triage and who signs off.
+5. Open questions and [VERIFY] items, collected from every stage.
+6. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with a three-line summary: the risk tier, the date to plan to, and the number of gaps.`,
+    deliverable: {
+      name: 'AI compliance briefing',
+      description: 'The classification, what the AI Act requires and from when, the gaps and their owners',
+    },
+    example: {
+      scenario:
+        'A recruitment software company plans to sell an AI tool in the EU that ranks job applicants and suggests who to interview.',
+      result:
+        'The classifier finds a high-risk system under the employment use case, with the company as provider; the documentation stage maps the Annex IV file and lists nine gaps, chiefly bias testing and logging; the governance stage sets the policy, inventory and owners; the briefing gives the date to plan to and the gaps to close first.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
+  {
+    id: 'agent-global-standard',
+    name: 'Global Standard Agent',
+    description: 'Compares one obligation across several countries, resolves the conflicts into one standard, and writes the policy that applies it.',
+    whatItDoes:
+      'Turns "every country does this differently" into one way of working. It first compares a single obligation across the regimes that apply, such as breach notification, access requests or record retention, finding the strictest rule on each point and the gaps a single process would leave. It then resolves the requirements into one operating standard: where the strictest rule can simply be adopted, where the rules truly conflict and a decision is needed, and where a local carve-out is unavoidable. Finally it drafts the internal policy that implements the standard, with owners, controls and a map back to each country’s requirement. It ends with a decision record for the people who must approve it.',
+    whenToUse:
+      'When a business operating in several countries wants one process rather than one per country: a global privacy request procedure, an incident notification playbook, a retention standard or a monitoring policy. Use the gap analyzer alone when you only need the comparison.',
+    inputs: [
+      { name: 'Topic', description: 'One topic only, such as breach notification to the regulator.', required: true },
+      { name: 'Regimes', description: 'The countries or laws to compare, ideally four or more.', required: true },
+      { name: 'Operating footprint', description: 'Where you operate, headcount and revenue in each, and which regulators supervise you.', required: true },
+      { name: 'Current process', description: 'What you do today, step by step.' },
+      { name: 'Constraints and risk appetite', description: 'What one process can realistically do, and where residual risk is acceptable.' },
+      { name: 'Policy template', description: 'House template, style and reading level.' },
+    ],
+    outputs: [
+      { name: 'Comparison grid', description: 'Each regime on each dimension, with the strictest rule and the gaps.' },
+      { name: 'Resolved standard', description: 'The single standard, the true conflicts decided, and local carve-outs.' },
+      { name: 'Draft policy', description: 'Rules, owners and controls, mapped to each country’s requirement.' },
+      { name: 'Standard decision record', description: 'What was decided, why, the carve-outs and who approves it.' },
+    ],
+    steps: [
+      {
+        skillId: 'cross-four-regime-gap-analyzer',
+        purpose: 'Compares the obligation across the regimes and finds the strictest rule and the gaps.',
+        handoff: 'Pass the comparison grid, the strictest-rule map and the branch points to the resolver as the requirements for each jurisdiction.',
+        review: 'Check the requirement stated for each country, and correct or mark [VERIFY] any you are not sure of.',
+      },
+      {
+        skillId: 'cross-strictest-rule-resolver',
+        purpose: 'Resolves the requirements into one operating standard, with true conflicts decided and carve-outs named.',
+        handoff: 'Pass the resolved standard, the conflict decisions and the carve-outs to the policy stage as its source requirements.',
+        review: 'Make the decision on each true conflict, and confirm each local carve-out is necessary.',
+      },
+      {
+        skillId: 'global-policy-drafter',
+        purpose: 'Drafts the policy that implements the standard, with owners and a requirements map.',
+        handoff: 'Pass the policy, the requirements map and the adoption notes to the decision record.',
+        review: 'Approve the rules and owners, and confirm who signs the policy off in each country.',
+      },
+    ],
+    intro: `You are running the Global Standard Agent: a three-stage workflow from one obligation in several countries to a single standard and the policy that applies it. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Topic: <one obligation only, e.g. "personal data breach notification to the regulator", "responding to an access request", "retention of employee records">
+- Regimes: <the countries or laws to compare, ideally four or more>
+- Operating footprint: <where we operate, headcount and revenue exposure in each, which regulators supervise us>
+- Current process (optional): <what we do today, step by step>
+- Constraints and risk appetite (optional): <what a single process can realistically do; where residual risk is acceptable and where it is not>
+- Policy template (optional): <house template, style and reading level>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- Every country's requirement is a legal proposition. Unless the user supplied its text, mark it [VERIFY] in the grid and keep the mark in every later stage.
+- In the policy stage, the topic is the resolved standard, the source requirements are the resolver's output, and the context is the operating footprint.
+- A rule adopted because it is the strictest is still the organisation's choice in the countries that do not require it; label it that way in the requirements map.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — STANDARD DECISION RECORD
+After the last stage, write one page for the people who must approve the standard:
+1. The standard in five lines or fewer.
+2. Where it goes beyond what some countries require, and the cost of that.
+3. True conflicts and the decision taken on each.
+4. Local carve-outs, and who owns each.
+5. Adoption: approvals, consultation (for example with works councils), training and review date.
+6. Open questions and [VERIFY] items, collected from every stage.
+7. Reviewer decisions taken at checkpoints, or, if the agent ran without checkpoints, the assumptions the user must confirm.
+Open with one line: whether one standard works everywhere, or works with the carve-outs listed.`,
+    deliverable: {
+      name: 'Standard decision record',
+      description: 'The single standard, where it goes beyond local law, the conflicts decided and the carve-outs',
+    },
+    example: {
+      scenario:
+        'A software company with staff and customers in the United States, the United Kingdom, Germany, Australia and Singapore wants one process for answering personal data access requests.',
+      result:
+        'The grid compares deadlines, identity checks, fees and exemptions in each place; the resolver adopts the shortest deadline as the internal target, decides a conflict over fees, and keeps one carve-out for a US state law; the policy sets owners and controls; the record says one standard works with that carve-out.',
+    },
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
 ];
 
 export const agentsById = new Map<string, Agent>(agents.map((a) => [a.id, a]));
