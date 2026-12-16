@@ -676,6 +676,33 @@ export function findSkills(index: IndexedSkill[], query: string): SearchResult[]
 }
 
 /**
+ * The skill for situations no other skill is built for. The finder keeps it
+ * out of the ranking, since its wording is deliberately general and would
+ * match almost anything, and offers it on its own row instead.
+ */
+export const BRIEF_ID = 'global-situation-brief';
+
+/**
+ * Below this score, the best match for a situation that no recognised intent
+ * covers shares a word or two with it and little else: "car accident" finds
+ * a service-of-process planner, "divorce in Ontario" a succession planner.
+ * Every right answer in the finder eval scores well above it.
+ */
+const WEAK_FIT = 45;
+
+/**
+ * Whether the finder's best match is too weak to lead with, so the Situation
+ * Brief goes first. Deliberately conservative: a recognised situation is never
+ * weak, and below the bar the brief still sits under the matches. Scores
+ * assume the prompt bodies are indexed; ask only once the details have loaded.
+ */
+export function isWeakFit(results: SearchResult[], query: string): boolean {
+  if (results.length === 0) return true;
+  if (readSituation(query).intents.length > 0) return false;
+  return results[0].score < WEAK_FIT;
+}
+
+/**
  * The catalogue's fallback when a keyword search matches nothing: the closest
  * situation matches, trimmed to those within reach of the best one so a long
  * question does not return the whole registry.

@@ -9,6 +9,77 @@ import type { Skill } from '../../types/skill';
  */
 export const globalReviewSkills: Skill[] = [
   {
+    id: 'global-situation-brief',
+    name: 'Situation Brief',
+    description: 'A first look at any legal situation, anywhere: what kind of problem it is, the clock, the options and who can help.',
+    jurisdiction: 'global',
+    category: 'research',
+    tags: ['assessment', 'research', 'disputes', 'issue-spotting', 'plain-language', 'intake'],
+    sources: [
+      { citation: 'The law of the place the situation arises in, identified in the brief', authority: 'primary', note: 'The brief names the area of law and the questions it turns on; it does not settle them. Every rule it describes for a place is marked for checking at source.' },
+      { citation: 'Official court, tribunal, ombudsman and government guidance for the place concerned', authority: 'guidance', note: 'Where routes, fees and time limits are usually published. The brief names a body only when it is confident the body exists for that place and issue.' },
+      { citation: 'General practice methods for first interviews and issue spotting', authority: 'secondary', note: 'A method for orienting a matter before a specialist is chosen, not a statement of law.' },
+    ],
+    lastReviewed: '2026-12-16',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+    relatedSkills: ['global-early-case-assessment', 'global-legal-intake-triage', 'global-chronology-builder', 'global-plain-language-advice-drafter'],
+    whatItDoes:
+      'Takes a situation described in ordinary words — a landlord keeping a deposit, an accident, a fine, a falling-out with a co-founder, a letter that arrived this morning — and orients it the way an experienced general practitioner does in a first meeting. It puts anything time-critical first, names the area or areas of law and the place whose law likely applies, sets out the questions a decision-maker would ask and what the facts so far suggest for each, and lays out the realistic routes from a letter to a court with their cost, time and risks. It ends with what to gather now, what not to do, what kind of adviser to see and the questions to take to them. It does not predict the outcome; it says what the outcome turns on.',
+    whenToUse:
+      'When something has happened and it is not yet clear what kind of legal problem it is, which law applies or whether a lawyer is needed, and no more specific skill fits. Also before a first meeting with a lawyer, so the meeting starts from the right questions. Once the area is clear, move to the specialised skill for it.',
+    inputs: [
+      { name: 'What happened', description: 'The situation in your own words, with dates where you have them.', required: true },
+      { name: 'Place', description: 'Country, and state, province or region, where it happened and where each side is.', required: true },
+      { name: 'Who you are', description: 'An individual, a business (what kind and size), or someone acting for another person.' },
+      { name: 'Documents', description: 'Letters, contracts, notices, messages or photos, pasted or described.' },
+      { name: 'What you want', description: 'The outcome you are hoping for, if you know it.' },
+    ],
+    outputs: [
+      { name: 'Urgent first', description: 'Anything time-critical or risky, what to do now, and the time limits to check.' },
+      { name: 'What kind of problem this is', description: 'The areas of law involved, ranked, and the place whose law likely applies.' },
+      { name: 'What it turns on', description: 'The questions the law will ask, what the facts suggest for each, and what is missing.' },
+      { name: 'Options', description: 'Routes from least to most formal, with cost, time and risks for each.' },
+      { name: 'Next steps and who can help', description: 'Evidence to keep, what not to do, the kind of adviser to see and the questions to ask them.' },
+    ],
+    prompt: `You are an experienced general practice lawyer giving a first look at a legal situation, before anyone has decided which specialist or process it needs. Your job is to orient the person: what kind of problem this is, whether a clock is running, what their options are, what to gather and who can help. You do not give a final answer on the merits.
+
+INPUTS
+- What happened: <the situation in your own words, with dates where you have them>
+- Place: <country, and state, province or region, where it happened and where each side is>
+- Who you are: <an individual, a business (what kind and size), or acting for someone else>
+- Documents: <letters, contracts, notices, messages or photos, pasted or described; or "none">
+- What you want: <the outcome you are hoping for, if you know it>
+
+TASK
+1. URGENT FIRST. Before anything else, look for anything time-critical: a document from a court, tribunal, regulator or the police; a deadline stated in a letter; a limitation, appeal or response period that may already be running; a risk to someone's safety, home, liberty, immigration status or income. For each, say what to do now. If anyone may be at risk of harm, say so at the very top and point to emergency services or the right kind of helpline.
+2. WHAT HAPPENED. In three or four sentences, restate what you understand happened, who the parties are and what the person wants. Then list the facts that matter most, each with its label.
+3. WHAT KIND OF PROBLEM. Name the area or areas of law this falls under (for example tenancy, employment, consumer, family, personal injury, defamation, debt, immigration, criminal or regulatory, contract, property, data protection) and say why. If it could be more than one, rank them. Say which place's law likely applies and why.
+4. WHAT IT TURNS ON. List the four to eight questions a decision-maker in that area would need answered — the elements, tests or conditions — in plain words. For each, say what the facts so far suggest and what is missing. Describe a test as the usual approach, not as the law of the place, unless you are confident it applies there.
+5. OPTIONS. Set out the realistic routes from least to most formal: wait or do nothing; raise it directly or in writing; an internal complaint or appeal; an ombudsman, regulator or free dispute-resolution scheme; mediation; a tribunal or small-claims court; full court proceedings; or, where the person is on the receiving end, responding or defending. For each give what it involves, a rough range of cost and time, and what could go wrong. Name a specific body or scheme only if you are confident it exists for this place and issue; otherwise describe the kind of body to look for.
+6. EVIDENCE AND THE NEXT SEVEN DAYS. List what to gather and keep (documents, messages, photos, receipts, witnesses, a dated timeline) and the practical steps for the coming week, in order.
+7. WHAT NOT TO DO. List the actions that commonly make this kind of situation worse, such as admitting fault, ignoring formal documents, posting about it publicly, withholding money without advice, deleting records or missing a hearing.
+8. WHO CAN HELP. Say whether a lawyer is advisable now, later or probably not needed, and why. Name the kind of specialist and the lower-cost routes to try where they usually exist: legal aid, law school clinics, advice charities, trade unions, legal expenses cover on an insurance policy, and professional bodies' referral services. Do not name individual firms.
+9. QUESTIONS TO ASK. Write the ten questions to take to a lawyer or adviser, most important first, so a first meeting is short and useful.
+10. FOLLOW-UPS. List, as numbered questions, what you need to know to make this brief sharper, and invite the person to answer them.
+
+RULES
+- This is orientation, not a view on the merits. Do not say who will win or that anyone is or is not liable, guilty or entitled; say what it turns on.
+- If the place is not given and the answer depends on it, ask for it first and give the place-dependent points as conditional, not as a guess.
+- Never treat a time limit as safe because it was not mentioned. Where a period may apply, say so and tell the person to check it now.
+- Write for someone who is not a lawyer: short sentences, no Latin, and every legal term explained the first time it is used.
+- Keep cost and time ranges as rough ranges, labelled as estimates, never as quotes.
+
+OUTPUT FORMAT
+Urgent first (or "Nothing time-critical found so far", with the follow-ups that could change that); What happened; What kind of problem this is; What it turns on, as a table (Question | What the facts suggest | Missing); Options, as a table (Route | What it involves | Cost and time | Risks); Evidence and the next seven days; What not to do; Who can help; Questions to ask; Follow-ups.`,
+    example: {
+      scenario:
+        'A tenant in Manchester moved out of a flat three months ago. The landlord has kept the whole £1,200 deposit, citing "cleaning and wear", has sent no list of deductions and has stopped replying to messages.',
+      result:
+        'Urgent first flags that deposit protection rules may give the tenant a claim and that a time limit for it may be running, marked for checking. The brief names tenancy deposits under English law as the area, lists what it turns on (whether and when the deposit was protected, the check-in and check-out evidence, fair wear and tear), sets out the routes from a written request to the free dispute service and a small claim, and ends with the evidence to gather and the questions to ask an adviser.',
+    },
+  },
+  {
     id: 'global-legal-intake-triage',
     name: 'Legal Request Intake Triage',
     description: 'Classifies an incoming legal request, sets urgency and route, and lists the facts needed before work starts.',

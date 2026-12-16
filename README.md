@@ -20,7 +20,7 @@ Deep links work per skill — for example [`#eu-ai-act-classifier`](https://sahi
 
 ## What's in it
 
-**347 skills** across **8 jurisdictions**, **10 practice areas** (including tax, and estates and trusts) and an optional **industry** dimension.
+**348 skills** across **8 jurisdictions**, **10 practice areas** (including tax, and estates and trusts) and an optional **industry** dimension.
 
 | Jurisdiction | Skills | Examples |
 | --- | --- | --- |
@@ -38,6 +38,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 ### Features
 
 - **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples. It says how it read the problem ("Reading this as: Being sued · United States") and, when the situation calls for a whole workflow, offers the matching agent beside the skills, opening it in the Agents tab in one step. `npm run eval:finder` holds it to a fixed set of real-world situations
+- **No dead ends: the Situation Brief.** For anything no skill is built for (a car accident, a parking fine, a neighbour's fence) the finder no longer shows a confident list of near-misses. When the best match is weak and the situation is not one it recognises, it says "No skill built for this yet" and leads with the Situation Brief, a skill that gives a first look at any situation anywhere: what kind of problem it is, deadlines to check, options from a letter to a court, evidence to keep, what not to do and who can help. The closest skills follow under "Closest skills · check they fit". Otherwise the brief waits on its own row under the matches ("None of these quite right?"), and the catalogue offers it over "no exact match" results. What was typed goes into its prompt like any other skill's. The bar is deliberately conservative, and `npm run eval:finder` checks that the brief never leads for a situation a skill answers and always leads for a set that none does
 - **Every skill starts with your situation:** the skill sheet opens on a "Your situation" box, then the fill-in details, then the live prompt; what the skill does, when to use it, its outputs, example and sources follow for anyone still deciding. Whatever is written there goes into the prompt above the INPUTS block, under a heading telling the model to take facts from it and ask about anything missing. Open a skill from the finder and what you described is already in the box; open it from the catalogue or a shared link and the box is empty, with "Try the example" to start from the skill's own scenario. It travels with you to related skills and clears in one click, so a visitor goes from describing a problem to a ready-to-run prompt without typing it twice. Searches under three words are treated as searches and not carried. Like fill-in answers it lives in memory for the tab only, and shared links never include it
 - **See what you get:** under the hero, five situations each open a sample answer you can read: the deadline table, the draft letter, the risk rating, laid out as a document with its [CONFIRMED], [INFERRED], [UNKNOWN] and [VERIFY] labels. "Get this for my situation" opens the skill; "Run this example myself" opens it with the scenario already in the prompt, so anyone can get the answer first-hand. The samples (`src/data/sampleAnswers.ts`) were written by an AI model following each skill's own prompt and shortened; no lawyer has reviewed them, and the page says so. The audit checks that each part is an output the skill really has. Alongside sit the four standing rules every prompt carries: never invent law, label every claim, ask instead of assuming, show the sources
 - **Browse by practice area:** with nothing searched or filtered, the catalogue is grouped into one shelf per area (its blurb, the jurisdictions it covers, and six skills spread across them), with a jump-to index and "See all" into the full area. Swipeable rows on phones. Any search, filter, sort or the list layout shows the flat results, and "Show as one list" is always one click away
@@ -135,7 +136,7 @@ Open <http://localhost:5173>.
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
 | `npm run audit` | Validate the skill registry (see below) |
-| `npm run eval:finder` | Check the finder against a fixed set of plain-language situations: a right skill in the top 3, and the right agent offered |
+| `npm run eval:finder` | Check the finder against a fixed set of plain-language situations: a right skill in the top 3, the right agent offered, and the Situation Brief leading only where no skill fits |
 | `npm run packs` | Generate distributable skill packs into `dist-packs/` |
 | `npm run social-images` | Re-render the site-wide link-preview image and touch icon into `public/` (needs Chrome or Edge) |
 
@@ -248,7 +249,7 @@ scripts/
 
 ### Notable design decisions
 
-- **Safety rules are composed, not copied.** One block in `safety.ts`, appended by `composePrompt()`. Updating it updates all 347 skills at once, and the audit fails if a skill inlines its own copy.
+- **Safety rules are composed, not copied.** One block in `safety.ts`, appended by `composePrompt()`. Updating it updates all 348 skills at once, and the audit fails if a skill inlines its own copy.
 - **The URL owns modal state.** `useSkillRoute` derives React state from the hash and marks its own history entries in `history.state`, so Back/Forward stay synchronised. Closing pops our entry rather than pushing a new one. (A ref would desync on same-document fragment navigation, which does not remount React.)
 - **The registry ships in two parts.** `vite.skills.ts` splits `src/data/skills/` at build time into summaries (everything needed to list, filter and search, in the main bundle) and details (prompt, sources, inputs, outputs, example: about four-fifths of the data, in a second file that starts loading as the app starts). Skills are still written in one place, and build scripts read the full registry directly. Until the details arrive, search covers everything but the prompt text and an open skill shows its summary with the prompt loading; the worked-example skills are bundled in full because they are on the first screen.
 - **Renamed skills keep working.** `ID_ALIASES` maps retired ids to current ones; `getSkill()` resolves both and the URL is rewritten to the live id. **Never delete an alias** — an id is a published deep link.
@@ -350,7 +351,7 @@ secret.
 **What is measured:** visitors and pageviews; which skills are opened (each
 skill has its own URL, so it appears as its own path); which prompts are copied
 (`copy/<skill-id>`); which prompts are opened in an AI tool and which tool
-(`open-<tool>/<skill-id>`, with `-filled` when details were filled in or a situation was written in or carried in, and `finder-open-<tool>/<skill-id>` as well when it was opened from the finder's preview); which agents are copied or opened and in which tool (`agent-copy/<agent-id>`, `agent-open-<tool>/<agent-id>`, with `-filled` when inputs were filled in or a situation carried); which skills are shared (`share-link/…`, `share-native/…`);
+(`open-<tool>/<skill-id>`, with `-filled` when details were filled in or a situation was written in or carried in, and `finder-open-<tool>/<skill-id>` as well when it was opened from the finder's preview); which agents are copied or opened and in which tool (`agent-copy/<agent-id>`, `agent-open-<tool>/<agent-id>`, with `-filled` when inputs were filled in or a situation carried); how often the Situation Brief is opened when the finder led with it, from its row under the matches, or from the catalogue (`finder-brief/top`, `finder-brief/fallback`, `catalogue-brief`); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
 (`download-skill-md/…`, `download-json/…`); and clicks to the repository and
 cited-source links (`outbound/…`). On the static skill pages and practice area hubs: pageviews by path,

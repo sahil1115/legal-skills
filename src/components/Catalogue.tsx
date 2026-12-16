@@ -10,10 +10,15 @@ import { FilterPanel } from './FilterPanel';
 import { JurisdictionFlag } from './Flag';
 import { SkillCard, SkillRow } from './SkillCard';
 import { CatalogueShelves } from './CatalogueShelves';
-import { trackShelfSeeAll } from '../lib/analytics';
+import { trackCatalogueBriefOpened, trackShelfSeeAll } from '../lib/analytics';
+import { getSkill } from '../data/catalog';
+import { BRIEF_ID } from '../lib/search';
+import { carrySituation, isSituation } from '../lib/situation';
 import {
+  ArrowRightIcon,
   ChevronDownIcon,
   CloseIcon,
+  CompassIcon,
   FilterOffIcon,
   GridIcon,
   ListIcon,
@@ -33,6 +38,41 @@ const DESKTOP = '(min-width: 1024px)';
 interface CatalogueProps {
   api: SkillFilters;
   onOpen: (skill: SkillSummary) => void;
+}
+
+/**
+ * Over the closest matches when nothing matched exactly: the Situation Brief,
+ * a first look at any situation, so a search with no skill built for it still
+ * ends somewhere useful.
+ */
+function BriefCallout({
+  query,
+  onOpen,
+}: {
+  query: string;
+  onOpen: (brief: SkillSummary) => void;
+}) {
+  const brief = getSkill(BRIEF_ID);
+  if (!brief) return null;
+  return (
+    <div className="brief-callout">
+      <span className="brief-callout__icon" aria-hidden>
+        <CompassIcon size={20} />
+      </span>
+      <div className="brief-callout__text">
+        <p className="brief-callout__title">No skill is built for exactly this</p>
+        <p className="brief-callout__body">
+          Start with a <strong>Situation Brief</strong>: what kind of problem it is, the deadlines
+          to check, your options and who can help, for any situation, anywhere.
+          {isSituation(query) ? ' What you searched for goes into the prompt.' : ''}
+        </p>
+      </div>
+      <button type="button" className="btn btn--primary" onClick={() => onOpen(brief)}>
+        Get a Situation Brief
+        <ArrowRightIcon size={14} />
+      </button>
+    </div>
+  );
 }
 
 export function Catalogue({ api, onOpen }: CatalogueProps) {
@@ -230,6 +270,18 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
         </div>
 
         <ActiveFilters api={api} />
+
+        {approximate && (
+          <BriefCallout
+            query={filters.query}
+            onOpen={(brief) => {
+              trackCatalogueBriefOpened();
+              // A described situation carries into the brief, as from the finder.
+              if (isSituation(filters.query)) carrySituation(brief.id, filters.query);
+              onOpen(brief);
+            }}
+          />
+        )}
 
         {shelved ? (
           <CatalogueShelves skills={shelfSkills} onOpen={onOpen} onSeeAll={seeAll} />

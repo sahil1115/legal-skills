@@ -142,6 +142,16 @@ export function AgentIcon({ size = 16, className }: IconProps) {
   );
 }
 
+/** A compass: the Situation Brief, which orients a matter no skill fits. */
+export function CompassIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg {...base(size)} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2 5-5 2 2-5 5-2z" />
+    </svg>
+  );
+}
+
 export function SkillIcon({ size = 16, className }: IconProps) {
   return (
     <svg {...base(size)} className={className}>

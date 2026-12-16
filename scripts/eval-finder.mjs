@@ -11,6 +11,9 @@
  * applies there matches (the place's own, global or cross-border), the top
  * three must not include another country's skill.
  *
+ * The Situation Brief may lead the results only for situations no skill is
+ * built for: never for a case here, always for the OFF_CATALOGUE ones.
+ *
  *   node scripts/eval-finder.mjs --verbose   prints every case's top three
  */
 import { createServer } from 'vite';
@@ -192,7 +195,8 @@ const search = await server.ssrLoadModule('/src/lib/search.ts');
 const intents = await server.ssrLoadModule('/src/data/intents.ts').catch(() => null);
 await server.close();
 
-const index = search.buildIndex(skills, details);
+// The finder ranks every skill but the Situation Brief, which has its own row.
+const index = search.buildIndex(skills.filter((s) => s.id !== search.BRIEF_ID), details);
 const known = new Set(skills.map((s) => s.id));
 let pass = 0;
 let agentCases = 0;
@@ -232,14 +236,34 @@ for (const [query, expected, agent] of CASES) {
   if (verbose) console.log(`${ok ? '✓' : '✗'} ${query}\n    ${top.join(', ')}`);
 }
 
+// The finder leads with the Situation Brief only when its best match is weak.
+// It must never do so for a situation the catalogue answers, and must for
+// these, which no skill is built for.
+const OFF_CATALOGUE = [
+  'car accident whose fault',
+  'I got a parking ticket',
+  'divorce in Ontario',
+  'my dog bit someone',
+  'speeding fine',
+  'custody of my kids',
+];
+const weakFit = (q) => search.isWeakFit(search.closestMatches(index, q), q);
+const preempted = CASES.filter(([q]) => weakFit(q)).map(([q]) => q);
+const missed = OFF_CATALOGUE.filter((q) => !weakFit(q));
+for (const q of preempted) failures.push(`  ✗ brief would lead for "${q}", which a skill answers`);
+for (const q of missed) failures.push(`  ✗ brief would not lead for "${q}", which no skill answers`);
+
 const top1 = CASES.filter(([q, expected]) => expected.includes(search.closestMatches(index, q)[0]?.skill.id)).length;
 const rate = pass / CASES.length;
 console.log(`\nFinder eval: ${pass}/${CASES.length} situations have a right answer in the top ${TOP} (${Math.round(rate * 100)}%)`);
 console.log(`Right answer ranked first: ${top1}/${CASES.length}`);
 console.log(`Agent recommendations: ${agentPass}/${agentCases}`);
 console.log(`Place named and respected: ${placePass}/${placeCases}`);
+console.log(
+  `Situation Brief leads: ${OFF_CATALOGUE.length - missed.length}/${OFF_CATALOGUE.length} off-catalogue, ${preempted.length}/${CASES.length} answered cases`,
+);
 if (failures.length) console.log(`\n${failures.join('\n')}`);
-if (rate < MIN_PASS || agentPass < agentCases || placePass < placeCases) {
-  console.error(`\nBelow the bar: need ${Math.round(MIN_PASS * 100)}% of situations, every agent case and every place case.`);
+if (rate < MIN_PASS || agentPass < agentCases || placePass < placeCases || preempted.length || missed.length) {
+  console.error(`\nBelow the bar: need ${Math.round(MIN_PASS * 100)}% of situations, every agent case, every place case and every Situation Brief case.`);
   process.exit(1);
 }

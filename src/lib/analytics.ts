@@ -348,6 +348,21 @@ export function trackFinderBrowse(): void {
 }
 
 /**
+ * The Situation Brief opened from the finder. `promoted` says whether the
+ * finder led with it because no skill fitted, or the visitor chose it from
+ * the row under the matches. What was typed is not recorded.
+ */
+export function trackFinderBriefOpened(promoted: boolean): void {
+  const where = promoted ? 'top' : 'fallback';
+  send({ path: `finder-brief/${where}`, title: `Finder: Situation Brief (${where})`, event: true });
+}
+
+/** The Situation Brief opened from the catalogue's "no exact match" results. */
+export function trackCatalogueBriefOpened(): void {
+  send({ path: 'catalogue-brief', title: 'Catalogue: Situation Brief', event: true });
+}
+
+/**
  * An agent's prompt was copied. Fires only after the clipboard write
  * succeeded. `filled` says whether any of the agent's inputs had an answer or
  * the finder's situation was carried in; the id comes from the static agent

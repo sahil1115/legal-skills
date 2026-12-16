@@ -1,23 +1,24 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Agent, SkillSummary } from '../types/skill';
-import { skills, useSkillDetails } from '../data/catalog';
+import { skills, skillsById, useSkillDetails } from '../data/catalog';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
 import { agentsById } from '../data/agents';
 import { readSituation } from '../data/intents';
-import { buildIndex, closestMatches, parseSituation } from '../lib/search';
+import { BRIEF_ID, buildIndex, closestMatches, isWeakFit, parseSituation } from '../lib/search';
 import { carrySituation, isSituation } from '../lib/situation';
 import {
   trackFinderAgentOpened,
+  trackFinderBriefOpened,
   trackFinderBrowse,
   trackFinderResultOpened,
 } from '../lib/analytics';
 import { JurisdictionFlag } from './Flag';
 import { FinderPreview } from './FinderPreview';
-import { AgentIcon, ArrowRightIcon, CheckIcon, CloseIcon, SearchIcon } from './Icons';
+import { AgentIcon, ArrowRightIcon, CheckIcon, CloseIcon, CompassIcon, SearchIcon } from './Icons';
 
 /** How many matches the panel shows before handing over to the catalogue. */
-const SHOWN = 6;
+const SHOWN = 5;
 /** Fewer when an agent is recommended too, so the panel stays the same height. */
 const SHOWN_WITH_AGENT = 4;
 /**
@@ -29,8 +30,19 @@ const HOVER_DELAY_MS = 90;
 /** Where the preview pane appears beside the list. Matches index.css. */
 const WIDE = '(min-width: 1140px)';
 
-/** One row of the results list: a skill, or the agent for the whole workflow. */
-type FinderOption = { kind: 'skill'; skill: SkillSummary } | { kind: 'agent'; agent: Agent };
+/**
+ * One row of the results list: a skill, the agent for the whole workflow, or
+ * the Situation Brief for anything no skill is built for.
+ */
+type FinderOption =
+  | { kind: 'skill'; skill: SkillSummary }
+  | { kind: 'agent'; agent: Agent }
+  | { kind: 'brief'; skill: SkillSummary };
+
+/** The Situation Brief, offered on its own row rather than ranked. */
+const brief = skillsById.get(BRIEF_ID);
+/** Everything else, ranked against what was typed. */
+const rankable = skills.filter((s) => s.id !== BRIEF_ID);
 
 /**
  * Real situations, phrased the way people describe them. Each one lands on a
@@ -93,7 +105,7 @@ export function HeroFinder({
 
   // The same trimmed set the catalogue shows, so "see all" never surprises.
   const details = useSkillDetails();
-  const index = useMemo(() => buildIndex(skills, details), [details]);
+  const index = useMemo(() => buildIndex(rankable, details), [details]);
   const ranked = useMemo(() => closestMatches(index, query), [index, query]);
 
   // What the finder understood: the situation, the places named, and the
@@ -104,10 +116,20 @@ export function HeroFinder({
   const agent = reading.agentId ? agentsById.get(reading.agentId) : undefined;
   const situation = reading.intents[0];
 
+  // No visitor is left with a list of near-misses. When nothing fits well,
+  // the finder says so and leads with the Situation Brief; otherwise the brief
+  // waits under the matches for anyone they do not suit. Scores are compared
+  // only once the prompt bodies are indexed, so a slow load cannot make a good
+  // match look weak.
+  const weak =
+    brief !== undefined && (ranked.length === 0 || (details !== null && isWeakFit(ranked, query)));
   const shown = ranked.slice(0, agent ? SHOWN_WITH_AGENT : SHOWN);
+  const briefOption: FinderOption[] = brief ? [{ kind: 'brief', skill: brief }] : [];
   const options: FinderOption[] = [
+    ...(weak ? briefOption : []),
     ...shown.map(({ skill }): FinderOption => ({ kind: 'skill', skill })),
     ...(agent ? [{ kind: 'agent', agent } as const] : []),
+    ...(weak ? [] : briefOption),
   ];
   const hasQuery = query.trim() !== '';
   const open = hasQuery && !dismissed;
@@ -148,6 +170,10 @@ export function HeroFinder({
       trackFinderAgentOpened(option.agent.id);
       carrySituation(option.agent.id, query);
       onOpenAgent(option.agent.id);
+    } else if (option.kind === 'brief') {
+      trackFinderBriefOpened(weak);
+      carrySituation(option.skill.id, query);
+      onOpen(option.skill);
     } else {
       trackFinderResultOpened(option.skill);
       // What they described goes into the prompt, so it is never typed twice.
@@ -232,10 +258,10 @@ export function HeroFinder({
 
       {open && (
         <div
-          className={`finder__panel${shown.length > 0 ? ' finder__panel--split' : ''}`}
+          className={`finder__panel${options.length > 0 ? ' finder__panel--split' : ''}`}
           ref={panelRef}
         >
-          {shown.length > 0 ? (
+          {options.length > 0 ? (
             <>
               <div className="finder__results">
                 <div className="finder__head">
@@ -270,11 +296,13 @@ export function HeroFinder({
                     </p>
                   ) : null}
                   <p className="finder__caption" role="status" aria-live="polite">
-                    {ranked.length === 1
-                      ? 'Best match'
-                      : ranked.length <= shown.length
-                        ? `${ranked.length} matches`
-                        : `Best ${shown.length} of ${ranked.length} matches`}
+                    {weak
+                      ? 'No skill built for this yet'
+                      : ranked.length === 1
+                        ? 'Best match'
+                        : ranked.length <= shown.length
+                          ? `${ranked.length} matches`
+                          : `Best ${shown.length} of ${ranked.length} matches`}
                     {agent ? ' and a workflow' : ''}
                   </p>
                 </div>
@@ -293,6 +321,32 @@ export function HeroFinder({
                       onPointerDown: (e: React.PointerEvent) => e.preventDefault(),
                       onClick: () => choose(option),
                     } as const;
+                    if (option.kind === 'brief') {
+                      return (
+                        <li
+                          key={option.skill.id}
+                          {...common}
+                          className={`finder__option finder__option--brief${weak ? ' finder__option--lead' : ''}${i === active ? ' finder__option--active' : ''}`}
+                        >
+                          <span className="finder__brief-icon" aria-hidden>
+                            <CompassIcon size={18} />
+                          </span>
+                          <span className="finder__text">
+                            <span className="finder__kicker">
+                              {weak ? 'Start with a first look' : 'None of these quite right?'}
+                            </span>
+                            <span className="finder__name">{option.skill.name}</span>
+                            <span className="finder__desc">
+                              {weak
+                                ? 'The kind of problem, the deadlines, your options and who can help.'
+                                : 'A first look at any situation, anywhere: the law, the clock, your options.'}
+                            </span>
+                          </span>
+                          <span className="finder__area">Any matter</span>
+                          <ArrowRightIcon size={15} className="finder__go" />
+                        </li>
+                      );
+                    }
                     if (option.kind === 'agent') {
                       const a = option.agent;
                       return (
@@ -320,7 +374,7 @@ export function HeroFinder({
                     }
                     const { skill } = option;
                     const j = getJurisdiction(skill.jurisdiction);
-                    return (
+                    const row = (
                       <li
                         key={skill.id}
                         {...common}
@@ -338,6 +392,15 @@ export function HeroFinder({
                         <ArrowRightIcon size={15} className="finder__go" />
                       </li>
                     );
+                    // Under a leading brief, the matches are named for what they are.
+                    return weak && i === 1
+                      ? [
+                          <li key="closest" role="presentation" className="finder__group">
+                            Closest skills · check they fit
+                          </li>,
+                          row,
+                        ]
+                      : row;
                   })}
                 </ul>
                 <div className="finder__foot">
@@ -363,7 +426,7 @@ export function HeroFinder({
                   </button>
                 </div>
               </div>
-              {current?.kind === 'skill' ? (
+              {current?.kind === 'skill' || current?.kind === 'brief' ? (
                 <FinderPreview
                   kind="skill"
                   skill={current.skill}
