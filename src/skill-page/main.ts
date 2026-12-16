@@ -1,6 +1,6 @@
 /**
- * The script for the static skill pages (`/s/<skill-id>/`): the composer that
- * runs a skill on the page itself. What a visitor types is written into the
+ * The script for the static skill pages (`/s/<skill-id>/`) and agent pages
+ * (`/agents/<slug>/`): the composer that runs a skill or agent on the page itself. What a visitor types is written into the
  * prompt beside it, then copied and opened in their AI tool in one click.
  *
  * Bundled on its own by scripts/build-share-pages.mjs, without React or the
@@ -8,12 +8,16 @@
  * same words produce the same prompt in both places.
  *
  * What is typed lives in the form only. It is never stored, put in a link or
- * sent to analytics: events carry the skill id, the tool id and whether the
- * visitor had written anything.
+ * sent to analytics: events carry the skill or agent id, the tool id and
+ * whether the visitor had written anything.
+ *
+ * An agent page sets `data-kind="agent"` and `data-header="AGENT INPUTS"` on
+ * the body, and carries the prompt without review pauses beside the one shown,
+ * for its checkpoint switch.
  */
 import { AI_TOOLS, getAiTool, loadPreferredAiTool, savePreferredAiTool } from '../data/aiTools';
 import { copyTextSync } from '../lib/clipboard';
-import { isFilled, promptFields, promptSegments, type FieldValues } from '../lib/fill';
+import { isFilled, promptFields, promptSegments, type FieldValues, type InputsHeader } from '../lib/fill';
 import { pasteHint } from '../lib/handoff';
 
 const IDLE_NOTE = 'Free, no sign-up. What you type stays on this page.';
@@ -22,6 +26,10 @@ const MAX_HEIGHT = 260;
 
 const skillId = document.body.dataset.skill ?? '';
 const skillLabel = document.body.dataset.label ?? skillId;
+const isAgent = document.body.dataset.kind === 'agent';
+const header: InputsHeader = isAgent ? 'AGENT INPUTS' : 'INPUTS';
+/** What the page runs, in status messages. */
+const noun = isAgent ? 'inputs' : 'details';
 const pre = document.querySelector<HTMLPreElement>('#prompt');
 const run = document.querySelector<HTMLElement>('#run');
 
@@ -59,9 +67,27 @@ function appendPlain(parent: Node, text: string): void {
   parent.appendChild(document.createTextNode(text.slice(at)));
 }
 
+/** The other version of an agent's prompt, carried as JSON beside the page. */
+function readAlternate(): string | null {
+  const el = document.getElementById('prompt-alternate');
+  if (!el?.textContent) return null;
+  try {
+    const text: unknown = JSON.parse(el.textContent);
+    return typeof text === 'string' ? text : null;
+  } catch {
+    return null;
+  }
+}
+
 function start(pre: HTMLPreElement, run: HTMLElement): void {
-  const template = pre.textContent ?? '';
-  const fields = promptFields(template);
+  const shown = pre.textContent ?? '';
+  // An agent's switch moves between the prompt with review pauses (shown) and
+  // the one without (carried alongside). The inputs block is the same in both.
+  const alternate = readAlternate();
+  const pauses = run.querySelector<HTMLInputElement>('[data-checkpoints]');
+  const pauseHint = run.querySelector<HTMLElement>('[data-checkpoints-hint]');
+  let template = shown;
+  const fields = promptFields(template, header);
   const situation = run.querySelector<HTMLTextAreaElement>('#situation')!;
   const details = [...run.querySelectorAll<HTMLTextAreaElement>('[data-key]')];
   const status = run.querySelector<HTMLElement>('#run-status')!;
@@ -84,7 +110,7 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
   function note(): string {
     const hasSituation = isFilled(situation.value);
     const answered = details.filter((el) => isFilled(el.value)).length;
-    const some = `${answered} of ${fields.length} details`;
+    const some = `${answered} of ${fields.length} ${noun}`;
     if (hasSituation && answered > 0) return `Your situation and ${some} are in the prompt.`;
     if (hasSituation && situation.value.trim() === exampleText.trim())
       return 'The example is in the prompt. Run it as it is, or swap in your own facts.';
@@ -106,7 +132,7 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
 
   /** Rewrites the prompt from the form. The text shown is the text copied. */
   function render(): void {
-    const segments = promptSegments(template, answers(), situation.value);
+    const segments = promptSegments(template, answers(), situation.value, header);
     const next = document.createDocumentFragment();
     for (const segment of segments) {
       if (segment.kind === 'filled') {
@@ -137,6 +163,14 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
     // Keep their words in view in the prompt box, under the heading above them.
     const first = pre.querySelector<HTMLElement>('.yours');
     if (first) pre.scrollTop += first.getBoundingClientRect().top - pre.getBoundingClientRect().top - 84;
+  }
+
+  if (pauses && alternate !== null) {
+    pauses.addEventListener('change', () => {
+      template = pauses.checked ? shown : alternate;
+      if (pauseHint) pauseHint.textContent = (pauses.checked ? pauseHint.dataset.on : pauseHint.dataset.off) ?? '';
+      render();
+    });
   }
 
   for (const el of [situation, ...details]) {
@@ -185,9 +219,15 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
           return;
         }
         sentTo = tool.name;
-        say(`Copied. In ${tool.name}, ${pasteHint()} and send.`, 'sent');
-        count(`open-${tool.id}${suffix}`, `Open in ${tool.id}${label}`);
-        count(`page-run-${tool.id}${suffix}`, `Open from skill page in ${tool.id}${label}`);
+        const pausing = isAgent && pauses?.checked !== false ? ' It will stop after stage 1 for your review.' : '';
+        say(`Copied. In ${tool.name}, ${pasteHint()} and send.${pausing}`, 'sent');
+        if (isAgent) {
+          count(`agent-open-${tool.id}${suffix}`, `Agent open in ${tool.id}${label}`);
+          count(`agent-page-run-${tool.id}${suffix}`, `Open from agent page in ${tool.id}${label}`);
+        } else {
+          count(`open-${tool.id}${suffix}`, `Open in ${tool.id}${label}`);
+          count(`page-run-${tool.id}${suffix}`, `Open from skill page in ${tool.id}${label}`);
+        }
       });
       savePreferredAiTool(tool.id);
       showPreferred();
@@ -215,7 +255,12 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
             : 'Copy failed. Select the prompt text and copy it by hand.',
           ok ? 'sent' : 'error',
         );
-        if (ok) count(personal ? 'page-copy-filled' : 'page-copy', personal ? 'Copy filled from skill page' : 'Copy from skill page');
+        if (ok && isAgent) {
+          count(personal ? 'agent-copy-filled' : 'agent-copy', personal ? 'Agent copy (filled)' : 'Agent copy');
+          count(personal ? 'agent-page-copy-filled' : 'agent-page-copy', personal ? 'Copy filled from agent page' : 'Copy from agent page');
+        } else if (ok) {
+          count(personal ? 'page-copy-filled' : 'page-copy', personal ? 'Copy filled from skill page' : 'Copy from skill page');
+        }
         clearTimeout(timer);
         timer = window.setTimeout(() => {
           delete button.dataset.state;
@@ -226,7 +271,9 @@ function start(pre: HTMLPreElement, run: HTMLElement): void {
   }
 
   for (const link of document.querySelectorAll('[data-open-app]')) {
-    link.addEventListener('click', () => count('page-open', 'Open in app from skill page'));
+    link.addEventListener('click', () =>
+      isAgent ? count('agent-page-open', 'Open in app from agent page') : count('page-open', 'Open in app from skill page'),
+    );
   }
 
   // "Run it" links further down the page come back to the composer, ready to type.

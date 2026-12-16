@@ -67,6 +67,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 - **Fill in an agent once:** every agent has a "Run it on your matter" form, one field per line of its AGENT INPUTS block, with each input's help text and the optional ones marked. Answers are written into the agent's inputs, so every stage uses them and the model never asks twice; long documents are indented so they stay inside their input. The status names any required input still empty, and "Show prompt" previews the filled prompt with your facts highlighted. Open an agent from the finder and your situation comes too, as on a skill, and passes on to any stage's skill opened from the pipeline. Answers live in memory for the tab only, per agent, so switching agents or opening a stage loses nothing
 - **A real page for every skill** at `s/<id>/`: plain, fast HTML with everything about the skill — what it does, when to use it, what you provide and get back, an example, its sources ranked by authority, and the complete prompt — so a skill can be found by search and read without loading the app. Each page links to related skills and to more skills in the same jurisdiction and practice area, and carries structured data (breadcrumbs and page details) for search engines
 - **Run a skill from its own page:** someone arriving from a search engine or a shared link can use the skill right there. A composer beside the title takes their situation in their own words (or the skill's example, in one click), with the skill's own fields for anyone who wants to add more. The prompt on the page updates as they type, and one click copies it and opens ChatGPT, Claude, Copilot, Gemini, Le Chat or Perplexity. The prompt is the one the app would produce: the page's small script (`src/skill-page/main.ts`) is bundled from the app's own prompt code. What is typed stays in the form: never stored, put in a link or sent to analytics
+- **A real page for every agent** at `agents/<name>/` (for example `agents/irs-dispute/`), with an index at `agents/`: the stages as a timeline with the review pause after each, what you provide and get back, an example and the complete prompt. It runs there too: describe the matter, fill in the inputs once, choose whether it pauses for review, and copy it into your AI tool. Linked from each skill an agent runs, the practice area hubs, the 404 page, the top bar and footer and the app's agent panel; the app opens an agent from `?agent=<name>`
 - **Practice area hubs** at `areas/<area>/` (for example `areas/estates-and-trusts/`): a landing page for each of the ten practice areas, with the situations people bring mapped to the skills that handle them, every skill in the area by jurisdiction with what it gives you, and the agents that work in it. Linked from every skill page (breadcrumbs, the practice area chip and an "All N skills" link), the skill index, the 404 page, the home page and the footer, and listed in the sitemap
 - **Skill index** at `s/`: every skill by jurisdiction and practice area, linked from every skill page and the app's footer, with a `sitemap.xml` listing the home page, the index and every skill page
 - **A 404 page that gets you there:** a link to a renamed skill, or one that picked up capitals or stray punctuation, goes straight to the skill. A mistyped one shows the closest matches, with ways to search or browse from there
@@ -129,7 +130,7 @@ Open <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html`, a page per skill at `dist/s/<id>/`, the skill index at `dist/s/`, a hub per practice area at `dist/areas/<area>/` and `dist/sitemap.xml` |
+| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html`, a page per skill at `dist/s/<id>/`, the skill index at `dist/s/`, a hub per practice area at `dist/areas/<area>/`, a page per agent at `dist/agents/<name>/` and `dist/sitemap.xml` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
@@ -219,7 +220,7 @@ src/
 │   ├── useSkillRoute.ts    # Hash routing, Back/Forward correctness
 │   └── useCopyToClipboard.ts
 ├── components/             # PageTop.tsx, WorkedExamples.tsx and AgentShowcase.tsx are shared with the pre-render
-├── skill-page/main.ts      # The composer on the static skill pages; bundled without React by build-share-pages.mjs
+├── skill-page/main.ts      # The composer on the static skill and agent pages; bundled without React by build-share-pages.mjs
 ├── skill-page/not-found.ts # The 404 page: redirects renamed links, suggests the closest skills (match-link.ts)
 ├── prerender.tsx           # The page above the catalogue rendered to HTML at build time
 ├── index.css               # Design tokens and all styles
@@ -230,7 +231,7 @@ scripts/
 ├── eval-finder.mjs         # npm run eval:finder
 ├── build-skill-packs.mjs   # npm run packs
 ├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
-├── build-share-pages.mjs   # Skill pages, skill index, practice area hubs, 404 page and sitemap; last step of npm run build
+├── build-share-pages.mjs   # Skill pages, skill index, practice area hubs, agent pages, 404 page and sitemap; last step of npm run build
 ├── skill-page.css          # Styles for those pages (same tokens as the app)
 ├── render-social-images.mjs # npm run social-images
 └── social/                 # HTML sources for og.png and apple-touch-icon.png

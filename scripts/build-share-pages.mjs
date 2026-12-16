@@ -8,6 +8,8 @@
  *   dist/areas/index.html          the practice areas
  *   dist/areas/<area>/index.html   one hub per practice area: situations, every
  *                                  skill by jurisdiction, and the agents
+ *   dist/agents/index.html         the agents
+ *   dist/agents/<slug>/index.html  one page per agent, which runs it like a skill page
  *   dist/404.html                  served by GitHub Pages for any missing address
  *   dist/sitemap.xml               the home page, the index, the hubs and every skill page
  *
@@ -33,6 +35,7 @@ import { build, createServer } from 'vite';
 const DIST = 'dist';
 const OUT = join(DIST, 's');
 const AREAS = join(DIST, 'areas');
+const AGENTS = join(DIST, 'agents');
 
 const html = await readFile(join(DIST, 'index.html'), 'utf8');
 const siteUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
@@ -54,7 +57,7 @@ const { promptFields } = await server.ssrLoadModule('/src/lib/fill.ts');
 const { AI_TOOLS } = await server.ssrLoadModule('/src/data/aiTools.ts');
 const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts');
 const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
-const { agents } = await server.ssrLoadModule('/src/data/agents.ts');
+const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -140,6 +143,22 @@ const areas = categories
 const areaById = new Map(areas.map((a) => [a.c.id, a]));
 /** The hub for a practice area, from a page at `root`. */
 const areaPath = (root, categoryId) => `${root}areas/${areaById.get(categoryId).slug}/`;
+/** "agent-irs-dispute" -> "irs-dispute": the agent's address under agents/. */
+const agentSlug = (agent) => agent.id.replace(/^agent-/, '');
+/** An agent's page, from a page at `root`. */
+const agentPath = (root, agent) => `${root}agents/${agentSlug(agent)}/`;
+/** The practice areas an agent works in: those with a stage in them. */
+const agentAreas = (agent) => areas.filter((a) => a.agents.includes(agent));
+/** The agents that run each skill, for the skill's own page. */
+const agentsBySkill = new Map();
+for (const agent of agents) {
+  for (const step of agent.steps) {
+    const list = agentsBySkill.get(step.skillId) ?? [];
+    if (!list.includes(agent)) list.push(agent);
+    agentsBySkill.set(step.skillId, list);
+  }
+}
+
 /** One chip per practice area, with its count; `current` is shown, not linked. */
 const practiceAreaChips = (root, current) =>
   areas
@@ -266,6 +285,7 @@ function topbar(root) {
         <a class="brand" href="${root}"><span class="brand__mark">${MARK}</span>Legal Skills</a>
         <nav aria-label="Site">
           <a href="${root}areas/">Practice areas</a>
+          <a href="${root}agents/">Agents</a>
           <a href="${root}s/" data-wide>All skills</a>
           <a href="${root}" data-wide>Find a skill</a>
           <a href="${escape(REPO_URL)}" rel="noopener">GitHub</a>
@@ -282,6 +302,7 @@ function footer(root) {
         <nav aria-label="Footer">
           <a href="${root}">Home</a>
           <a href="${root}areas/">Practice areas</a>
+          <a href="${root}agents/">Agents</a>
           <a href="${root}s/">All skills</a>
           <a href="${escape(REPO_URL)}/blob/main/CONTRIBUTING.md" rel="noopener">Contribute a skill</a>
           <a href="${escape(REPO_URL)}/issues" rel="noopener">Report an issue</a>
@@ -310,25 +331,24 @@ function promptHtml(text) {
 }
 
 /**
- * The composer: what they are dealing with, the skill's own fields for anyone
- * who wants to add more, and one button per AI tool. Each tool link is its
- * plain new-chat page; the prompt travels by clipboard only.
+ * The run panel shared by skill and agent pages: a description box, the
+ * prompt's own fields for anyone who wants to add more, anything extra (an
+ * agent's checkpoint switch), and one button per AI tool.
  */
-function composer(skill) {
-  const fields = promptFields(skill.prompt);
-  const help = new Map(skill.inputs.map((i) => [i.name.toLowerCase(), i.description]));
+function composerHtml({ title, describe, placeholder, example, fields, inputs, summary, extra = '' }) {
+  const help = new Map(inputs.map((i) => [i.name.toLowerCase(), i.description]));
   return `<section class="run" id="run" aria-labelledby="run-title">
           <div class="run__head">
-            <h2 id="run-title">Run it on your situation</h2>
-            <button type="button" class="link" data-example="${escape(skill.example.scenario)}">Try an example</button>
+            <h2 id="run-title">${escape(title)}</h2>
+            <button type="button" class="link" data-example="${escape(example)}">Try an example</button>
             <button type="button" class="link" data-clear hidden>Clear</button>
           </div>
-          <label class="sr-only" for="situation">Describe your situation</label>
-          <textarea id="situation" class="run__box" rows="4" autocomplete="off" placeholder="Describe it in your own words: who is involved, what happened, dates and amounts."></textarea>
+          <label class="sr-only" for="situation">${escape(describe)}</label>
+          <textarea id="situation" class="run__box" rows="4" autocomplete="off" placeholder="${escape(placeholder)}"></textarea>
 ${
   fields.length
     ? `          <details class="run__more">
-            <summary>Add details for a sharper answer <span data-progress>0 of ${fields.length}</span></summary>
+            <summary>${escape(summary)} <span data-progress>0 of ${fields.length}</span></summary>
             <div class="run__fields">
 ${fields
   .map((f, i) => {
@@ -343,7 +363,7 @@ ${text ? `                <p id="h${i}">${escape(text)}</p>\n` : ''}            
           </details>
 `
     : ''
-}          <p class="run__label" id="run-tools">Copy your prompt and open it in</p>
+}${extra}          <p class="run__label" id="run-tools">Copy your prompt and open it in</p>
           <div class="tools" role="group" aria-labelledby="run-tools">
 ${AI_TOOLS.map(
   (tool) =>
@@ -355,6 +375,22 @@ ${AI_TOOLS.map(
             <button type="button" class="btn btn--secondary btn--small" data-copy>${COPY_ICON}<span data-label>Just copy</span></button>
           </div>
         </section>`;
+}
+
+/**
+ * The composer for a skill. Each tool link is its plain new-chat page; the
+ * prompt travels by clipboard only.
+ */
+function composer(skill) {
+  return composerHtml({
+    title: 'Run it on your situation',
+    describe: 'Describe your situation',
+    placeholder: 'Describe it in your own words: who is involved, what happened, dates and amounts.',
+    example: skill.example.scenario,
+    fields: promptFields(skill.prompt),
+    inputs: skill.inputs,
+    summary: 'Add details for a sharper answer',
+  });
 }
 
 // ------------------------------------------------------------ skill page
@@ -369,6 +405,7 @@ function skillPage(skill) {
   const [reviewLabel, reviewText] = REVIEW[skill.reviewStatus] ?? REVIEW.unverified;
   const area = areaPath(root, c.id);
   const hub = areaById.get(c.id);
+  const usedBy = agentsBySkill.get(skill.id) ?? [];
 
   const related = (skill.relatedSkills ?? []).map((id) => byId.get(id)).filter(Boolean);
   const shown = new Set([skill.id, ...related.map((s) => s.id)]);
@@ -540,6 +577,20 @@ ${
       </section>`
     : ''
 }
+${usedBy
+  .map((agent) => {
+    const at = agent.steps.findIndex((st) => st.skillId === skill.id) + 1;
+    return `
+      <section class="more more--area">
+        <a class="area-link area-link--agent" href="${agentPath(root, agent)}">
+          <span class="area-link__kicker">Run the whole matter · stage ${at} of ${agent.steps.length}</span>
+          <span class="area-link__name">${escape(agent.name)}</span>
+          <span class="area-link__desc">${escape(agent.description)}</span>
+          <span class="area-link__go" aria-hidden="true">→</span>
+        </a>
+      </section>`;
+  })
+  .join('')}
       <section class="more more--area">
         <a class="area-link" href="${area}">
           <span class="area-link__kicker">Practice area</span>
@@ -760,13 +811,13 @@ ${
       <section class="hub-section" aria-labelledby="agents">
         <div class="hub-section__head">
           <h2 id="agents">Hand over the whole matter</h2>
-          <p>Agents chain several skills into one workflow, pausing after each stage for you to check it. Open them from the <a href="${root}">home page</a>.</p>
+          <p>Agents chain several skills into one workflow, pausing after each stage for you to check it. Each has its own page: fill in your facts once and run it in the AI tool you use.</p>
         </div>
         <div class="agents">
 ${areaAgents
   .map(
     (a) => `          <div class="agent">
-            <h3>${escape(a.name)}</h3>
+            <h3><a href="${agentPath(root, a)}">${escape(a.name)}</a></h3>
             <p>${escape(a.description)}</p>
             <ol>
 ${a.steps
@@ -775,6 +826,7 @@ ${a.steps
   .map((s) => `              <li><a href="${root}s/${s.id}/">${escape(s.name)}</a></li>`)
   .join('\n')}
             </ol>
+            <a class="agent__go" href="${agentPath(root, a)}">Run this agent <span aria-hidden="true">→</span></a>
           </div>`,
   )
   .join('\n')}
@@ -851,6 +903,288 @@ ${areas
 `;
 }
 
+// ------------------------------------------------------------ agent pages
+
+const CHECKPOINTS_HINT_ON =
+  'The prompt stops after every stage and waits. Reply CONTINUE to move on, or correct it: your decisions carry into the next stage. Reply "run to the end" to stop pausing.';
+const CHECKPOINTS_HINT_OFF =
+  'The prompt runs every stage in one response and lists each assumption it made, for you to confirm.';
+
+/** An agent with its stages' skills, as the page shows it. */
+function agentStages(agent) {
+  return agent.steps.map((step) => ({ step, skill: byId.get(step.skillId) }));
+}
+
+/** A link to an agent's page: what it does and the skills it chains, in order. */
+function agentCard(agent, root) {
+  return `<a class="card card--agent" href="${agentPath(root, agent)}">
+            <span class="card__meta"><span class="card__badge">Agent</span>${agent.steps.length} stages</span>
+            <span class="card__name">${escape(agent.name)}</span>
+            <span class="card__desc">${escape(agent.description)}</span>
+            <span class="card__gets"><b>Ends with</b> ${escape(agent.deliverable.name)}</span>
+          </a>`;
+}
+
+function agentPage(agent) {
+  const root = '../../';
+  const url = `${siteUrl}agents/${agentSlug(agent)}/`;
+  const stages = agentStages(agent);
+  const lookup = (id) => byId.get(id);
+  const prompt = composeAgentPrompt(agent, lookup, { checkpoints: true });
+  const promptOff = composeAgentPrompt(agent, lookup, { checkpoints: false });
+  const [reviewLabel, reviewText] = REVIEW[agent.reviewStatus] ?? REVIEW.unverified;
+  const inAreas = agentAreas(agent);
+  // Agents that share a practice area first, then the rest.
+  const others = [
+    ...agents.filter((a) => a !== agent && agentAreas(a).some((x) => inAreas.includes(x))),
+    ...agents.filter((a) => a !== agent && !agentAreas(a).some((x) => inAreas.includes(x))),
+  ].slice(0, 6);
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebPage',
+        '@id': url,
+        url,
+        name: agent.name,
+        description: agent.description,
+        inLanguage: 'en',
+        dateModified: agent.lastReviewed,
+        isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
+        about: inAreas.map((a) => a.c.name),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Legal Skills', item: siteUrl },
+          { '@type': 'ListItem', position: 2, name: 'Agents', item: `${siteUrl}agents/` },
+          { '@type': 'ListItem', position: 3, name: agent.name, item: url },
+        ],
+      },
+    ],
+  };
+
+  return `${head({
+    title: `${agent.name}: a free AI legal workflow | Legal Skills`,
+    ogTitle: `${agent.name} · ${agent.steps.length} stages, one prompt`,
+    description: `${agent.description} ${agent.steps.length} stages with a review pause after each, as one prompt for any AI tool. Free.`,
+    url,
+    root,
+    jsonLd,
+  })}
+  <body data-skill="${escape(agent.id)}" data-kind="agent" data-label="${escape(agent.name)}">${topbar(root)}
+    <main class="wrap">
+      <nav class="crumbs" aria-label="Breadcrumb">
+        <a href="${root}">Legal Skills</a><span aria-hidden="true">/</span>
+        <a href="${root}agents/">Agents</a><span aria-hidden="true">/</span>
+        <span aria-current="page">${escape(agent.name)}</span>
+      </nav>
+
+      <div class="hero">
+        <div class="hero__intro">
+          <div class="chips">
+            <span class="chip chip--accent">Agent · ${agent.steps.length} stages</span>
+            ${inAreas.map((a) => `<a class="chip" href="${root}areas/${a.slug}/">${escape(a.c.name)}</a>`).join('\n            ')}
+          </div>
+          <h1>${escape(agent.name)}</h1>
+          <p class="lede">${escape(agent.description)}</p>
+        </div>
+        ${composerHtml({
+          title: 'Run it on your matter',
+          describe: 'Describe your matter',
+          placeholder: 'Describe the matter in your own words: who is involved, what happened, dates and amounts. Every stage works from it.',
+          example: agent.example.scenario,
+          fields: promptFields(prompt, 'AGENT INPUTS'),
+          inputs: agent.inputs,
+          summary: 'Add your facts once, for every stage',
+          extra: `          <label class="switch">
+            <input type="checkbox" class="switch__input" data-checkpoints checked />
+            <span class="switch__track" aria-hidden="true"></span>
+            <span class="switch__label">Pause for my review after each stage</span>
+          </label>
+          <p class="run__hint" data-checkpoints-hint data-on="${escape(CHECKPOINTS_HINT_ON)}" data-off="${escape(CHECKPOINTS_HINT_OFF)}">${escape(CHECKPOINTS_HINT_ON)}</p>
+`,
+        })}
+        <div class="hero__facts">
+          <div class="gets">
+            <p class="gets__title">What you end with</p>
+            <ul>
+${agent.outputs.map((o) => `              <li>${escape(o.name)}</li>`).join('\n')}
+            </ul>
+          </div>
+          <dl class="facts">
+            <div><dt>Stages</dt><dd>${agent.steps.length}, each paused for review</dd></div>
+            <div><dt>Review status</dt><dd>${escape(reviewLabel)}</dd></div>
+            <div><dt>Last reviewed</dt><dd><time datetime="${escape(agent.lastReviewed)}">${formatDate(agent.lastReviewed)}</time></dd></div>
+          </dl>
+        </div>
+      </div>
+
+      <section class="stages-wrap" aria-labelledby="how-it-runs">
+        <h2 id="how-it-runs">How it runs</h2>
+        <ol class="stages">
+${stages
+  .map(({ step, skill }, i) => {
+    const j = getJurisdiction(skill.jurisdiction);
+    return `          <li class="stage">
+            <span class="stage__num">${i + 1}</span>
+            <div class="stage__body">
+              <span class="stage__meta"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.short)} · ${escape(getCategory(skill.category).name)}</span>
+              <a class="stage__name" href="${root}s/${skill.id}/">${escape(skill.name)}</a>
+              <p class="stage__purpose">${escape(step.purpose)}</p>
+${step.gate ? `              <p class="stage__gate"><strong>Only if</strong> ${escape(step.gate)}</p>\n` : ''}              <p class="stage__review"><strong>Your review</strong> ${escape(step.review)}</p>
+            </div>
+          </li>`;
+  })
+  .join('\n')}
+          <li class="stage stage--final">
+            <span class="stage__num" aria-hidden="true">✓</span>
+            <div class="stage__body">
+              <span class="stage__meta">You end with</span>
+              <span class="stage__name">${escape(agent.deliverable.name)}</span>
+              <p class="stage__purpose">${escape(agent.deliverable.description)}.</p>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <div class="grid">
+        <div class="main">
+          <section class="section">
+            <h2>What this agent does</h2>
+            <p class="text">${escape(agent.whatItDoes)}</p>
+          </section>
+          <section class="section">
+            <h2>When to use it</h2>
+            <p class="text">${escape(agent.whenToUse)}</p>
+          </section>
+          <section class="section">
+            <h2>What you provide, once</h2>
+            <ul class="defs">
+${agent.inputs
+  .map(
+    (input, i) => `              <li><span class="defs__mark">${i + 1}</span><strong>${escape(input.name)}${input.required ? '' : '<span class="defs__opt">optional</span>'}</strong><p>${escape(input.description)}</p></li>`,
+  )
+  .join('\n')}
+            </ul>
+          </section>
+          <section class="section">
+            <h2>What you get back</h2>
+            <ul class="defs">
+${agent.outputs
+  .map(
+    (output) => `              <li><span class="defs__mark" aria-hidden="true">✓</span><strong>${escape(output.name)}</strong><p>${escape(output.description)}</p></li>`,
+  )
+  .join('\n')}
+            </ul>
+          </section>
+          <section class="section">
+            <h2>Example</h2>
+            <div class="example">
+              <div><h3>Scenario</h3><p>${escape(agent.example.scenario)}</p></div>
+              <div><h3>What you get back</h3><p>${escape(agent.example.result)}</p></div>
+            </div>
+          </section>
+          <section class="section">
+            <div class="notice">
+              <p><strong>${escape(reviewLabel)}.</strong> ${escape(reviewText)} Each stage runs a skill with its own listed sources and review status.</p>
+              <p><strong>Not legal advice.</strong> ${escape(DEFAULT_DISCLAIMER.replace(/^This skill\b/, 'This agent'))}</p>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side" aria-label="The prompt">
+          <div class="prompt">
+            <div class="prompt__head">
+              <span class="prompt__title"><span data-prompt-title>The prompt</span><span class="prompt__sub">Every stage’s skill prompt, the hand-offs between them and the shared legal-safety rules, as one prompt.</span></span>
+              <button type="button" class="btn btn--secondary btn--small" data-copy>${COPY_ICON}<span data-label>Copy</span></button>
+            </div>
+            <pre id="prompt">${promptHtml(prompt.trimEnd())}</pre>
+            <div class="prompt__foot">
+              <a class="btn btn--primary" href="#run" data-to-run>Run it on your matter <span aria-hidden="true">↑</span></a>
+              <a class="prompt__app" href="${root}?agent=${escape(agentSlug(agent))}" data-open-app>Open it in the app</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <section class="more">
+        <h2>The skills it runs</h2>
+        <div class="cards">
+          ${stages.map(({ skill }) => card(skill, root)).join('\n          ')}
+        </div>
+      </section>
+
+      <section class="more">
+        <h2>Other agents</h2>
+        <div class="cards">
+          ${others.map((a) => agentCard(a, root)).join('\n          ')}
+        </div>
+      </section>
+    </main>${footer(root)}
+    <div class="run-bar" data-run-bar hidden><a class="btn btn--primary" href="#run" data-to-run>Run it on your matter <span aria-hidden="true">↑</span></a></div>
+    <script type="application/json" id="prompt-alternate">${JSON.stringify(promptOff.trimEnd()).replaceAll('<', '\\u003c')}</script>
+    <script src="${root}s/${JS_FILE}" defer></script>
+  </body>
+</html>
+`;
+}
+
+function agentsIndexPage() {
+  const root = '../';
+  const url = `${siteUrl}agents/`;
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    '@id': url,
+    url,
+    name: 'Legal AI agents',
+    description: `${agents.length} free legal AI workflows that chain skills into one prompt.`,
+    isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: agents.length,
+      itemListElement: agents.map((a, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}agents/${agentSlug(a)}/`, name: a.name })),
+    },
+  };
+  return `${head({
+    title: `${agents.length} free legal AI agents: whole workflows in one prompt | Legal Skills`,
+    description: `Hand over a whole matter: ${agents.length} free legal workflows, from contract review and disputes to IRS notices and the AI Act. Each chains several skills into one prompt for any AI tool, pausing after every stage for your review.`,
+    url,
+    root,
+    jsonLd,
+  })}
+  <body>${topbar(root)}
+    <main class="wrap">
+      <section class="index-hero">
+        <h1>Hand over the whole matter</h1>
+        <p class="lede">An agent runs several skills in order as one prompt. Fill in your facts once, paste it into the AI tool you already use, and it stops after each stage for you to check and correct before it goes on, then finishes with one document to act on. ${agents.length} agents, all free.</p>
+      </section>
+      <div class="area-grid">
+${agents
+  .map((a) => {
+    const stages = agentStages(a);
+    return `        <a class="area-tile area-tile--agent" href="${agentPath(root, a)}">
+          <span class="area-tile__count">${a.steps.length} stages · ${agentAreas(a)
+            .map((x) => escape(x.c.name))
+            .join(' · ')}</span>
+          <span class="area-tile__name">${escape(a.name)}</span>
+          <span class="area-tile__desc">${escape(a.description)}</span>
+          <ol class="area-tile__rail">
+${stages.map(({ skill }) => `            <li>${escape(skill.name)}</li>`).join('\n')}
+            <li class="area-tile__end">${escape(a.deliverable.name)}</li>
+          </ol>
+        </a>`;
+  })
+  .join('\n')}
+      </div>
+    </main>${footer(root)}
+  </body>
+</html>
+`;
+}
+
 // ------------------------------------------------------------ 404 page
 
 /**
@@ -896,6 +1230,12 @@ function notFoundPage() {
         <div class="cards"></div>
       </section>
       <section class="more">
+        <h2>Or hand over a whole matter</h2>
+        <nav class="lost__places" aria-label="Agents">
+          ${agents.map((a) => `<a class="chip" href="${agentPath(root, a)}">${escape(a.name)}</a>`).join('\n          ')}
+        </nav>
+      </section>
+      <section class="more">
         <h2>Browse by practice area</h2>
         <nav class="lost__places" aria-label="Practice areas">
           ${practiceAreaChips(root)}
@@ -930,6 +1270,8 @@ function sitemap() {
     [siteUrl, newest],
     [`${siteUrl}s/`, newest],
     [`${siteUrl}areas/`, newest],
+    [`${siteUrl}agents/`, agents.map((a) => a.lastReviewed).sort().at(-1)],
+    ...agents.map((a) => [agentPath(siteUrl, a), a.lastReviewed]),
     ...areas.map((a) => [areaPath(siteUrl, a.c.id), a.list.map((s) => s.lastReviewed).sort().at(-1)]),
     ...skills.map((s) => [`${siteUrl}s/${s.id}/`, s.lastReviewed]),
   ];
@@ -961,9 +1303,17 @@ for (const area of areas) {
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'index.html'), areaPage(area), 'utf8');
 }
+await rm(AGENTS, { recursive: true, force: true });
+await mkdir(AGENTS, { recursive: true });
+await writeFile(join(AGENTS, 'index.html'), agentsIndexPage(), 'utf8');
+for (const agent of agents) {
+  const dir = join(AGENTS, agentSlug(agent));
+  await mkdir(dir, { recursive: true });
+  await writeFile(join(dir, 'index.html'), agentPage(agent), 'utf8');
+}
 await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 
 console.log(
-  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
+  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, ${agents.length} agent pages, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
 );

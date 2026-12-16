@@ -1155,6 +1155,21 @@ svg {
   color: var(--ink-muted);
 }
 
+.agent__page-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 560;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.agent__page-link:hover {
+  text-decoration: underline;
+}
+
 .hero__stat--link {
   color: inherit;
   text-decoration: none;

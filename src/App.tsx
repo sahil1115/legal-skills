@@ -11,7 +11,7 @@ import { AgentShowcase } from './components/AgentShowcase';
 import { Hero, Topbar, type FinderPrefill } from './components/PageTop';
 import { RoadmapPanel } from './components/RoadmapPanel';
 import { AgentsTab } from './components/AgentsTab';
-import { agents } from './data/agents';
+import { agents, agentsById } from './data/agents';
 import { AGENT_ITEMS, CONNECTOR_ITEMS } from './data/roadmap';
 import { AgentIcon, ConnectorIcon, SkillIcon } from './components/Icons';
 import { REPO_URL } from './config';
@@ -33,9 +33,24 @@ interface AppProps {
   prefill?: FinderPrefill;
 }
 
+/**
+ * An agent named in the address, as its own page links here: `?agent=irs-dispute`
+ * (the id without its prefix) or the full id. Read once, on load.
+ */
+function agentFromUrl(): string | undefined {
+  try {
+    const name = new URLSearchParams(window.location.search).get('agent');
+    if (!name) return undefined;
+    return (agentsById.get(name) ?? agentsById.get(`agent-${name}`))?.id;
+  } catch {
+    return undefined;
+  }
+}
+
 export default function App({ prefill }: AppProps) {
-  const [tab, setTab] = useState<TabId>('skills');
-  const [agentId, setAgentId] = useState<string | undefined>(agents[0]?.id);
+  const [linkedAgent] = useState(agentFromUrl);
+  const [tab, setTab] = useState<TabId>(linkedAgent ? 'agents' : 'skills');
+  const [agentId, setAgentId] = useState<string | undefined>(linkedAgent ?? agents[0]?.id);
   const [theme, setTheme] = useState<'light' | 'dark'>(getInitialTheme);
   const catalogueRef = useRef<HTMLElement>(null);
 
@@ -92,6 +107,21 @@ export default function App({ prefill }: AppProps) {
       document.getElementById('agent-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
     );
   }, []);
+
+  // Arriving from an agent's page: bring the agent into view, and take the
+  // parameter out of the address so a reload or a shared link is the plain page.
+  useEffect(() => {
+    if (!linkedAgent) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('agent');
+    const query = params.toString();
+    history.replaceState(history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`);
+    const timer = window.setTimeout(
+      () => document.getElementById('agent-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+      120,
+    );
+    return () => window.clearTimeout(timer);
+  }, [linkedAgent]);
 
   // The finder's "see all matches" carries its text into the catalogue search,
   // which shows exact matches or, failing those, the closest ones.
@@ -241,6 +271,7 @@ export default function App({ prefill }: AppProps) {
             {/* The static index, which links every skill page; also in the top bar. */}
             <a href="s/">All skills</a>
             <a href="areas/">Practice areas</a>
+            <a href="agents/">Agents</a>
             <a
               href={REPO_URL}
               target="_blank"

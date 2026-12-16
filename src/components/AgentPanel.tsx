@@ -177,6 +177,11 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
             {agent.name}
           </h3>
           <p className="agent__desc">{agent.description}</p>
+          {/* Its static page: a plain address to share or bookmark, readable without the app. */}
+          <a className="agent__page-link" href={`agents/${agent.id.replace(/^agent-/, '')}/`}>
+            Its own page, to share or bookmark
+            <ArrowRightIcon size={13} />
+          </a>
         </div>
       </header>
 
