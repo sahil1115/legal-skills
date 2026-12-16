@@ -130,14 +130,16 @@ Open <http://localhost:5173>.
 | Command | What it does |
 | --- | --- |
 | `npm run dev` | Dev server with hot reload |
-| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html`, a page per skill at `dist/s/<id>/`, the skill index at `dist/s/`, a hub per practice area at `dist/areas/<area>/`, a page per agent at `dist/agents/<name>/` and `dist/sitemap.xml` |
+| `npm run build` | Typecheck and build a production bundle into `dist/`, with the top of the page pre-rendered into `index.html`, a page per skill at `dist/s/<id>/`, the skill index at `dist/s/`, a hub per practice area at `dist/areas/<area>/`, a page per agent at `dist/agents/<name>/`, a link-preview image for each of those pages at `dist/og/` and `dist/sitemap.xml` |
 | `npm run preview` | Serve the production build locally |
 | `npm run lint` | Run oxlint |
 | `npm run typecheck` | Run `tsc -b --force` |
 | `npm run audit` | Validate the skill registry (see below) |
 | `npm run eval:finder` | Check the finder against a fixed set of plain-language situations: a right skill in the top 3, and the right agent offered |
 | `npm run packs` | Generate distributable skill packs into `dist-packs/` |
-| `npm run social-images` | Re-render the link-preview image and touch icon into `public/` (needs Chrome or Edge) |
+| `npm run social-images` | Re-render the site-wide link-preview image and touch icon into `public/` (needs Chrome or Edge) |
+
+The per-page preview images are drawn during `npm run build` by a headless Chrome or Edge (set `CHROME_PATH` if neither is found). Without one, or with `PAGE_CARDS=off`, the build still succeeds and every page uses the site-wide `og.png`.
 
 If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env.example)) so link previews, skill pages and the sitemap point at your site.
 
@@ -233,6 +235,7 @@ scripts/
 ├── prerender.mjs           # Pre-renders the page top into dist/index.html, part of npm run build
 ├── build-share-pages.mjs   # Skill pages, skill index, practice area hubs, agent pages, 404 page and sitemap; last step of npm run build
 ├── skill-page.css          # Styles for those pages (same tokens as the app)
+├── page-cards.mjs          # The per-page link-preview images, drawn during the build
 ├── render-social-images.mjs # npm run social-images
 └── social/                 # HTML sources for og.png and apple-touch-icon.png
 ```

@@ -10,6 +10,8 @@
  *                                  skill by jurisdiction, and the agents
  *   dist/agents/index.html         the agents
  *   dist/agents/<slug>/index.html  one page per agent, which runs it like a skill page
+ *   dist/og/<kind>/<slug>.jpg      a link-preview image per skill, agent and area
+ *                                  (scripts/page-cards.mjs; og.png without a browser)
  *   dist/404.html                  served by GitHub Pages for any missing address
  *   dist/sitemap.xml               the home page, the index, the hubs and every skill page
  *
@@ -30,7 +32,10 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { build, createServer } from 'vite';
+import { cardHtml, renderCards } from './page-cards.mjs';
 
 const DIST = 'dist';
 const OUT = join(DIST, 's');
@@ -58,6 +63,7 @@ const { AI_TOOLS } = await server.ssrLoadModule('/src/data/aiTools.ts');
 const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts');
 const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
 const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
+const { JurisdictionFlag } = await server.ssrLoadModule('/src/components/Flag.tsx');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -246,7 +252,8 @@ function analytics(path = 'location.pathname') {
     <script async src="https://gc.zgo.at/count.js" data-goatcounter="${escape(GC_ENDPOINT)}" onload="try{goatcounter.count({path:${path}})}catch(e){}"></script>`;
 }
 
-function head({ title, description, url, root, ogTitle, jsonLd }) {
+function head({ title, description, url, root, ogTitle, jsonLd, card }) {
+  const image = cardUrl(card);
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -268,12 +275,12 @@ function head({ title, description, url, root, ogTitle, jsonLd }) {
     <meta property="og:url" content="${escape(url)}" />
     <meta property="og:title" content="${escape(ogTitle ?? title)}" />
     <meta property="og:description" content="${escape(description)}" />
-    <meta property="og:image" content="${escape(`${siteUrl}og.png`)}" />
+    <meta property="og:image" content="${escape(image?.url ?? `${siteUrl}og.png`)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Legal Skills: describe your legal situation and get a ready-to-run prompt." />
+    <meta property="og:image:alt" content="${escape(image?.alt ?? 'Legal Skills: describe your legal situation and get a ready-to-run prompt.')}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:image" content="${escape(`${siteUrl}og.png`)}" />
+    <meta name="twitter:image" content="${escape(image?.url ?? `${siteUrl}og.png`)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}</script>${analytics()}
   </head>`;
 }
@@ -447,6 +454,7 @@ function skillPage(skill) {
   return `${head({
     title: `${skill.name} — free ${j.name} legal AI prompt | Legal Skills`,
     ogTitle: `${skill.name} · ${j.name}`,
+    card: `s/${skill.id}`,
     description: `${skill.description} A free, ready-to-run prompt: fill in your facts and run it in any AI tool.`,
     url,
     root,
@@ -738,7 +746,7 @@ function areaPage(area) {
     ],
   };
 
-  return `${head({ title, ogTitle: `${c.name} · ${list.length} free legal AI skills`, description, url, root, jsonLd })}
+  return `${head({ title, ogTitle: `${c.name} · ${list.length} free legal AI skills`, description, url, root, jsonLd, card: `areas/${area.slug}` })}
   <body>${topbar(root)}
     <main class="wrap">
       <nav class="crumbs" aria-label="Breadcrumb">
@@ -968,6 +976,7 @@ function agentPage(agent) {
   return `${head({
     title: `${agent.name}: a free AI legal workflow | Legal Skills`,
     ogTitle: `${agent.name} · ${agent.steps.length} stages, one prompt`,
+    card: `agents/${agentSlug(agent)}`,
     description: `${agent.description} ${agent.steps.length} stages with a review pause after each, as one prompt for any AI tool. Free.`,
     url,
     root,
@@ -1284,6 +1293,106 @@ ${urls.map(([loc, lastmod]) => `  <url><loc>${escape(loc)}</loc><lastmod>${lastm
 
 // ------------------------------------------------------------ write
 
+/*
+ * Link-preview cards. Each skill, agent and practice-area page gets its own
+ * og:image, so a shared link shows what that page is, not the generic
+ * og.png. Rendered before the pages are written; a card that did not render
+ * leaves its page on og.png. The ?v= hash changes with the card, so
+ * platforms that cache images by URL pick up a new one.
+ */
+const CARDS = join(DIST, 'og');
+const flagSvg = (id, size = 22) => renderToStaticMarkup(createElement(JurisdictionFlag, { id, size }));
+const CARD_CTA = 'Describe your situation, get the prompt';
+const listMore = (total, shown, noun) => (total > shown ? `+ ${total - shown} more ${noun}` : '');
+
+const cards = new Map();
+function addCard(key, alt, spec) {
+  const markup = cardHtml(spec);
+  cards.set(key, { alt, html: markup, out: join(CARDS, `${key}.jpg`), hash: fingerprint(markup).slice(0, 8) });
+}
+
+for (const skill of skills) {
+  const j = getJurisdiction(skill.jurisdiction);
+  const outputs = skill.outputs.map((o) => o.name);
+  addCard(`s/${skill.id}`, `${skill.name}, a free ${j.name} legal AI skill. You get: ${outputs.join(', ')}.`, {
+    kicker: 'Free legal AI skill',
+    title: skill.name,
+    lede: skill.description,
+    tags: [
+      { html: flagSvg(skill.jurisdiction), label: j.name },
+      { label: getCategory(skill.category).name, area: true },
+    ],
+    panelTitle: 'You get',
+    items: outputs.slice(0, 4),
+    more: listMore(outputs.length, 4, 'outputs'),
+    cta: CARD_CTA,
+  });
+}
+
+for (const agent of agents) {
+  const stepSkills = agent.steps.map((st) => byId.get(st.skillId)).filter(Boolean);
+  const places = [...new Set(stepSkills.map((sk) => sk.jurisdiction))];
+  const shown = agent.steps.length > 4 ? 3 : 4;
+  addCard(
+    `agents/${agentSlug(agent)}`,
+    `${agent.name}, a free legal AI agent: ${stepSkills.map((sk) => sk.name).join(', then ')}, ending with a ${agent.deliverable.name.toLowerCase()}.`,
+    {
+      kicker: `Free legal AI agent · ${agent.steps.length} stages`,
+      title: agent.name,
+      lede: agent.description,
+      tags: [
+        ...(places.length === 1
+          ? [{ html: flagSvg(places[0]), label: getJurisdiction(places[0]).name }]
+          : []),
+        ...agentAreas(agent)
+          .slice(0, places.length === 1 ? 1 : 2)
+          .map((a) => ({ label: a.c.name, area: true })),
+      ],
+      panelTitle: 'The workflow',
+      items: stepSkills.slice(0, shown).map((sk) => sk.name),
+      numbered: true,
+      more: `${agent.steps.length > shown ? `+ ${agent.steps.length - shown} more · ` : ''}Ends with: ${agent.deliverable.name}`,
+      cta: 'Hand over the whole matter',
+    },
+  );
+}
+
+for (const area of areas) {
+  const items = area.situations.length
+    ? area.situations.map((it) => it.label)
+    : area.list.map((sk) => sk.name);
+  addCard(
+    `areas/${area.slug}`,
+    `${area.c.name}: ${area.list.length} free legal AI skills across ${area.places.length} jurisdictions.`,
+    {
+      kicker: `Practice area · ${area.list.length} free skills`,
+      title: area.c.name,
+      lede: area.copy.intro,
+      tags: [
+        {
+          html: `<span style="display:flex;gap:4px">${area.places.map((p) => flagSvg(p.j.id, 20)).join('')}</span>`,
+          label: `${area.places.length} ${area.places.length === 1 ? 'jurisdiction' : 'jurisdictions'}`,
+        },
+      ],
+      panelTitle: area.situations.length ? 'Situations it handles' : 'Skills',
+      items: items.slice(0, 4),
+      more: listMore(items.length, 4, area.situations.length ? 'situations' : 'skills'),
+      cta: CARD_CTA,
+    },
+  );
+}
+
+await rm(CARDS, { recursive: true, force: true });
+// JPEG: half the size of PNG for these cards, and no visible loss at 88.
+const rendered = await renderCards([...cards.values()], { format: 'jpeg', quality: 88 });
+
+/** The page's own preview image, or undefined to use og.png. */
+function cardUrl(key) {
+  const c = key && cards.get(key);
+  if (!c || !rendered.has(c.out)) return undefined;
+  return { url: `${siteUrl}og/${key}.jpg?v=${c.hash}`, alt: c.alt };
+}
+
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await writeFile(join(OUT, 'page.css'), css, 'utf8');
@@ -1315,5 +1424,5 @@ await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 
 console.log(
-  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, ${agents.length} agent pages, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
+  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, ${agents.length} agent pages, ${rendered.size} preview cards, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
 );
