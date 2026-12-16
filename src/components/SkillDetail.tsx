@@ -15,7 +15,13 @@ import {
   type FieldValues,
 } from '../lib/fill';
 import { NO_VALUES, pasteHint, runPrompt, skillDrafts as drafts } from '../lib/handoff';
-import { dropSituation, editSituation, getSituation, shareSituation } from '../lib/situation';
+import {
+  dropSituation,
+  editSituation,
+  getSituation,
+  getSituationOrigin,
+  shareSituation,
+} from '../lib/situation';
 import { PromptFields } from './PromptFields';
 import { SituationCard } from './SituationCard';
 import { useCopyToClipboard } from '../hooks/useCopyToClipboard';
@@ -167,8 +173,8 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
     [skill.id],
   );
 
-  // What they described in the finder, carried into this skill's prompt.
-  // Undefined when the skill was opened any other way, or it was removed.
+  // Their matter in their own words: carried from the finder or the skill
+  // they came from, or written here. Undefined until there is one.
   const [carried, setCarried] = useState(() => ({
     id: skill.id,
     text: getSituation(skill.id),
@@ -450,25 +456,18 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
           </div>
 
           <div className="sheet__body">
-            {situation !== undefined && (
-              <section className="section section--situation">
-                <SituationCard
-                  text={situation}
-                  fieldCount={fields.length}
-                  onChange={changeSituation}
-                  onRemove={removeSituation}
-                />
-              </section>
-            )}
-
-            <section className="section">
-              <h3 className="section__label">What this skill does</h3>
-              <p className="section__text">{skill.whatItDoes}</p>
-            </section>
-
-            <section className="section">
-              <h3 className="section__label">When to use it</h3>
-              <p className="section__text">{skill.whenToUse}</p>
+            {/* The matter first, then the details, then the prompt they land in:
+                the sheet is for running the skill. What it does and when to use
+                it follow for anyone still deciding. */}
+            <section className="section section--situation">
+              <SituationCard
+                text={situation ?? ''}
+                origin={getSituationOrigin(skill.id)}
+                fieldCount={fields.length}
+                example={ready ? d.example.scenario : undefined}
+                onChange={changeSituation}
+                onClear={removeSituation}
+              />
             </section>
 
             {!ready ? (
@@ -561,6 +560,16 @@ export function SkillDetail({ skill, onClose, onTagSelect, onOpenSkill }: SkillD
                   </pre>
                 )}
               </div>
+            </section>
+
+            <section className="section">
+              <h3 className="section__label">What this skill does</h3>
+              <p className="section__text">{skill.whatItDoes}</p>
+            </section>
+
+            <section className="section">
+              <h3 className="section__label">When to use it</h3>
+              <p className="section__text">{skill.whenToUse}</p>
             </section>
 
             {ready && (

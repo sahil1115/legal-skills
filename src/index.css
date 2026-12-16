@@ -4350,8 +4350,8 @@ button.tag:hover {
   color: var(--ink-muted);
 }
 
-/* The situation carried over from the finder: the visitor's own matter,
-   first in the sheet and already in the prompt. */
+/* The visitor's own matter, first in the sheet and written into the prompt:
+   carried over from the finder, or typed here. */
 .section--situation {
   padding-top: 18px;
 }
@@ -4366,7 +4366,29 @@ button.tag:hover {
 }
 
 .situation--empty {
-  border-left-color: var(--border-strong);
+  background: var(--surface);
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.situation__start {
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-soft-strong);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.situation--empty .situation__input {
+  min-height: 68px;
+  background: var(--accent-soft);
+}
+
+.situation__input::placeholder {
+  color: var(--ink-faint, var(--ink-muted));
 }
 
 @keyframes situation-in {

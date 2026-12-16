@@ -24,6 +24,7 @@ import {
   dropSituation,
   editSituation,
   getSituation,
+  getSituationOrigin,
   shareSituation,
   subscribeSituations,
 } from '../lib/situation';
@@ -252,15 +253,14 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
           Run it on your matter
         </h4>
 
-        {situation !== undefined && (
-          <SituationCard
-            text={situation}
-            fieldCount={fields.length}
-            fieldNoun="inputs"
-            onChange={(text) => editSituation(agent.id, text)}
-            onRemove={() => dropSituation(agent.id)}
-          />
-        )}
+        <SituationCard
+          text={situation ?? ''}
+          origin={getSituationOrigin(agent.id)}
+          fieldCount={fields.length}
+          fieldNoun="inputs"
+          onChange={(text) => editSituation(agent.id, text)}
+          onClear={() => dropSituation(agent.id)}
+        />
 
         {fields.length > 0 && (
           <PromptFields

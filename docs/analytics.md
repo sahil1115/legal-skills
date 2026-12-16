@@ -106,7 +106,7 @@ transmit any query string and would miss the hash this app routes on.
 | Pageview | `/legal-skills/` | — | First load, return to catalogue |
 | Pageview | `/legal-skills/#eu-ai-act-classifier` | `AI Act Classifier (eu / regulatory)` | A skill is opened |
 | Event | `copy/eu-ai-act-classifier` | `Copy: AI Act Classifier (eu / regulatory)` | Clipboard write **succeeded** |
-| Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered or the finder's situation carried in (neither is ever sent) |
+| Event | `copy-filled/eu-ai-act-classifier` | `Copy filled: …` | As above, with at least one fill-in field answered or a situation written in or carried in (neither is ever sent) |
 | Event | `open-claude/eu-ai-act-classifier` | `Open in claude: …` | "Copy & open in…": prompt copied and the tool's new-chat page opened; `-filled` as above |
 | Event | `finder-open-claude/eu-ai-act-classifier` | `Open from finder in claude: …` | The same hand-off made from the finder's preview pane without opening the skill. Sent **as well as** `open-…`, so `open-` stays the total; `-filled` as above |
 | Event | `page-run-claude/eu-ai-act-classifier` | `Open from skill page in claude: …` | The same hand-off made on a skill's own page (`/s/<id>/`). Sent **as well as** `open-…`; `-filled` when the visitor had written something of their own (the page's sample scenario doesn't count) |
@@ -119,7 +119,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `share-native/eu-ai-act-classifier` | `Share (native): …` | Phone share sheet **completed** (a cancel is not counted; the destination is never known) |
 | Event | `finder/eu-ai-act-classifier` | `Finder: …` | A skill opened from the hero finder (the query is never sent) |
 | Event | `finder/see-all` | `Finder: see all matches` | Finder handed off to the catalogue |
-| Event | `agent-copy/agent-breach-response` | `Agent copy: …` | An agent's prompt copied; `agent-copy-filled/…` when any input was answered or the finder's situation carried in (neither is ever sent) |
+| Event | `agent-copy/agent-breach-response` | `Agent copy: …` | An agent's prompt copied; `agent-copy-filled/…` when any input was answered or a situation written in or carried in (neither is ever sent) |
 | Event | `agent-open-claude/agent-breach-response` | `Agent open in claude: …` | "Copy & open in…" for an agent; `-filled` as above |
 | Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
 | Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Get this for my situation" under a sample answer |
