@@ -1303,7 +1303,9 @@ ${urls.map(([loc, lastmod]) => `  <url><loc>${escape(loc)}</loc><lastmod>${lastm
 const CARDS = join(DIST, 'og');
 const flagSvg = (id, size = 22) => renderToStaticMarkup(createElement(JurisdictionFlag, { id, size }));
 const CARD_CTA = 'Describe your situation, get the prompt';
-const listMore = (total, shown, noun) => (total > shown ? `+ ${total - shown} more ${noun}` : '');
+/** "+ 1 more output", "+ 3 more outputs"; `noun` is singular. */
+const listMore = (total, shown, noun) =>
+  total > shown ? `+ ${total - shown} more ${noun}${total - shown === 1 ? '' : 's'}` : '';
 
 const cards = new Map();
 function addCard(key, alt, spec) {
@@ -1324,7 +1326,7 @@ for (const skill of skills) {
     ],
     panelTitle: 'You get',
     items: outputs.slice(0, 4),
-    more: listMore(outputs.length, 4, 'outputs'),
+    more: listMore(outputs.length, 4, 'output'),
     cta: CARD_CTA,
   });
 }
@@ -1376,7 +1378,7 @@ for (const area of areas) {
       ],
       panelTitle: area.situations.length ? 'Situations it handles' : 'Skills',
       items: items.slice(0, 4),
-      more: listMore(items.length, 4, area.situations.length ? 'situations' : 'skills'),
+      more: listMore(items.length, 4, area.situations.length ? 'situation' : 'skill'),
       cta: CARD_CTA,
     },
   );
