@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { CategoryId, FacetId, SkillSummary, SortId, ViewMode } from '../types/skill';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { CategoryId, FacetId, JurisdictionId, SkillSummary, SortId, ViewMode } from '../types/skill';
 import type { SkillFilters } from '../hooks/useSkillFilters';
 import { useDialog } from '../hooks/useDialog';
 import { getJurisdiction } from '../data/jurisdictions';
@@ -10,7 +10,12 @@ import { FilterPanel } from './FilterPanel';
 import { JurisdictionFlag } from './Flag';
 import { SkillCard, SkillRow } from './SkillCard';
 import { CatalogueShelves } from './CatalogueShelves';
-import { trackCatalogueBriefOpened, trackPackDownloaded, trackShelfSeeAll } from '../lib/analytics';
+import {
+  trackCatalogueBriefOpened,
+  trackPackDownloaded,
+  trackShelfDescribe,
+  trackShelfSeeAll,
+} from '../lib/analytics';
 import { catalogPackName } from '../lib/pack';
 import { PackButton } from './PackButton';
 import { getSkill } from '../data/catalog';
@@ -40,6 +45,8 @@ const DESKTOP = '(min-width: 1024px)';
 interface CatalogueProps {
   api: SkillFilters;
   onOpen: (skill: SkillSummary) => void;
+  /** Takes the visitor to the finder in the hero. */
+  onDescribe: () => void;
 }
 
 /**
@@ -77,7 +84,7 @@ function BriefCallout({
   );
 }
 
-export function Catalogue({ api, onOpen }: CatalogueProps) {
+export function Catalogue({ api, onOpen, onDescribe }: CatalogueProps) {
   const {
     filters,
     sort,
@@ -88,35 +95,81 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
     isFiltered,
     setQuery,
     setSort,
-    toggle,
+    setFacet,
     clearFilters,
   } = api;
   const [view, setView] = useState<ViewMode>(getInitialView);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
 
-  // With nothing searched or filtered, the grid is grouped into practice-area
-  // shelves instead of one wall of every skill. Choosing a sort order or the
+  // Until something is searched or filtered, the catalogue is a board of
+  // practice areas instead of one wall of every skill. Choosing places keeps
+  // the board, which has its own strip for them. Choosing a sort order or the
   // list layout says "give me everything", so those show the flat list, and
   // so does the explicit "Show as one list".
   const [oneList, setOneList] = useState(false);
-  const unfiltered = !isFiltered && sort === 'relevance' && view === 'grid';
-  const shelved = unfiltered && !oneList;
+  const browsing =
+    filters.query.trim() === '' &&
+    activeCount === filters.jurisdictions.length &&
+    sort === 'relevance' &&
+    view === 'grid';
+  const shelved = browsing && !oneList;
   const areaCount = new Set(results.map(({ skill }) => skill.category)).size;
   const shelfSkills = useMemo(() => results.map(({ skill }) => skill), [results]);
   const packIds = useMemo(() => results.map(({ skill }) => skill.id), [results]);
   const packName = useMemo(() => catalogPackName(filters), [filters]);
 
-  const seeAll = useCallback(
-    (id: CategoryId) => {
-      toggle('categories', id);
-      trackShelfSeeAll(id);
-      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      mainRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-    },
-    [toggle],
-  );
+  // An area opened from the board. "All practice areas" goes back to the same
+  // area on the board, with the places that were chosen there.
+  const [lastArea, setLastArea] = useState<CategoryId>();
+  const placesBefore = useRef<{ board: JurisdictionId[]; area: JurisdictionId[] } | null>(null);
+  const inArea =
+    !shelved &&
+    view === 'grid' &&
+    filters.query.trim() === '' &&
+    filters.categories.length > 0 &&
+    activeCount === filters.jurisdictions.length + filters.categories.length;
+
+  // The control just pressed goes away with its view, so focus moves with the
+  // visitor. Runs before paint: the page never shows the wrong place first.
+  const moving = useRef(false);
+  const mainRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!moving.current) return;
+    moving.current = false;
+    if (!shelved) {
+      mainRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const shelf = lastArea && document.getElementById(`shelf-${lastArea}`);
+    if (!shelf) return;
+    shelf.scrollIntoView({ behavior: 'instant', block: 'center' });
+    shelf.focus({ preventScroll: true });
+  }, [shelved, lastArea]);
+
+  const seeAll = (id: CategoryId, places: JurisdictionId[] = filters.jurisdictions) => {
+    placesBefore.current = { board: filters.jurisdictions, area: places };
+    moving.current = true;
+    setLastArea(id);
+    setFacet('jurisdictions', places);
+    setFacet('categories', [id]);
+    trackShelfSeeAll(id);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    rootRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+  };
+
+  const backToAreas = () => {
+    const before = placesBefore.current;
+    // Places changed inside the area were changed on purpose, so they stay.
+    if (before && before.area.join() === filters.jurisdictions.join()) setFacet('jurisdictions', before.board);
+    placesBefore.current = null;
+    moving.current = true;
+    setLastArea(filters.categories[0]);
+    setFacet('categories', []);
+    setSort('relevance');
+    setOneList(false);
+  };
 
   useEffect(() => {
     try {
@@ -156,183 +209,207 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   return (
-    <div className="catalogue__layout">
-      <aside className="catalogue__sidebar" aria-label="Filters">
-        <FilterPanel api={api} />
-      </aside>
-
-      <div className="catalogue__main" ref={mainRef}>
-        <div className="toolbar">
-          <div className="search">
-            <SearchIcon className="search__icon" />
-            <input
-              ref={inputRef}
-              type="search"
-              className="search__input"
-              placeholder="Search skills, tags, prompts…"
-              value={filters.query}
-              onChange={(e) => setQuery(e.target.value)}
-              aria-label="Search skills"
-            />
-            {filters.query ? (
-              <button
-                type="button"
-                className="search__clear"
-                onClick={() => {
-                  setQuery('');
-                  inputRef.current?.focus();
-                }}
-                aria-label="Clear search"
-              >
-                <CloseIcon size={15} />
-              </button>
-            ) : (
-              <span className="search__kbd" aria-hidden>
-                <kbd>/</kbd>
-              </span>
-            )}
-          </div>
-
-          <div className="toolbar__controls">
+    <div className={`library${shelved ? ' library--board' : ''}`} ref={rootRef}>
+      <div className="toolbar">
+        <div className="search">
+          <SearchIcon className="search__icon" />
+          <input
+            ref={inputRef}
+            type="search"
+            className="search__input"
+            placeholder="Search skills, tags, prompts…"
+            value={filters.query}
+            onChange={(e) => setQuery(e.target.value)}
+            aria-label="Search skills"
+          />
+          {filters.query ? (
             <button
               type="button"
-              className="btn btn--secondary toolbar__filters"
-              onClick={() => setDrawerOpen(true)}
+              className="search__clear"
+              onClick={() => {
+                setQuery('');
+                inputRef.current?.focus();
+              }}
+              aria-label="Clear search"
             >
-              <SlidersIcon />
-              Filters
-              {activeCount > 0 && <span className="count-badge">{activeCount}</span>}
+              <CloseIcon size={15} />
             </button>
-
-            <div className="select">
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortId)}
-                aria-label="Sort skills"
-              >
-                {(Object.keys(SORT_LABEL) as SortId[]).map((id) => (
-                  <option key={id} value={id}>
-                    {SORT_LABEL[id]}
-                  </option>
-                ))}
-              </select>
-              <ChevronDownIcon className="select__chevron" />
-            </div>
-
-            <div className="view-toggle" role="group" aria-label="Layout">
-              <button
-                type="button"
-                aria-pressed={view === 'grid'}
-                aria-label="Grid view"
-                title="Grid view"
-                onClick={() => setView('grid')}
-              >
-                <GridIcon />
-              </button>
-              <button
-                type="button"
-                aria-pressed={view === 'list'}
-                aria-label="List view"
-                title="List view"
-                onClick={() => setView('list')}
-              >
-                <ListIcon />
-              </button>
-            </div>
-          </div>
+          ) : (
+            <span className="search__kbd" aria-hidden>
+              <kbd>/</kbd>
+            </span>
+          )}
         </div>
 
-        <div className="results-bar">
-          <span role="status" aria-live="polite">
-            {approximate && results.length > 0 ? (
-              <>
-                No exact match, so showing the <strong>{results.length}</strong> closest{' '}
-                {results.length === 1 ? 'skill' : 'skills'}, best first
-              </>
-            ) : shelved ? (
-              <>
-                <strong>{results.length}</strong> skills in <strong>{areaCount}</strong> practice
-                areas
-              </>
-            ) : (
-              <>
-                Showing <strong>{results.length}</strong> of <strong>{total}</strong> skills
-              </>
-            )}
-          </span>
-          <span className="results-bar__actions">
-            {/* Everything in view, in one file to install. Not for closest
-                matches, which are a fallback rather than a selection. */}
-            {!approximate && results.length > 0 && (
-              <PackButton
-                ids={packIds}
-                {...packName}
-                label={
-                  results.length === total
-                    ? `Download all ${total} as a skill pack`
-                    : results.length === 1
-                      ? 'Download as a skill pack'
-                      : `Download these ${results.length} as a skill pack`
-                }
-                onDownloaded={(count) => trackPackDownloaded(isFiltered ? 'filtered' : 'all', count)}
-              />
-            )}
-            {isFiltered ? (
-              <button type="button" className="link-btn" onClick={clearFilters}>
-                Reset all
-              </button>
-            ) : (
-              unfiltered && (
+        <div className="toolbar__controls">
+          <button
+            type="button"
+            className="btn btn--secondary toolbar__filters"
+            onClick={() => setDrawerOpen(true)}
+          >
+            <SlidersIcon />
+            Filters
+            {activeCount > 0 && <span className="count-badge">{activeCount}</span>}
+          </button>
+
+          <div className="select">
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortId)}
+              aria-label="Sort skills"
+            >
+              {(Object.keys(SORT_LABEL) as SortId[]).map((id) => (
+                <option key={id} value={id}>
+                  {SORT_LABEL[id]}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon className="select__chevron" />
+          </div>
+
+          <div className="view-toggle" role="group" aria-label="Layout">
+            <button
+              type="button"
+              aria-pressed={view === 'grid'}
+              aria-label="Grid view"
+              title="Grid view"
+              onClick={() => setView('grid')}
+            >
+              <GridIcon />
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === 'list'}
+              aria-label="List view"
+              title="List view"
+              onClick={() => setView('list')}
+            >
+              <ListIcon />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div className="catalogue__layout">
+        {/* The board has its own places and areas, so the panel that repeats
+            them waits until there are results to narrow down. */}
+        {!shelved && (
+          <aside className="catalogue__sidebar" aria-label="Filters">
+            <FilterPanel api={api} />
+          </aside>
+        )}
+
+        <div className="catalogue__main" ref={mainRef} tabIndex={-1}>
+          <div className="results-bar">
+            <span className="results-bar__left">
+              {inArea && (
+                <button type="button" className="results-bar__back" onClick={backToAreas}>
+                  <ArrowRightIcon size={14} />
+                  All practice areas
+                </button>
+              )}
+              <span role="status" aria-live="polite">
+                {approximate && results.length > 0 ? (
+                  <>
+                    No exact match, so showing the <strong>{results.length}</strong> closest{' '}
+                    {results.length === 1 ? 'skill' : 'skills'}, best first
+                  </>
+                ) : shelved ? (
+                  <>
+                    <strong>{results.length}</strong> skills in <strong>{areaCount}</strong> practice
+                    areas
+                  </>
+                ) : (
+                  <>
+                    Showing <strong>{results.length}</strong> of <strong>{total}</strong> skills
+                  </>
+                )}
+              </span>
+            </span>
+            <span className="results-bar__actions">
+              {/* Everything in view, in one file to install. Not for closest
+                  matches, which are a fallback rather than a selection. */}
+              {!approximate && results.length > 0 && (
+                <PackButton
+                  ids={packIds}
+                  {...packName}
+                  label={
+                    results.length === total
+                      ? `Download all ${total} as a skill pack`
+                      : results.length === 1
+                        ? 'Download as a skill pack'
+                        : `Download these ${results.length} as a skill pack`
+                  }
+                  onDownloaded={(count) => trackPackDownloaded(isFiltered ? 'filtered' : 'all', count)}
+                />
+              )}
+              {browsing && (
                 <button type="button" className="link-btn" onClick={() => setOneList(!oneList)}>
                   {oneList ? 'Group by practice area' : 'Show as one list'}
                 </button>
-              )
-            )}
-          </span>
-        </div>
+              )}
+              {isFiltered && !shelved && (
+                <button type="button" className="link-btn" onClick={clearFilters}>
+                  Reset all
+                </button>
+              )}
+            </span>
+          </div>
 
-        <ActiveFilters api={api} />
+          {!shelved && <ActiveFilters api={api} />}
 
-        {approximate && (
-          <BriefCallout
-            query={filters.query}
-            onOpen={(brief) => {
-              trackCatalogueBriefOpened();
-              // A described situation carries into the brief, as from the finder.
-              if (isSituation(filters.query)) carrySituation(brief.id, filters.query);
-              onOpen(brief);
-            }}
-          />
-        )}
+          {approximate && (
+            <BriefCallout
+              query={filters.query}
+              onOpen={(brief) => {
+                trackCatalogueBriefOpened();
+                // A described situation carries into the brief, as from the finder.
+                if (isSituation(filters.query)) carrySituation(brief.id, filters.query);
+                onOpen(brief);
+              }}
+            />
+          )}
 
-        {shelved ? (
-          <CatalogueShelves skills={shelfSkills} onOpen={onOpen} onSeeAll={seeAll} />
-        ) : results.length === 0 ? (
-          <div className="empty">
-            <div className="empty__icon">
-              <FilterOffIcon />
+          {shelved ? (
+            <CatalogueShelves
+              skills={shelfSkills}
+              places={filters.jurisdictions}
+              onPlaces={(places) => setFacet('jurisdictions', places)}
+              onOpen={onOpen}
+              onSeeAll={seeAll}
+              onDescribe={() => {
+                trackShelfDescribe();
+                onDescribe();
+              }}
+              initialOpen={lastArea}
+            />
+          ) : results.length === 0 ? (
+            <div className="empty">
+              <div className="empty__icon">
+                <FilterOffIcon />
+              </div>
+              <p className="empty__title">No skills match those filters</p>
+              <p className="empty__body">
+                Try a broader search term, or clear the filters to see all {total} skills.
+              </p>
+              <button type="button" className="btn btn--primary" onClick={clearFilters}>
+                Clear filters
+              </button>
             </div>
-            <p className="empty__title">No skills match those filters</p>
-            <p className="empty__body">
-              Try a broader search term, or clear the filters to see all {total} skills.
-            </p>
-            <button type="button" className="btn btn--primary" onClick={clearFilters}>
-              Clear filters
-            </button>
-          </div>
-        ) : view === 'grid' ? (
-          <div className="grid">
-            {results.map(({ skill }) => (
-              <SkillCard key={skill.id} skill={skill} onOpen={onOpen} />
-            ))}
-          </div>
-        ) : (
-          <div className="list">
-            {results.map(({ skill }) => (
-              <SkillRow key={skill.id} skill={skill} onOpen={onOpen} />
-            ))}
-          </div>
-        )}
+          ) : view === 'grid' ? (
+            <div className="grid">
+              {results.map(({ skill }) => (
+                <SkillCard key={skill.id} skill={skill} onOpen={onOpen} />
+              ))}
+            </div>
+          ) : (
+            <div className="list">
+              {results.map(({ skill }) => (
+                <SkillRow key={skill.id} skill={skill} onOpen={onOpen} />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {drawerOpen && (

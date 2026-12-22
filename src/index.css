@@ -1836,22 +1836,41 @@ svg {
   align-items: start;
 }
 
+/* Search spans the catalogue in every view, so its box stays put when typing
+   the first letter turns the board into results beside a filter panel. */
+.library {
+  scroll-margin-top: 60px;
+}
+
+.library--board .catalogue__layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.catalogue__main {
+  min-width: 0;
+}
+
+.catalogue__main:focus {
+  outline: none;
+}
+
 .catalogue__sidebar {
   display: none;
 }
 
 @media (min-width: 1024px) {
-  .catalogue__layout {
+  .library:not(.library--board) .catalogue__layout {
     grid-template-columns: 244px minmax(0, 1fr);
   }
   .catalogue__sidebar {
     display: block;
     position: sticky;
-    top: 76px;
-    max-height: calc(100vh - 92px);
+    /* Under the top bar and the search bar, which both stay in view. */
+    top: 126px;
+    max-height: calc(100vh - 142px);
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 4px 8px 8px 2px;
+    padding: 0 8px 8px 2px;
     scrollbar-width: thin;
   }
 }
@@ -1985,8 +2004,8 @@ svg {
 }
 
 @media (min-width: 1024px) {
-  /* Doubled class: `.btn` is declared later and would win a tie. */
-  .toolbar .toolbar__filters {
+  /* The board has no filter panel beside it, so there the button stays. */
+  .library:not(.library--board) .toolbar__filters {
     display: none;
   }
 }
@@ -2209,6 +2228,37 @@ kbd {
   padding: 0 0 12px;
   font-size: 13px;
   color: var(--ink-muted);
+}
+
+.results-bar__left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.results-bar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 620;
+  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.results-bar__back:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.results-bar__back svg {
+  transform: rotate(180deg);
 }
 
 .results-bar__actions {
@@ -2821,287 +2871,551 @@ kbd {
 }
 
 /* --------------------------------------------------------------------------
-   Shelves — the unfiltered catalogue grouped by practice area
+   The board: the catalogue before anything is searched. A strip of places on
+   top, and under it a shelf per practice area, joined as one surface.
    -------------------------------------------------------------------------- */
 
-.shelves {
-  display: flex;
-  flex-direction: column;
-  gap: 48px;
-}
-
-.shelves__index {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+.board {
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface-sunken);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
 }
 
-.shelves__index-label {
-  flex: none;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+/* Where: one place at a time, each with its number of skills. */
+.places {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+}
+
+.places__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px 6px;
+  padding: 11px 12px 10px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--ink-secondary);
+  transition: background 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.places__item:hover {
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  color: var(--ink);
+}
+
+.places__item:focus-visible {
+  outline-offset: -2px;
+}
+
+.places__item[aria-pressed='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+
+.places__all {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+
+.places__name {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.008em;
+  line-height: 1.25;
+}
+
+.places__count {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 12.5px;
+  font-weight: 560;
+  font-variant-numeric: tabular-nums;
   color: var(--ink-muted);
 }
 
-.shelves__index-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+.places__item[aria-pressed='true'] .places__count {
+  color: color-mix(in srgb, var(--on-accent) 78%, transparent);
 }
 
-.shelves__jump {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 560;
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
+/* What: the gaps are the lines between the shelves. */
+.board__shelves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--border);
 }
 
-.shelves__jump:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.shelves__jump-count {
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Clears the sticky top bar and catalogue toolbar when jumped to. */
 .shelf {
-  scroll-margin-top: 136px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 14px 14px;
+  background: var(--surface);
 }
 
-/* Focused only as a jump target; the controls inside show their own rings. */
+/* Focused only when coming back to it, which is worth showing. */
 .shelf:focus {
   outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent-soft-strong);
 }
 
 .shelf__head {
+  position: relative;
   display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  margin-bottom: 16px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--border);
+  align-items: center;
+  gap: 12px;
+  padding: 0 10px;
 }
 
 .shelf__icon {
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   display: grid;
   place-items: center;
   border-radius: 12px;
   background: var(--accent-soft);
   color: var(--accent);
+  transition: background 0.16s var(--ease), color 0.16s var(--ease);
 }
 
-.shelf__heading {
+.shelf__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 18.5px;
+  font-weight: 660;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+/* The whole head is the target, not just the word. */
+.shelf__name::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.shelf__name {
+  text-align: left;
+  color: var(--ink);
+}
+
+.shelf__name--fold,
+.shelf__chevron {
+  display: none;
+}
+
+.shelf__head:hover .shelf__name {
+  color: var(--accent);
+}
+
+.shelf__head:hover .shelf__icon {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.shelf__count {
+  flex: none;
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-secondary);
+}
+
+/* Nothing is written for the place chosen, so these are the Global skills. */
+.shelf__count--global {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-faint);
+}
+
+.shelf__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.shelf__blurb {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: calc(2 * 1.5em);
+  margin: 12px 10px 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.shelf__picks {
+  list-style: none;
+  padding: 0;
+  animation: shelf-in 0.26s var(--ease);
+}
+
+@keyframes shelf-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.shelf__pick {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 11px;
+  text-align: left;
+  transition: background 0.14s var(--ease);
+}
+
+.shelf__pick:hover {
+  background: var(--accent-soft);
+}
+
+.shelf__pick-flag {
+  flex: none;
+  display: inline-flex;
+  margin-top: 2px;
+}
+
+.shelf__pick-text {
   flex: 1;
   min-width: 0;
 }
 
-.shelf__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 10px;
-  font-size: 21px;
-  font-weight: 660;
-  letter-spacing: -0.022em;
-  line-height: 1.2;
+.shelf__pick-name,
+.shelf__pick-gets {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shelf__pick-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.4;
   color: var(--ink);
 }
 
-.shelf__count {
-  font-size: 13px;
-  font-weight: 520;
-  letter-spacing: 0;
+.shelf__pick:hover .shelf__pick-name {
+  color: var(--accent-ink);
+}
+
+.shelf__pick-gets {
+  margin-top: 1px;
+  font-size: 12.5px;
+  line-height: 1.45;
   color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
 }
 
-.shelf__blurb {
-  margin-top: 4px;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--ink-secondary);
+.shelf__pick-arrow {
+  flex: none;
+  margin-top: 3px;
+  color: var(--accent);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity 0.14s var(--ease), transform 0.14s var(--ease);
 }
 
-.shelf__covers {
+.shelf__pick:hover .shelf__pick-arrow,
+.shelf__pick:focus-visible .shelf__pick-arrow {
+  opacity: 1;
+  transform: none;
+}
+
+.shelf__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  margin-top: auto;
+  padding: 10px 6px 0;
+}
+
+.shelf__slices {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 8px;
 }
 
-.shelf__flag {
+.shelf__slice {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  transition: background 0.14s var(--ease), transform 0.14s var(--ease);
+}
+
+.shelf__slice:hover {
+  background: var(--accent-soft-strong);
+  transform: translateY(-1px);
+}
+
+.shelf__global,
+.shelf__none {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 560;
+  gap: 6px;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 540;
   color: var(--ink-muted);
+}
+
+.shelf__global:hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
 }
 
 .shelf__all {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
+  gap: 5px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 8px;
+  border-radius: 9px;
   font-size: 13px;
-  font-weight: 620;
+  font-weight: 640;
   color: var(--accent);
   white-space: nowrap;
-  transition: border-color 0.15s var(--ease), background 0.15s var(--ease);
 }
 
 .shelf__all:hover {
-  border-color: var(--accent);
   background: var(--accent-soft);
 }
 
-.shelf__row {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(272px, 1fr));
-  gap: 14px;
+/* Shelves side by side share their rows, so names, skills and links line up
+   and a line is only left for a long blurb where one of them has it. */
+@supports (grid-template-rows: subgrid) {
+  .shelf {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .shelf__body {
+    display: grid;
+    grid-row: span 3;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: subgrid;
+  }
+  .shelf__blurb {
+    min-height: 0;
+  }
+  .shelf-help {
+    grid-row: span 4;
+  }
 }
 
-/* The trailing "+N more" card only exists in the swipeable phone row. */
-.shelf__more {
-  display: none;
+/* The last cell, for anyone who cannot name the area they need. */
+.shelf-help {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 28px 26px;
+  background: radial-gradient(380px 240px at 100% 0%, rgba(143, 214, 193, 0.2), transparent 70%), #0f3a31;
+  color: #f2f7f5;
+}
+
+:root[data-theme='dark'] .shelf-help {
+  background-color: #132b24;
+}
+
+.shelf-help__icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  background: rgba(143, 214, 193, 0.16);
+  color: #8fd6c1;
+}
+
+.shelf-help__title {
+  font-size: 21px;
+  font-weight: 660;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+.shelf-help__text {
+  max-width: 34ch;
+  margin: 8px 0 20px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: rgba(226, 240, 234, 0.8);
+}
+
+.shelf-help__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: #8fd6c1;
+  color: #0c221c;
+  font-size: 14px;
+  font-weight: 660;
+  transition: background 0.15s var(--ease);
+}
+
+.shelf-help__btn:hover {
+  background: #a7e3d2;
+}
+
+.shelf-help__btn:focus-visible {
+  outline-color: #f2f7f5;
+}
+
+@media (max-width: 1239px) {
+  /* Nine places no longer fit side by side: the strip swipes instead. */
+  .places {
+    grid-auto-columns: max-content;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .places::-webkit-scrollbar {
+    display: none;
+  }
+  .places__item {
+    grid-template-columns: auto auto auto;
+    gap: 8px;
+    height: 44px;
+    padding: 0 14px 0 11px;
+  }
+  .places__name {
+    grid-row: 1;
+    grid-column: 2;
+    white-space: nowrap;
+  }
+  .places__count {
+    grid-column: 3;
+  }
+}
+
+@media (max-width: 1179px) {
+  .board__shelves {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 640px) {
-  .shelves {
-    gap: 36px;
+  .board__shelves {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .shelves__index {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    padding: 12px 0 12px 12px;
+  /* The library as a list of areas, each opened in place. */
+  .shelf,
+  .shelf__body {
+    display: block;
+    grid-row: auto;
   }
-
-  .shelves__index-list {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-right: 12px;
-    scrollbar-width: none;
+  .shelf {
+    padding: 12px 8px;
   }
-
-  .shelves__index-list::-webkit-scrollbar,
-  .shelf__row::-webkit-scrollbar {
+  .shelf.is-open {
+    padding-bottom: 10px;
+  }
+  .shelf:not(.is-open) .shelf__body {
     display: none;
   }
-
-  .shelf {
-    scroll-margin-top: 128px;
-  }
-
   .shelf__head {
-    gap: 12px;
-    margin-bottom: 12px;
-    padding-bottom: 12px;
+    padding: 0 8px;
   }
-
   .shelf__icon {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 11px;
   }
-
   .shelf__title {
-    font-size: 18px;
+    font-size: 16.5px;
   }
-
+  .shelf__name--open {
+    display: none;
+  }
+  .shelf__name--fold,
+  .shelf__chevron {
+    display: block;
+  }
+  .shelf__name::after {
+    inset: -12px -8px;
+  }
+  .shelf__count {
+    font-size: 17px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--ink-muted);
+  }
+  .shelf__chevron {
+    flex: none;
+    color: var(--ink-muted);
+    transition: transform 0.18s var(--ease);
+  }
+  .shelf.is-open .shelf__chevron {
+    transform: rotate(180deg);
+  }
   .shelf__blurb {
-    font-size: 13px;
-  }
-
-  .shelf__all {
-    height: 30px;
-    padding: 0 11px;
-    font-size: 12.5px;
-  }
-
-  /* One swipeable row per shelf, bleeding to the screen edges. */
-  .shelf__row {
-    display: flex;
-    gap: 12px;
-    margin: 0 -16px;
-    padding: 2px 16px 8px;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding: 0 16px;
-    scrollbar-width: none;
-  }
-
-  .shelf__row > * {
-    flex: 0 0 82%;
-    scroll-snap-align: start;
-  }
-
-  /* Cards in a row stretch to the tallest, so no fixed height is needed. */
-  .shelf__row .card {
+    display: block;
     min-height: 0;
-    gap: 14px;
+    margin: 10px 8px 6px;
   }
-
-  .shelf__more {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: flex-start;
+  .shelf__pick {
+    padding: 9px 8px;
+  }
+  .shelf__pick-arrow {
+    opacity: 1;
+    transform: none;
+  }
+  .shelf__slice {
+    height: 40px;
+  }
+  .shelf__foot {
     gap: 4px;
-    flex-basis: 46%;
-    padding: 18px;
-    border: 1px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--surface-sunken);
-    color: var(--accent);
-    text-align: left;
+    padding-inline: 2px;
   }
-
-  .shelf__more-count {
-    font-size: 28px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
+  .shelf__all {
+    height: 40px;
   }
-
-  .shelf__more-label {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--ink);
+  .shelf-help {
+    grid-row: auto;
+    padding: 24px 20px 26px;
   }
 }
 
-@media (max-width: 380px) {
-  .shelf__icon {
-    display: none;
+@media (prefers-reduced-motion: reduce) {
+  .shelf__picks {
+    animation: none;
   }
 }
 

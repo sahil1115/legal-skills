@@ -139,6 +139,11 @@ export function useSkillFilters() {
     });
   }, []);
 
+  /** Replaces a facet's whole selection, where {@link toggle} changes one value. */
+  const setFacet = useCallback(<F extends FacetId>(facet: F, values: FilterState[F]) => {
+    setFilters((f) => ({ ...f, [facet]: values }));
+  }, []);
+
   const clearFacet = useCallback((facet: FacetId) => {
     setFilters((f) => ({ ...f, [facet]: [] }));
   }, []);
@@ -160,6 +165,7 @@ export function useSkillFilters() {
     setQuery,
     setSort,
     toggle,
+    setFacet,
     clearFacet,
     clearFilters,
   };

@@ -124,7 +124,8 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `catalogue-brief` | `Catalogue: Situation Brief` | The Situation Brief opened from the callout over the catalogue's "no exact match" results |
 | Event | `agent-copy/agent-breach-response` | `Agent copy: …` | An agent's prompt copied; `agent-copy-filled/…` when any input was answered or a situation written in or carried in (neither is ever sent) |
 | Event | `agent-open-claude/agent-breach-response` | `Agent open in claude: …` | "Copy & open in…" for an agent; `-filled` as above |
-| Event | `shelf/employment` | `Shelf: see all employment` | "See all" on a practice-area shelf |
+| Event | `shelf/employment` | `Shelf: see all employment` | A practice area opened in full from the catalogue's board: its name, "See all", a flag or "+N Global". The place chosen is not sent |
+| Event | `shelf/describe` | `Shelf: describe my situation` | "Describe my situation" on the board, which leads to the hero finder |
 | Event | `example/uk-statutory-demand-winding-up-response` | `Example: …` | "Get this for my situation" under a sample answer |
 | Event | `example-run/uk-statutory-demand-winding-up-response` | `Example run: …` | "Run this example myself" under a sample answer |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |

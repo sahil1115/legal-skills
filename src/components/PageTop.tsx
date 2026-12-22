@@ -87,7 +87,7 @@ export function Hero({ onOpen, onBrowse, onBrowseAll, onOpenAgent, prefill }: He
       <div className="shell hero__inner">
         <span className="hero__eyebrow">
           <span className="hero__eyebrow-dot" aria-hidden />
-          Free and open source · No sign-up · Nothing leaves your browser
+          Free and open source · No sign-up · Nothing you type leaves your browser
         </span>
         <h1 className="hero__title">
           Reusable legal skills for

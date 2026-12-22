@@ -25,14 +25,7 @@ function cardLabel(skill: SkillSummary): string {
  * for. The worked examples showed that "what you get" is what persuades, so
  * every card leads with it rather than with metadata.
  */
-export function SkillCard({
-  skill,
-  onOpen,
-  showCategory = true,
-}: SkillCardProps & {
-  /** Off in a practice-area shelf, whose heading already names the area. */
-  showCategory?: boolean;
-}) {
+export function SkillCard({ skill, onOpen }: SkillCardProps) {
   const jurisdiction = getJurisdiction(skill.jurisdiction);
   const category = getCategory(skill.category);
   const task = primaryTask(skill.tags);
@@ -45,14 +38,10 @@ export function SkillCard({
         <span className="card__where" title={jurisdiction.name}>
           <JurisdictionFlag id={skill.jurisdiction} />
           {jurisdiction.short}
-          {showCategory && (
-            <>
-              <span className="card__dot" aria-hidden>
-                ·
-              </span>
-              <span className="card__area">{category.name}</span>
-            </>
-          )}
+          <span className="card__dot" aria-hidden>
+            ·
+          </span>
+          <span className="card__area">{category.name}</span>
         </span>
         {task && <span className="card__task">{WORKFLOW_LABELS[task]}</span>}
       </span>

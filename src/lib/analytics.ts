@@ -329,6 +329,11 @@ export function trackShelfSeeAll(category: CategoryId): void {
   send({ path: `shelf/${category}`, title: `Shelf: see all ${category}`, event: true });
 }
 
+/** "Describe my situation" on the grouped catalogue, which leads to the finder. */
+export function trackShelfDescribe(): void {
+  send({ path: 'shelf/describe', title: 'Shelf: describe my situation', event: true });
+}
+
 /** "Get this for my situation" from the sample answers under the hero. */
 export function trackExampleOpened(skill: SkillSummary): void {
   send({ path: `example/${skill.id}`, title: `Example: ${skillLabel(skill)}`, event: true });

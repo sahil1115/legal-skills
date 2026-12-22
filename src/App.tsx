@@ -32,7 +32,7 @@ const TABS: { id: TabId; label: string; count: number | null }[] = [
 const TAB_HEADS: Record<TabId, { title: string; lede: string }> = {
   skills: {
     title: 'Skills for every legal need',
-    lede: 'Filter by jurisdiction, practice area, task type and industry, or search everything — names, tags and the prompts themselves.',
+    lede: 'Choose where your matter is, then open a skill or a whole practice area. Or search names, tags and the prompts themselves.',
   },
   agents: {
     title: 'Run a whole matter',
@@ -112,6 +112,14 @@ export default function App({ prefill }: AppProps) {
   // read as a skill id.
   const scrollToCatalogue = useCallback(() => {
     catalogueRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, []);
+
+  // From the catalogue back to the finder, ready to type. Focus comes first,
+  // inside the click, or phones would not raise the keyboard.
+  const describeSituation = useCallback(() => {
+    document.querySelector<HTMLInputElement>('.finder__input')?.focus({ preventScroll: true });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
   }, []);
 
   // An agent the finder recommended: shown in full on the Agents tab, with the
@@ -229,7 +237,7 @@ export default function App({ prefill }: AppProps) {
               </div>
             </div>
 
-            {tab === 'skills' && <Catalogue api={filterApi} onOpen={handleOpen} />}
+            {tab === 'skills' && <Catalogue api={filterApi} onOpen={handleOpen} onDescribe={describeSituation} />}
 
             {tab === 'agents' && (
               <div className="agents">
@@ -277,8 +285,8 @@ export default function App({ prefill }: AppProps) {
             <strong>Legal Skills is not a law firm and does not give legal advice.</strong> Every
             skill here produces AI-assisted research and drafting support that must be reviewed by a
             qualified lawyer in the relevant jurisdiction before you rely on it. The app is entirely
-            client-side: no accounts, no tracking, no API keys, and nothing you type is sent
-            anywhere.
+            client-side: no accounts, no cookies, no API keys, and nothing you type is sent
+            anywhere. Visits and clicks are counted anonymously, to see which skills get used.
           </p>
           <nav className="footer__links">
             {/* The static index, which links every skill page; also in the top bar. */}
