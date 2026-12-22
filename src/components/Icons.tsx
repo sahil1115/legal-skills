@@ -260,6 +260,15 @@ export function CategoryIcon({ id, size = 16, className }: IconProps & { id: Cat
 }
 
 const CATEGORY_PATHS: Record<CategoryId, ReactNode> = {
+  // A car from the side.
+  motor: (
+    <>
+      <path d="M5 17H3.5v-4.2l2-.8 2.3-4.4A2 2 0 0 1 9.6 6.5h5a2 2 0 0 1 1.7.9l2.7 4.1 1.9.7a1 1 0 0 1 .6.9V17H19M9.5 17h5" />
+      <circle cx="7.25" cy="17" r="2.25" />
+      <circle cx="16.75" cy="17" r="2.25" />
+      <path d="M5.5 12H19M12 6.5V12" />
+    </>
+  ),
   // A heart with a pulse: care, and the claim for it.
   health: (
     <>

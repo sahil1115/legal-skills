@@ -3297,6 +3297,57 @@ kbd {
   outline-color: #f2f7f5;
 }
 
+/* The number of areas decides what is left of the last row. With one cell
+   over, the tile takes what remains; alone on its row, it lies down as a bar. */
+@media (min-width: 1180px) {
+  .shelf-help:nth-child(3n + 2) {
+    grid-column: span 2;
+  }
+  .shelf-help:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 18px;
+  }
+  .shelf-help:nth-child(3n + 1) > .shelf-help__icon {
+    grid-row: span 2;
+    margin-bottom: 0;
+  }
+  .shelf-help:nth-child(3n + 1) > .shelf-help__text {
+    grid-column: 2;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .shelf-help:nth-child(3n + 1) > .shelf-help__btn {
+    grid-area: 1 / 3 / span 2;
+  }
+}
+
+@media (min-width: 641px) and (max-width: 1179px) {
+  .shelf-help:nth-child(2n + 1) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 18px;
+  }
+  .shelf-help:nth-child(2n + 1) > .shelf-help__icon {
+    grid-row: span 2;
+    margin-bottom: 0;
+  }
+  .shelf-help:nth-child(2n + 1) > .shelf-help__text {
+    grid-column: 2;
+    max-width: none;
+    margin: 4px 0 0;
+  }
+  .shelf-help:nth-child(2n + 1) > .shelf-help__btn {
+    grid-area: 1 / 3 / span 2;
+  }
+}
+
 @media (max-width: 1239px) {
   /* Nine places no longer fit side by side: the strip swipes instead. */
   .places {

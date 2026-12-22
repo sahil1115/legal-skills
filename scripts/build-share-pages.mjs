@@ -3,8 +3,10 @@
  * sitemap into the built site. Runs as the last step of `npm run build`.
  *
  *   dist/s/<skill-id>/index.html   one page per skill
- *   dist/s/index.html              every skill, by jurisdiction and practice area
- *   dist/s/page.css, page.js       shared by those pages (fingerprinted)
+ *   dist/s/index.html              every skill, by practice area, with search and
+ *                                  places (scripts/skill-index.mjs), and its own
+ *                                  index.css, index.js and skills.json
+ *   dist/s/page.css, page.js       shared by the skill pages (fingerprinted)
  *   dist/areas/index.html          the practice areas
  *   dist/areas/<area>/index.html   one hub per practice area: situations, every
  *                                  skill by jurisdiction, and the agents
@@ -38,6 +40,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { build, createServer } from 'vite';
 import { cardHtml, renderCards } from './page-cards.mjs';
+import { skillIndexData, skillIndexPage } from './skill-index.mjs';
 
 const DIST = 'dist';
 const OUT = join(DIST, 's');
@@ -67,6 +70,7 @@ const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts')
 const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
 const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
 const { JurisdictionFlag } = await server.ssrLoadModule('/src/components/Flag.tsx');
+const { CategoryIcon } = await server.ssrLoadModule('/src/components/Icons.tsx');
 const { packEntries } = await server.ssrLoadModule('/src/lib/export.ts');
 const { zipBytes } = await server.ssrLoadModule('/src/lib/zip.ts');
 await server.close();
@@ -131,6 +135,12 @@ const AREA_COPY = {
     who: 'patients, families and anyone whose medical claim was denied',
     intro: 'Denied, delayed and disputed medical claims in plain language: what the letter means, your rights, the appeal and its deadlines, independent review, surprise bills, ombudsmen and public health cover, step by step.',
   },
+  motor: {
+    who: 'drivers, policyholders and anyone hit by a car',
+    // The finder tests rare situations first; a reader wants the common ones first.
+    common: ['car-claim-denied', 'car-fault', 'car-total-loss', 'car-repair', 'car-excess', 'car-uninsured'],
+    intro: 'Car insurance disputes from the driver’s side: refused, slow and low claims, who was at fault, write-off values and repairs, excess, uninsured and hit-and-run drivers, theft, premiums and cancellation, demand letters and injury claims, with the time limits and the route to an ombudsman, tribunal or court.',
+  },
   estates: {
     who: 'families, executors, trustees and estate planners',
     intro: 'Wills, trusts, powers of attorney, estate tax, probate and disputes over an inheritance, including estates that cross borders.',
@@ -144,7 +154,9 @@ const AREA_COPY = {
 const areas = categories
   .map((c) => {
     const list = skills.filter((s) => s.category === c.id);
-    const situations = INTENTS.map((it) => ({
+    const common = AREA_COPY[c.id]?.common ?? [];
+    const order = [...common.map((id) => INTENTS.find((it) => it.id === id)), ...INTENTS.filter((it) => !common.includes(it.id))];
+    const situations = order.map((it) => ({
       label: it.label,
       skills: it.skills.map((id) => byId.get(id)).filter(Boolean),
     })).filter((it) => it.skills[0]?.category === c.id);
@@ -263,6 +275,8 @@ const COPY_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 // ------------------------------------------------------------ shared assets
 
 const css = await readFile('scripts/skill-page.css', 'utf8');
+const indexCss = await readFile('scripts/skill-index.css', 'utf8');
+const indexData = skillIndexData(skills);
 
 /** One page script as a single self-contained file. */
 async function bundle(entry) {
@@ -276,11 +290,17 @@ async function bundle(entry) {
 }
 const js = await bundle('src/skill-page/main.ts');
 const notFoundJs = await bundle('src/skill-page/not-found.ts');
+const indexJs = await bundle('src/skill-page/skill-index.ts');
 
 const fingerprint = (text) => createHash('sha1').update(text).digest('hex').slice(0, 10);
 const CSS_FILE = `page.css?v=${fingerprint(css)}`;
 const JS_FILE = `page.js?v=${fingerprint(js)}`;
 const NOT_FOUND_JS_FILE = `not-found.js?v=${fingerprint(notFoundJs)}`;
+const INDEX_FILES = {
+  css: `index.css?v=${fingerprint(indexCss)}`,
+  js: `index.js?v=${fingerprint(indexJs)}`,
+  data: `skills.json?v=${fingerprint(indexData)}`,
+};
 
 // ------------------------------------------------------------ page parts
 
@@ -295,7 +315,8 @@ function analytics(path = 'location.pathname') {
     <script async src="https://gc.zgo.at/count.js" data-goatcounter="${escape(GC_ENDPOINT)}" onload="try{goatcounter.count({path:${path}})}catch(e){}"></script>`;
 }
 
-function head({ title, description, url, root, ogTitle, jsonLd, card }) {
+/** `styles` are further stylesheets, relative to dist/s/. */
+function head({ title, description, url, root, ogTitle, jsonLd, card, styles = [] }) {
   const image = cardUrl(card);
   return `<!doctype html>
 <html lang="en">
@@ -312,7 +333,7 @@ function head({ title, description, url, root, ogTitle, jsonLd, card }) {
     <link rel="canonical" href="${escape(url)}" />
     <link rel="icon" type="image/svg+xml" href="${root}favicon.svg" />
     <link rel="apple-touch-icon" href="${root}apple-touch-icon.png" />
-    <link rel="stylesheet" href="${root}s/${CSS_FILE}" />
+    ${[CSS_FILE, ...styles].map((file) => `<link rel="stylesheet" href="${root}s/${file}" />`).join('\n    ')}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Legal Skills" />
     <meta property="og:url" content="${escape(url)}" />
@@ -328,7 +349,8 @@ function head({ title, description, url, root, ogTitle, jsonLd, card }) {
   </head>`;
 }
 
-function topbar(root) {
+/** `here` is the section the page is the front of, e.g. 's'. */
+function topbar(root, here) {
   return `
     <header class="top">
       <div class="wrap top__in">
@@ -336,7 +358,7 @@ function topbar(root) {
         <nav aria-label="Site">
           <a href="${root}areas/">Practice areas</a>
           <a href="${root}agents/">Agents</a>
-          <a href="${root}s/" data-wide>All skills</a>
+          <a href="${root}s/" data-wide${here === 's' ? ' aria-current="page"' : ''}>All skills</a>
           <a href="${root}" data-wide>Find a skill</a>
           <a href="${escape(REPO_URL)}" rel="noopener">GitHub</a>
         </nav>
@@ -361,15 +383,11 @@ function footer(root) {
     </footer>`;
 }
 
-/** A link to a skill page. The index omits the meta line its headings already give. */
-function card(skill, root, { meta = true } = {}) {
+/** A link to a skill page. */
+function card(skill, root) {
   const j = getJurisdiction(skill.jurisdiction);
-  return `<a class="card" href="${root}s/${skill.id}/">${
-    meta
-      ? `
-            <span class="card__meta"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.short)} · ${escape(getCategory(skill.category).name)}</span>`
-      : ''
-  }
+  return `<a class="card" href="${root}s/${skill.id}/">
+            <span class="card__meta"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.short)} · ${escape(getCategory(skill.category).name)}</span>
             <span class="card__name">${escape(skill.name)}</span>
             <span class="card__desc">${escape(skill.description)}</span>
           </a>`;
@@ -653,86 +671,6 @@ ${usedBy
     </main>${footer(root)}
     <div class="run-bar" data-run-bar hidden><a class="btn btn--primary" href="#run" data-to-run>Run it on your situation <span aria-hidden="true">↑</span></a></div>
     <script src="${root}s/${JS_FILE}" defer></script>
-  </body>
-</html>
-`;
-}
-
-// ------------------------------------------------------------ index page
-
-function indexPage() {
-  const root = '../';
-  const url = `${siteUrl}s/`;
-  const groups = jurisdictions
-    .map((j) => ({
-      j,
-      areas: categories
-        .map((c) => ({ c, list: skills.filter((s) => s.jurisdiction === j.id && s.category === c.id) }))
-        .filter((a) => a.list.length),
-    }))
-    .filter((g) => g.areas.length);
-
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    '@id': url,
-    url,
-    name: 'All legal AI skills',
-    description: `${skills.length} free, open-source legal AI prompts, by jurisdiction and practice area.`,
-    isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
-    mainEntity: {
-      '@type': 'ItemList',
-      numberOfItems: skills.length,
-      itemListElement: skills.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}s/${s.id}/`, name: s.name })),
-    },
-  };
-
-  return `${head({
-    title: `All ${skills.length} legal AI skills by jurisdiction — Legal Skills`,
-    description: `Browse ${skills.length} free, open-source legal AI prompts for ${groups.length} jurisdictions: contracts, privacy, employment, disputes, regulatory, compliance, corporate, tax, estates and trusts, and health insurance claims.`,
-    url,
-    root,
-    jsonLd,
-  })}
-  <body>${topbar(root)}
-    <main class="wrap">
-      <section class="index-hero">
-        <h1>All ${skills.length} legal skills</h1>
-        <p class="lede">Every skill in the catalogue, by jurisdiction and practice area. Each one is a free, ready-to-run prompt with its sources listed. Open one to read it in full or copy its prompt, or <a href="${root}">describe your situation</a> to find the right one.</p>
-        <p class="jump__label">By practice area</p>
-        <nav class="jump jump--tight" aria-label="Practice areas">
-          ${practiceAreaChips(root)}
-        </nav>
-        <p class="jump__label">By jurisdiction</p>
-        <nav class="jump" aria-label="Jurisdictions">
-          ${groups
-            .map(
-              ({ j, areas }) =>
-                `<a class="chip" href="#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${areas.reduce((n, a) => n + a.list.length, 0)}</small></a>`,
-            )
-            .join('\n          ')}
-        </nav>
-      </section>
-${groups
-  .map(
-    ({ j, areas }) => `
-      <section class="jurisdiction" id="j-${j.id}">
-        <h2><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${areas.reduce((n, a) => n + a.list.length, 0)} skills</small></h2>
-        <p>${escape(j.blurb)}</p>
-${areas
-  .map(
-    ({ c, list }) => `        <div class="area" id="j-${j.id}-${c.id}">
-          <h3><a href="${areaPath(root, c.id)}">${escape(c.name)}</a><small>${list.length}</small></h3>
-          <div class="cards">
-            ${list.map((s) => card(s, root, { meta: false })).join('\n            ')}
-          </div>
-        </div>`,
-  )
-  .join('\n')}
-      </section>`,
-  )
-  .join('')}
-    </main>${footer(root)}
   </body>
 </html>
 `;
@@ -1348,6 +1286,8 @@ ${urls.map(([loc, lastmod]) => `  <url><loc>${escape(loc)}</loc><lastmod>${lastm
  */
 const CARDS = join(DIST, 'og');
 const flagSvg = (id, size = 22) => renderToStaticMarkup(createElement(JurisdictionFlag, { id, size }));
+/** A flag's drawing without its frame, for the index page to define once and reuse. */
+const flagDrawing = (id) => flagSvg(id).replace(/^.*?<svg[^>]*>/s, '').replace(/<\/svg>.*$/s, '');
 const CARD_CTA = 'Describe your situation, get the prompt';
 /** "+ 1 more output", "+ 3 more outputs"; `noun` is singular. */
 const listMore = (total, shown, noun) =>
@@ -1451,7 +1391,26 @@ for (const skill of skills) {
   await mkdir(dir, { recursive: true });
   await writeFile(join(dir, 'index.html'), skillPage(skill), 'utf8');
 }
-await writeFile(join(OUT, 'index.html'), indexPage(), 'utf8');
+await writeFile(join(OUT, 'index.css'), indexCss, 'utf8');
+await writeFile(join(OUT, 'index.js'), indexJs, 'utf8');
+await writeFile(join(OUT, 'skills.json'), indexData, 'utf8');
+await writeFile(
+  join(OUT, 'index.html'),
+  skillIndexPage({
+    skills,
+    areas,
+    jurisdictions,
+    siteUrl,
+    files: INDEX_FILES,
+    head,
+    topbar,
+    footer,
+    escape,
+    flag: flagDrawing,
+    areaIcon: (id) => renderToStaticMarkup(createElement(CategoryIcon, { id, size: 18 })),
+  }),
+  'utf8',
+);
 await rm(AREAS, { recursive: true, force: true });
 await mkdir(AREAS, { recursive: true });
 await writeFile(join(AREAS, 'index.html'), areasPage(), 'utf8');

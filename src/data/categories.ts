@@ -19,6 +19,7 @@ export const categories: Category[] = [
   { id: 'tax', name: 'Tax', blurb: 'Tax controversy and compliance: audits, appeals, penalties, collection, sales tax nexus and cross-border disputes.' },
   { id: 'estates', name: 'Estates & Trusts', blurb: 'Wills, trusts, estate tax, probate, incapacity planning and cross-border succession.' },
   { id: 'health', name: 'Health Insurance', blurb: 'Denied, delayed and disputed medical claims: appeals, external review, surprise bills, ombudsmen and public health cover.' },
+  { id: 'motor', name: 'Car Insurance', blurb: 'Refused, slow and low claims, fault, write-offs, repairs, excess, uninsured drivers, theft, premiums and injury claims.' },
 ];
 
 const byId = new Map<CategoryId, Category>(categories.map((c) => [c.id, c]));

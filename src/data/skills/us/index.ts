@@ -13,6 +13,7 @@ import { usBusinessSkills } from './business';
 import { usDisputesSkills } from './disputes';
 import { usRegulatedActivitiesSkills } from './regulated-activities';
 import { usHealthInsuranceSkills } from './health-insurance';
+import { usCarInsuranceSkills } from './car-insurance';
 
 /**
  * United States skills — federal law and the 50-state patchwork.
@@ -41,4 +42,5 @@ export const usSkills: Skill[] = [
   ...usDisputesSkills,
   ...usRegulatedActivitiesSkills,
   ...usHealthInsuranceSkills,
+  ...usCarInsuranceSkills,
 ];

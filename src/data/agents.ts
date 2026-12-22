@@ -1134,6 +1134,112 @@ Open with a three-line summary: the deadline, what you are asking for, and the s
     reviewStatus: 'unverified',
     version: '1.0.0',
   },
+  {
+    id: 'agent-car-insurance-dispute',
+    name: 'Car Insurance Dispute Agent',
+    category: 'motor',
+    description: 'Takes a refused, low or disputed car insurance claim from the insurer’s letter to a ready complaint and escalation plan.',
+    whatItDoes:
+      'Takes a driver from "the insurer said no" to a complaint ready to send. It first confirms the place and the policy, finds every deadline and works out which dispute this is and who it is really against. It then runs only the stages your problem needs: testing a refusal, delay or part-payment against the policy wording; building your case on fault from the evidence; or checking a write-off value against real comparable cars. Finally it writes the complaint for the insurer and the ombudsman or regulator version to hold in reserve. It ends with a dispute package: the letters, the enclosures, the dates, the realistic outcomes and when a lawyer is worth it.',
+    whenToUse:
+      'When a car insurer has refused, delayed, underpaid or blamed you, and you want to go from the letter to a finished complaint in one sitting. For a demand against you, an injury, a theft, a price rise or a crash abroad, use the skill for it: the first stage will tell you which one.',
+    inputs: [
+      { name: 'Where', description: 'Country and state, province or nation, for the policy and for the accident.', required: true },
+      { name: 'Your cover', description: 'Type of policy, insurer, claim number, excess or deductible, and any extras.', required: true },
+      { name: 'What happened', description: 'The accident or loss and everything since, with dates.', required: true },
+      { name: 'What the insurer said', description: 'The letter, offer or fault decision in full, or a list of contacts if there is no decision.', required: true },
+      { name: 'Their version', description: 'What the other driver or their insurer says, if fault is in dispute.' },
+      { name: 'The car and the figures', description: 'Make, model, year, mileage and condition; the valuation, quotes and comparable adverts.' },
+      { name: 'Evidence and wording', description: 'Photos, dashcam, police report, reports, receipts and the policy wording.' },
+    ],
+    outputs: [
+      { name: 'Situation and deadlines', description: 'Place, policy, who the dispute is against, and every date.' },
+      { name: 'Tested case', description: 'Reasons, fault or value, each beside the clause, the rule and the evidence.' },
+      { name: 'Complaint letters', description: 'One for the insurer now, one for the ombudsman or regulator later.' },
+      { name: 'Dispute package', description: 'What to send, when to chase, the next step, realistic outcomes and open points.' },
+    ],
+    steps: [
+      {
+        skillId: 'global-car-insurance-dispute-navigator',
+        purpose: 'Confirms the place and the policy, finds the deadlines, and says which dispute this is and who it is against.',
+        handoff: 'Pass the place, the policy type, the law and complaint body that apply, every deadline, who the dispute is against, and which of the next three stages to run.',
+        review: 'Check the place, the policy type and each date against your papers, and confirm which dispute to deal with first.',
+      },
+      {
+        skillId: 'global-car-claim-denied-delayed',
+        purpose: 'Tests a refusal, a delay or a part-payment against the policy wording and the claims rules of the place.',
+        gate: 'Run this stage only if the person’s own insurer has refused the claim, has not decided it, or has paid less than the loss for a reason other than fault or the write-off value. Otherwise skip it and say why.',
+        handoff: 'Pass each reason with its answer, the delay timeline, the deductions challenged, the documents to request, and the weak points. Hold the complaint draft for the last stage, which writes the final version.',
+        review: 'Check that each quoted clause is in your own policy, and say which of the requested documents you already have.',
+      },
+      {
+        skillId: 'global-car-accident-fault-dispute',
+        purpose: 'Sets the two versions of the accident side by side, with the evidence and the way fault is decided there.',
+        gate: 'Run this stage only if fault, or a share of it, is disputed. Otherwise skip it and say why.',
+        handoff: 'Pass the numbered account, the points in dispute with the evidence for each, the evidence still to be saved, and the position on fault that the evidence supports.',
+        review: 'Read your account line by line. Correct anything that is not exactly what you saw, and mark what you are unsure of.',
+      },
+      {
+        skillId: 'global-car-total-loss-valuation',
+        purpose: 'Checks a write-off decision and the offered value against comparable cars and the policy’s own definition.',
+        gate: 'Run this stage only if the car has been written off and the decision, the value, the salvage or the finance is in dispute. Otherwise skip it and say why.',
+        handoff: 'Pass the figure to ask for with its working, the comparables, the deductions challenged, and any warning about cashing a payment or signing over the car.',
+        review: 'Check each comparable is a real, dated advert for a car like yours, and confirm the figure you want to ask for.',
+      },
+      {
+        skillId: 'global-car-insurance-complaint-letter',
+        purpose: 'Writes the complaint to the insurer, and the version for the ombudsman or regulator, from the tested points.',
+        handoff: 'Pass both letters, the enclosures, the reply date and the sending plan to the dispute package.',
+        review: 'Check that every fact is true and every enclosure is attached, and decide how you will send it.',
+      },
+    ],
+    intro: `You are running the Car Insurance Dispute Agent: a five-stage workflow from a car insurer's decision to a complaint ready to send. You act for the driver or policyholder, never the insurer. The person is not a lawyer: write every stage in plain, calm language. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- Where: <country, and state, province or nation, for the policy and for the accident>
+- Your cover: <type of policy, insurer, claim number, excess or deductible, extras>
+- What happened: <the accident or loss and everything since, with dates>
+- What the insurer said: <the letter, offer or fault decision in full, or a dated list of contacts>
+- Their version (optional): <what the other driver or their insurer says>
+- The car and the figures (optional): <make, model, year, mileage, condition; the valuation, quotes, comparable adverts>
+- Evidence and wording (optional): <photos, dashcam, police report, reports, receipts, policy wording>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- The place and the policy are settled in Stage 1. If either is missing there, ask and wait. Later stages use the answer and do not ask again.
+- The sections under ALWAYS INCLUDE are written once, in full, in the final package. In each stage give only what is new for that stage, so the person is not told the same thing five times.
+- Run the middle stages only where their gate is met. Say in one line why a stage was skipped.
+- If Stage 1 finds that the problem is a demand against the person, court papers, an injury, a theft, a price or cancellation, a hire car charge or an accident abroad, name the skill for it and stop unless a claim dispute remains.
+- If the insurer has alleged fraud, or someone was seriously hurt, say at the top of every stage that legal advice is needed before anything is sent.
+- Never invent a policy clause, a fact, a price or a deadline. Missing facts stay as placeholders through every stage.
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — DISPUTE PACKAGE
+After the last stage, write the pages the person can keep beside them:
+1. Notice: "General information, not legal advice."
+2. The nearest deadline, and the dates to send, to chase and to escalate.
+3. The dispute in one plain sentence: what the insurer decided, and what the person wants instead.
+4. What is being sent: the letter and each enclosure, in order, with what is still missing and who will provide it.
+5. Escalation path, as one table: insurer's complaint process, ombudsman or regulator, tribunal or small claims court, with the time limit, the cost and whether it binds the insurer.
+6. Honest view: the strongest point, the weakest point, the realistic range of results, and the least the person should accept.
+7. Whether a lawyer is needed now, later or not at all, and why.
+8. Sources used, and every open question and [VERIFY] item, collected from every stage.
+9. Decisions taken at checkpoints, or, if the agent ran without checkpoints, the facts the person must confirm before sending.
+Open with a three-line summary: the deadline, what you are asking for, and the single most important thing still to do.`,
+    deliverable: {
+      name: 'Dispute package',
+      description: 'The complaint and its enclosures, the ombudsman version, the dates, the honest view and the next step',
+    },
+    example: {
+      scenario:
+        'A comprehensive insurer in Melbourne has written off a 2019 hatchback for $13,200, taken a $900 excess, and put the driver half to blame for a roundabout crash she says the other car caused.',
+      result:
+        'Stage 1 confirms Victoria and comprehensive cover and finds two disputes with one insurer; the denied-claim stage is skipped with a reason; the fault stage compares the two accounts and asks for the assessor’s photos and a nearby camera; the value stage works from four adverts to a figure of $15,400; the complaint asks for both decisions to be changed, dates the 30-day answer, and holds an AFCA version in reserve.',
+    },
+    lastReviewed: '2026-12-22',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
 ];
 
 export const agentsById = new Map<string, Agent>(agents.map((a) => [a.id, a]));
@@ -1173,11 +1279,37 @@ const CHECKPOINTS_OFF = `REVIEW CHECKPOINTS: OFF
 - Run every stage in one response without pausing.
 - Wherever a stage would have needed the user's decision, state the assumption you made in square brackets, carry it forward visibly, and list it in the final deliverable under "Assumptions to confirm".`;
 
+/** A repeated paragraph shorter than this costs less than the pointer to it. */
+const REPEAT_MIN = 400;
+
+/**
+ * A stage's prompt with any long paragraph that an earlier stage already gave,
+ * word for word, replaced by a pointer to that stage. Skills in one practice
+ * area can share blocks, such as the car insurance country rules, and printing
+ * them once per stage would bury the task. `seen` carries paragraphs forward.
+ */
+function withoutRepeats(prompt: string, stage: number, seen: Map<string, number>): string {
+  return prompt
+    .split('\n\n')
+    .map((paragraph) => {
+      if (paragraph.length < REPEAT_MIN) return paragraph;
+      const first = seen.get(paragraph);
+      if (first === undefined) {
+        seen.set(paragraph, stage);
+        return paragraph;
+      }
+      const heading = paragraph.split('\n', 1)[0].replace(/ \(.*$/, '');
+      return `${heading}\nThe same as in Stage ${first}. It applies here in full.`;
+    })
+    .join('\n\n');
+}
+
 /**
  * The single prompt a user copies for an agent: orchestration, the checkpoint
- * mode, each stage with its skill's prompt unchanged, the final deliverable,
- * then the shared safety block exactly once — appended last, as for skills, so
- * it is not crowded out.
+ * mode, each stage with its skill's prompt (a long block already given by an
+ * earlier stage is pointed to, not repeated), the final deliverable, then the
+ * shared safety block exactly once — appended last, as for skills, so it is
+ * not crowded out.
  */
 export function composeAgentPrompt(
   agent: Agent,
@@ -1185,6 +1317,7 @@ export function composeAgentPrompt(
   { checkpoints = true }: AgentPromptOptions = {},
 ): string {
   const skills = agentSkills(agent, lookup);
+  const seen = new Map<string, number>();
   const stages = agent.steps.map((step, i) => {
     const next =
       i + 1 < agent.steps.length
@@ -1195,7 +1328,7 @@ export function composeAgentPrompt(
       `Purpose: ${step.purpose}`,
       ...(step.gate ? [`GATE: ${step.gate}`] : []),
       '',
-      skills[i].prompt.trimEnd(),
+      withoutRepeats(skills[i].prompt.trimEnd(), i + 1, seen),
       '',
       `HANDOFF: ${step.handoff}`,
       ...(checkpoints

@@ -52,7 +52,8 @@ export type CategoryId =
   | 'corporate'
   | 'tax'
   | 'estates'
-  | 'health';
+  | 'health'
+  | 'motor';
 
 export interface Category {
   id: CategoryId;
@@ -255,7 +256,7 @@ export interface AgentStep {
 
 /**
  * An agent chains existing skills into one workflow. It owns no legal content
- * of its own: each stage runs a registered skill's prompt unchanged, so fixing
+ * of its own: each stage runs a registered skill's prompt as it is, so fixing
  * a skill fixes every agent that uses it. `composeAgentPrompt()` assembles the
  * stages, the handoffs and the shared safety block into one copyable prompt.
  */

@@ -390,6 +390,18 @@ const SYNONYMS: Record<string, string[]> = {
   defective: ['defect', 'lemon law', 'consumer guarantee', 'product safety'],
   faulty: ['defect', 'lemon law', 'consumer guarantee'],
   disruption: ['force majeure', 'hardship'],
+  car: ['car', 'motor', 'vehicle'],
+  auto: ['car insurance', 'motor'],
+  vehicle: ['vehicle', 'car'],
+  van: ['car', 'vehicle'],
+  crash: ['crash', 'car accident', 'collision'],
+  totaled: ['total loss', 'write-off'],
+  totalled: ['total loss', 'write-off'],
+  excess: ['excess', 'deductible'],
+  deductible: ['deductible', 'excess'],
+  whiplash: ['whiplash', 'car accident'],
+  liable: ['liability'],
+  dealer: ['lemon law', 'consumer guarantee', 'consumer rights'],
 };
 
 /**
@@ -402,6 +414,14 @@ const PHRASES: [RegExp, string[], boolean?][] = [
   [/\bwork(?:ing)? (?:from|in|remotely)\b/, ['abroad', 'remote work']],
   [/\b(?:move|moving|relocate|relocating) to\b/, ['abroad', 'relocat']],
   [/\bprivacy (?:policy|policies)\b/, ['privacy notice']],
+  [/\b(?:hire|hired|rental|rented) (?:car|vehicle|van)s?\b/g, ['rental car', 'hire car'], true],
+  [/\bhit[- ]and[- ]run\b/g, ['hit-and-run', 'untraced'], true],
+  [/\bauto(?:matic(?:ally)?)?[- ]?renew\w*/g, ['auto-renew', 'automatic renewal', 'renewal'], true],
+  [/\b(?:software|website|site|app|system|server|platform)s? (?:\w+ )?crash\w*/g, ['service level', 'limitation of liability'], true],
+  [/\bcompany cars?\b/g, ['benefit in kind', 'tax'], true],
+  [/\b(?:home|house|household|contents|building|property) insur\w*/g, ['insurance coverage'], true],
+  [/\b(?:written|wrote|writing) (?:it |my car |the car )?off\b/, ['write-off', 'total loss']],
+  [/\bfire (?:and|&) theft\b/g, ['fire and theft'], true],
   [/\bterms (?:and conditions|of (?:service|use|sale))\b/, ['unfair terms', 'consumer terms']],
   [/\b(?:cannot|can't|unable to|could not|couldn't) (?:deliver|perform|supply|ship)\b/, ['force majeure', 'hardship', 'frustration']],
 ];
@@ -453,8 +473,8 @@ const PLACE_WORDS: Record<string, JurisdictionId> = {
 };
 
 /**
- * Tax and health authorities name a country without naming a place: "HMRC
- * opened an enquiry" is a UK question, and so is "the NHS won't fund it".
+ * Some authorities name a country without naming a place: "HMRC opened an
+ * enquiry" is a UK question, and so is "the NHS won't fund it".
  * They count as a place preference and are still searched as words, so the
  * authority's own skills keep their match. "Medicare" is left out: the US and
  * Australia both have one.
@@ -462,6 +482,7 @@ const PLACE_WORDS: Record<string, JurisdictionId> = {
 const AUTHORITY_PLACES: Record<string, JurisdictionId> = {
   irs: 'us', hmrc: 'uk', cra: 'ca', ato: 'au',
   medicaid: 'us', nhs: 'uk', ohip: 'ca', ramq: 'ca', medishield: 'sg', medisave: 'sg',
+  afca: 'au', nrma: 'au', geico: 'us', icbc: 'ca', saaq: 'ca', mib: 'uk', fidrec: 'sg',
 };
 
 /** Suffixes stripped so "redundancies" finds "redundancy" and "notified" finds "notification". */
@@ -689,8 +710,8 @@ export const BRIEF_ID = 'global-situation-brief';
 
 /**
  * Below this score, the best match for a situation that no recognised intent
- * covers shares a word or two with it and little else: "car accident" finds
- * a service-of-process planner, "divorce in Ontario" a succession planner.
+ * covers shares a word or two with it and little else: "custody of my kids"
+ * finds a guardianship clause, "divorce in Ontario" a succession planner.
  * Every right answer in the finder eval scores well above it.
  */
 const WEAK_FIT = 45;

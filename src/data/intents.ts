@@ -22,6 +22,11 @@ export interface Intent {
   skills: string[];
   /** The agent that runs the whole workflow, if one does. */
   agentId?: string;
+  /**
+   * Set when no agent fits, so that a more general intent matching lower down
+   * does not bring its own: a driver's £500 excess needs no litigation agent.
+   */
+  noAgent?: true;
 }
 
 /** Someone's relative, so that "an employee died" is not read as an estate. */
@@ -29,7 +34,7 @@ const RELATIVE =
   '(?:father|mother|dad|mum|mom|parents?|husband|wife|spouse|partner|brother|sister|son|daughter|uncle|aunt|grand(?:father|mother|parents?)|widow(?:er)?|client)';
 
 /**
- * Health insurance situations. They come first because "won't pay" and
+ * Health insurance situations. They come early because "won't pay" and
  * "refused" also belong to general intents further down, and a person whose
  * surgery claim was refused needs the health route, not debt recovery.
  */
@@ -46,7 +51,254 @@ const PAYER = '(?:insur\\w*|health plan|plan|claims?|cover(?:age)?|benefits?|pol
 /** Situations that share those words but belong elsewhere. */
 const NOT_HEALTH_CLAIM = "(?!.*\\b(?:malpractice|negligence|medical leave|sick leave|fmla|drug test\\w*|clinical trials?|workers'? comp\\w*))";
 
+/**
+ * Car insurance situations. They come before everything else, but each needs a
+ * word for a car or a driver, so nothing is taken from the health or dispute
+ * intents unless a vehicle is in the picture: "the insurer refused my claim"
+ * alone still goes where it went before.
+ */
+const CAR_AGENT = 'agent-car-insurance-dispute';
+
+/** A vehicle, or a phrase that only drivers use. */
+const CAR =
+  "(?:cars?|auto(?![- ]?renew\\w*)|automobiles?|motor|vehicles?|vans?|trucks?|utes?|suvs?|motor(?:bike|cycle)s?|mopeds?|windscreens?|windshields?|geico|icbc|(?:other |uninsured |at-fault )?(?:drivers?|motorists?)|driving|rear[- ]?end(?:ed)?|fender bender|roundabout|red light|(?:road|traffic) (?:traffic )?accidents?|dash ?cam)";
+/** An accident. Means nothing here without a CAR word: software crashes too. */
+const CRASH =
+  "(?:crash\\w*|collisions?|collided|accidents?|rear[- ]?end(?:ed)?|fender bender|t-?boned|pile-?up|prang\\w*|(?:hit|scraped|bumped|scratched|reversed into|backed into|ran into|drove into) (?:my|me|our|his|her|by|a|the|someone|another))";
+/** Vehicles and accidents that are someone else's problem: an employer's, a dealer's, a maker's. */
+const NOT_CAR_CLAIM =
+  "(?!.*\\b(?:employees?|fired|(?:fire|sack|dismiss) (?:him|her|them)|dealer\\w*|warrant(?:y|ies)|lemon|(?:product|vehicle|safety) recalls?|acqui(?:re|ring|sition)|startup)\\b)";
+/** All of these, in any order. */
+const car = (...parts: string[]) =>
+  new RegExp(`^${NOT_CAR_CLAIM}${[CAR, ...parts].map((p) => `(?=.*(?<![\\w-])${p}(?!\\w))`).join('')}`);
+const INSURER = '(?:insur\\w*|adjusters?|assessors?|claims?|polic(?:y|ies)|geico|icbc)';
+
 export const INTENTS: Intent[] = [
+  {
+    id: 'car-rental-charge',
+    label: 'A damage charge on a hire or rental car',
+    patterns: [
+      /\b(?:hire|hired|rental|rented|rent-a) (?:car|vehicle|van)s?\b.*\b(?:damag\w*|charg\w*|scratch\w*|dent\w*|excess|deductible|bill\w*|deposit|loss of use|waiver|accident|crash\w*)\b/,
+      /\b(?:damag\w*|charg\w*|scratch\w*|dent\w*|bill\w*)\b.*\b(?:hire|hired|rental|rented) (?:car|vehicle|van)s?\b/,
+      /\b(?:car|van) (?:hire|rental) (?:company|firm|desk|agency)\b.*\b(?:damag\w*|charg\w*|scratch\w*|dent\w*|excess|bill\w*)\b/,
+    ],
+    skills: ['global-rental-car-damage-charge', 'global-car-excess-loss-recovery', 'cross-car-accident-abroad'],
+    noAgent: true,
+  },
+  {
+    // Which country's law applies comes before anything else about the claim.
+    id: 'car-abroad',
+    label: 'A car accident abroad',
+    patterns: [
+      car(CRASH, '(?:abroad|overseas|(?:on|while on) (?:holiday|vacation)|(?:another|a foreign|different) country|foreign[- ](?:registered|plated?|car|driver|insurer|vehicle))'),
+      /\bgreen card\b.*\b(?:car|accident|crash|motor|insur\w*)\b/,
+    ],
+    skills: ['cross-car-accident-abroad', 'eu-motor-claim-dispute', 'global-car-accident-injury-claim', 'global-rental-car-damage-charge'],
+  },
+  {
+    id: 'car-uninsured',
+    label: 'An uninsured or hit-and-run driver',
+    patterns: [
+      /\bhit[- ]and[- ]run\b/,
+      /\b(?:uninsured|underinsured|untraced|unidentified|unlicen[sc]ed) (?:driver|motorist|vehicle|car|van|truck)s?\b/,
+      /\b(?:driver|motorist|car|van|truck|someone|somebody|they|he|she|who)\b.*\b(?:hit|crash\w*|into|scraped)\b.*\b(?:drove (?:off|away)|fled|sped off|no insurance|not insured|uninsured|wasn't insured|isn't insured)\b/,
+      /\b(?:driver|motorist)\b.*\b(?:has|had|have) no insurance\b/,
+      /\b(?:motor insurers'? bureau|mib|nominal defendant)\b/,
+    ],
+    skills: [
+      'global-car-uninsured-hit-run',
+      'uk-mib-uninsured-untraced-claim',
+      'us-pip-um-uim-claim',
+      'au-ctp-injury-claim',
+      'eu-motor-claim-dispute',
+      'sg-motor-claim-dispute',
+      'ca-auto-insurance-dispute',
+    ],
+    noAgent: true,
+  },
+  {
+    id: 'car-theft',
+    label: 'A stolen car claim',
+    patterns: [car('(?:stolen|stole|theft|thie(?:f|ves)|car-?jack\\w*|broken into|keyless)')],
+    skills: ['global-car-theft-claim', 'global-car-claim-denied-delayed', 'global-car-nondisclosure-exclusion', 'global-car-total-loss-valuation'],
+  },
+  {
+    id: 'car-total-loss',
+    label: 'A car written off or totaled',
+    patterns: [car("(?:(?:writ\\w+|wrote) (?:it |my car |the car )?off|write-?offs?|written-off|total(?:l)?ed|total loss|salvage|actual cash value|market value|agreed value)")],
+    skills: [
+      'global-car-total-loss-valuation',
+      'uk-car-insurance-complaint',
+      'us-auto-insurance-claim-dispute',
+      'au-car-insurance-dispute',
+      'ca-auto-insurance-dispute',
+      'global-car-claim-denied-delayed',
+    ],
+    agentId: CAR_AGENT,
+  },
+  {
+    // Before fault and money: injury claims have the shortest notice periods.
+    id: 'car-injury',
+    label: 'An injury from a car accident',
+    patterns: [
+      /\bwhiplash\b/,
+      /\b(?:ctp|green slip)\b/,
+      /\b(?:accident benefits|statutory accident benefits|sabs|enhanced care|personal injury protection|no-fault (?:benefits?|insurance|claim))\b/,
+      /\bpip\b.*\b(?:insur\w*|claim|accident|crash|benefits?|coverage)\b/,
+      /\b(?:hit|knocked (?:down|over|off)|run over|struck) (?:\w+ ){0,3}by (?:a|an|the) (?:\w+ )?(?:car|van|truck|bus|motorbike|motorcycle|driver|lorry)\b/,
+      car(CRASH, "(?:injur\\w*|hurt\\w*|broken|broke|fractur\\w*|concussion|neck|back pain|hospital|medical|treatment|physio\\w*|surgery|died|killed|pain|lost wages|off work|can't work|cannot work)"),
+    ],
+    skills: [
+      'global-car-accident-injury-claim',
+      'uk-road-injury-claim',
+      'au-ctp-injury-claim',
+      'us-pip-um-uim-claim',
+      'ca-accident-benefits-dispute',
+      'sg-motor-claim-dispute',
+      'eu-motor-claim-dispute',
+      'global-car-accident-first-steps',
+    ],
+    noAgent: true,
+  },
+  {
+    id: 'car-demand',
+    label: 'A demand to pay for car damage',
+    patterns: [
+      car("(?<!(?:send|sending|write|writing|draft|drafting) (?:a |an |the |my )?)(?:letters? of demand|demand letters?|demand(?:s|ed|ing)?|letter before (?:action|claim)|debt collectors?|court papers|(?:wants?|asking|telling|asked|told|tells) (?:me|us) (?:to pay|for)|says? (?:that )?(?:i|we) owe|claiming (?:against|from) (?:me|us)|(?:sue|sued|sues|suing) (?:me|us)|(?:being|got|was|been) sued|threaten\\w* (?:me|us|to sue|court|legal)|bill(?:ed|ing) (?:me|us))"),
+    ],
+    skills: ['global-car-demand-letter-response', 'global-car-accident-fault-dispute', 'us-demand-letter-responder', 'global-car-excess-loss-recovery'],
+  },
+  {
+    id: 'car-fault',
+    label: 'Who was at fault in a car accident',
+    patterns: [
+      car(CRASH, "(?:(?<!no[- ])fault|blam(?:e|es|ed|ing)|liab(?:le|ility)(?! (?:insurance|cover|policy|only))|50[/-]50|split (?:the )?(?:blame|liability|fault)|responsib\\w+|den(?:y|ies|ied|ying) (?:it|fault|liability|causing|hitting)|(?:changed|changing) (?:his|her|their) story|(?:lying|lied|lies) about)"),
+      car("(?:at|my|whose|partly at|half at) fault"),
+      car("(?:changed|changing) (?:his|her|their) (?:story|version)"),
+      /\binsur\w* (?:\w+ ){0,6}(?:at fault|to blame)\b/,
+    ],
+    skills: [
+      'global-car-accident-fault-dispute',
+      'ca-auto-insurance-dispute',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'us-auto-insurance-claim-dispute',
+      'sg-motor-claim-dispute',
+      'eu-motor-claim-dispute',
+      'global-car-demand-letter-response',
+    ],
+    agentId: CAR_AGENT,
+  },
+  {
+    id: 'car-excess',
+    label: 'Getting back your excess or deductible',
+    patterns: [
+      car("(?:excess|deductibles?)"),
+      car("(?:sue|suing|claim (?:from|against)|recover\\w*|get (?:my )?money (?:back )?from|make) (?:\\w+ ){0,4}(?:drivers?|motorists?)"),
+      car("(?:send|sending|write|writing|draft|drafting) (?:a |an |the |my )?(?:letters? of demand|demand letters?|demand|letter before (?:action|claim))"),
+      // The other person will not pay. If an insurer is the one refusing, that is a claim dispute.
+      new RegExp(`^(?!.*\\binsur)${car(CRASH, "(?:won't|will not|refus\\w* to|never|hasn't|didn't) (?:pay|paid)").source.slice(1)}`),
+      /\b(?:diminished value|loss of use|uninsured loss(?:es)?)\b.*\b(?:car|vehicle|accident|driver|van)\b/,
+    ],
+    skills: ['global-car-excess-loss-recovery', 'global-car-accident-fault-dispute', 'global-demand-letter-drafter', 'global-car-insurance-complaint-letter'],
+    noAgent: true,
+  },
+  {
+    // An insurer has to be in view: a bad repair the person paid for is a consumer matter.
+    id: 'car-repair',
+    label: 'Repairs after a car insurance claim',
+    patterns: [
+      car(INSURER, "(?:repair\\w*|body ?shops?|panel ?beaters?|smash repair\\w*|garages?|mechanics?|aftermarket|non-(?:oem|genuine)|parts)"),
+      /^(?=.*\binsur\w*)(?=.*\b(?:aftermarket|non-?(?:oem|genuine)|genuine|oem) parts\b)/,
+      /\b(?:choose|pick|use) (?:my|our) own (?:repairer|body ?shop|garage|panel ?beater|mechanic)\b/,
+    ],
+    skills: [
+      'global-car-repair-dispute',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'us-auto-insurance-claim-dispute',
+      'ca-auto-insurance-dispute',
+      'sg-motor-claim-dispute',
+      'global-car-claim-denied-delayed',
+    ],
+  },
+  {
+    id: 'car-exclusion',
+    label: 'A car insurance exclusion or disclosure dispute',
+    patterns: [
+      car(INSURER, "(?:non-?disclos\\w*|undisclosed|misrepresent\\w*|(?:didn't|did not|forgot to|failed to|never) (?:tell|told|disclose|declare|mention|say)|void(?:ed|ing)?|rescind\\w*|rescission|exclu(?:ded|sions?)|modif(?:ied|ications?)|named driver|unlisted driver|drink[- ]driv\\w*|drunk|over the limit|unroadworthy|ride-?share|uber|deliver(?:y|ies|ing|oo)|fraud\\w*|(?:lied|lying) (?:to|about))"),
+    ],
+    skills: [
+      'global-car-nondisclosure-exclusion',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'us-auto-insurance-claim-dispute',
+      'global-car-claim-denied-delayed',
+      'global-car-insurance-complaint-letter',
+    ],
+  },
+  {
+    id: 'car-price',
+    label: 'A car insurance price rise or cancellation',
+    patterns: [
+      car('insur\\w*', "(?:premiums?|price\\w*|quotes?|expensive|gone up|went up|goes up|going up|increas\\w*|doubled|tripled|hikes?|renew\\w*|non-?renew\\w*|cancel(?:l?ed|s|l?ing|l?ation)?|dropped (?:me|us)|black-?list\\w*|refus\\w* to (?:insure|cover|renew)|(?:won't|will not|no one will|nobody will) (?:insure|cover|renew) (?:me|us)|can't (?:get|find|afford)|no[- ]claims?|claims history)"),
+      /\b(?:no[- ]claims? (?:bonus|discount)|ncb|clue report)\b/,
+    ],
+    skills: [
+      'global-car-premium-cancellation',
+      'us-auto-nonrenewal-rate-check',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'ca-auto-insurance-dispute',
+      'eu-motor-claim-dispute',
+      'sg-motor-claim-dispute',
+    ],
+    noAgent: true,
+  },
+  {
+    id: 'car-claim-denied',
+    label: 'A refused, slow or low car insurance claim',
+    patterns: [
+      car(INSURER, `(?:${REFUSED}|low(?:ball\\w*)?|too little|not enough|underpa\\w*|part(?:ial)? pay\\w*|ignor\\w*|stall\\w*|complain\\w*|(?:hasn't|has not|not) (?:paid|replied|responded|decided))`),
+    ],
+    skills: [
+      'global-car-claim-denied-delayed',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'us-auto-insurance-claim-dispute',
+      'ca-auto-insurance-dispute',
+      'sg-motor-claim-dispute',
+      'eu-motor-claim-dispute',
+      'global-car-insurance-complaint-letter',
+    ],
+    agentId: CAR_AGENT,
+  },
+  {
+    id: 'car-accident',
+    label: 'What to do after a car accident',
+    patterns: [
+      car(CRASH),
+      // "The accident" and "my insurer" together, unless it happened at work or on a wet floor.
+      new RegExp(`^${NOT_CAR_CLAIM}(?!.*\\b(?:work\\w*|job|employer|slip\\w*|fell|travel|holiday)\\b)(?=.*\\baccidents?\\b)(?=.*\\binsur\\w*)`),
+    ],
+    skills: ['global-car-accident-first-steps', 'global-car-insurance-dispute-navigator', 'global-car-accident-fault-dispute', 'global-car-accident-injury-claim'],
+  },
+  {
+    id: 'car-insurance',
+    label: 'A car insurance problem',
+    patterns: [/\b(?:car|auto|motor|vehicle|van|motorbike|motorcycle|truck) (?:insur\w*|claims?|cover|policy)\b/],
+    skills: [
+      'global-car-insurance-dispute-navigator',
+      'uk-car-insurance-complaint',
+      'au-car-insurance-dispute',
+      'us-auto-insurance-claim-dispute',
+      'ca-auto-insurance-dispute',
+      'sg-motor-claim-dispute',
+      'eu-motor-claim-dispute',
+      'global-car-insurance-complaint-letter',
+    ],
+    agentId: CAR_AGENT,
+  },
   {
     // "Medicare" is also Australia's public scheme: there, the place named keeps the US skill out.
     id: 'medicare-appeal',
@@ -1283,7 +1535,7 @@ export const intentsById = new Map(INTENTS.map((i) => [i.id, i]));
 export interface SituationReading {
   /** Every intent that matched, in priority order. The first names the situation. */
   intents: Intent[];
-  /** The agent of the first matching intent that has one. */
+  /** The agent of the first matching intent that has one, unless the first says none fits. */
   agentId?: string;
 }
 
@@ -1294,5 +1546,5 @@ export function readSituation(query: string): SituationReading {
   if (text.length < 3) return EMPTY;
   const intents = INTENTS.filter((intent) => intent.patterns.some((p) => p.test(text)));
   if (intents.length === 0) return EMPTY;
-  return { intents, agentId: intents.find((i) => i.agentId)?.agentId };
+  return { intents, agentId: intents[0].noAgent ? undefined : intents.find((i) => i.agentId)?.agentId };
 }
