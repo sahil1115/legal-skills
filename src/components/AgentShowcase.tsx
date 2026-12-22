@@ -23,10 +23,9 @@ const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=[A-Z])/)[0];
  * named with its practice area, and the one selected is laid out in full
  * beside it — its stages left to right with the pause for review between
  * them, what you provide, a worked example and the document it ends with.
- * Thirteen cards took four screens to scroll past on the way to the catalogue;
- * this takes one, and the agent that fits is found by reading a list, not by
- * opening cards. On phones the list becomes a swipeable row of names above the
- * same panel.
+ * It is about half the height of the thirteen cards it replaced, and the agent
+ * that fits is found by reading a list, not by scrolling past cards. On phones
+ * the list becomes a swipeable row of names above the same panel.
  */
 export function AgentShowcase({ onOpenAgent }: AgentShowcaseProps) {
   const baseId = useId();

@@ -5902,7 +5902,7 @@ button.runcard__fact:hover {
 }
 
 /* The explorer: every agent one row in a list, the selected one laid out in
-   full beside it, so the band takes one screen instead of four. */
+   full beside it, so the band is about half the height the cards were. */
 .studio {
   margin-top: 44px;
   display: grid;
