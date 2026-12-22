@@ -113,6 +113,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `page-copy/eu-ai-act-classifier` | `Copy from skill page: …` | Prompt copied on a skill's own page; `page-copy-filled/…` as above |
 | Event | `page-open/eu-ai-act-classifier` | `Open in app from skill page: …` | Click through from a skill's own page to the app |
 | Pageview | `/legal-skills/areas/estates-and-trusts/` | `Estates & Trusts: 32 free legal AI skills \| Legal Skills` | A practice area hub (or the `areas/` index) is viewed. Path only |
+| Event | `page-pack/estates` | `Download pack from area page: Estates & Trusts (32 skills)` | A practice area's skill pack downloaded from its hub; `page-pack/all` for the whole catalogue from the `areas/` index. The id comes from the category registry |
 | Event | `agent-page-run-claude/agent-irs-dispute` | `Open from agent page in claude: …` | An agent run from its own page (`/agents/<name>/`). Sent **as well as** `agent-open-…`; `-filled` as above. `agent-page-copy/…` (as well as `agent-copy/…`) for a copy, and `agent-page-open/…` for a click through to the app |
 | Pageview | `not-found` | `Page not found \| Legal Skills` | The 404 page was shown. The address asked for is never sent |
 | Event | `share-link/eu-ai-act-classifier` | `Share (link): …` | Share link copied to the clipboard |

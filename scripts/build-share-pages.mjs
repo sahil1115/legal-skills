@@ -11,6 +11,8 @@
  *   dist/agents/index.html         the agents
  *   dist/agents/<slug>/index.html  one page per agent, which runs it like a skill page
  *   dist/og/<kind>/<slug>.jpg      a link-preview image per skill, agent and area
+ *   dist/packs/legal-skills-<area>.zip  each practice area as an installable skill
+ *                                  pack, and legal-skills-all.zip for every skill
  *                                  (scripts/page-cards.mjs; og.png without a browser)
  *   dist/404.html                  served by GitHub Pages for any missing address
  *   dist/sitemap.xml               the home page, the index, the hubs and every skill page
@@ -41,6 +43,7 @@ const DIST = 'dist';
 const OUT = join(DIST, 's');
 const AREAS = join(DIST, 'areas');
 const AGENTS = join(DIST, 'agents');
+const PACKS = join(DIST, 'packs');
 
 const html = await readFile(join(DIST, 'index.html'), 'utf8');
 const siteUrl = html.match(/<meta property="og:url" content="([^"]+)"/)?.[1];
@@ -64,6 +67,8 @@ const { ID_ALIASES } = await server.ssrLoadModule('/src/data/skills/aliases.ts')
 const { INTENTS } = await server.ssrLoadModule('/src/data/intents.ts');
 const { agents, composeAgentPrompt } = await server.ssrLoadModule('/src/data/agents.ts');
 const { JurisdictionFlag } = await server.ssrLoadModule('/src/components/Flag.tsx');
+const { packEntries } = await server.ssrLoadModule('/src/lib/export.ts');
+const { zipBytes } = await server.ssrLoadModule('/src/lib/zip.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -147,6 +152,40 @@ const areas = categories
   })
   .filter((a) => a.list.length);
 const areaById = new Map(areas.map((a) => [a.c.id, a]));
+
+// ------------------------------------------------------------ skill packs
+
+/**
+ * Each practice area, and the whole catalogue, as a ZIP to install: the same
+ * files, from the same `packEntries` and ZIP writer, as the app's "Download as
+ * a skill pack" for that view, under the same names, so a pack is the same
+ * whichever page it came from. Built once here, linked from the hubs.
+ */
+const packDate = new Date().toISOString().slice(0, 10);
+await rm(PACKS, { recursive: true, force: true });
+await mkdir(PACKS, { recursive: true });
+async function writePack(name, title, list) {
+  const bytes = await zipBytes(packEntries(list, { title, generated: packDate, siteUrl }));
+  await writeFile(join(PACKS, `${name}.zip`), bytes);
+  return { path: `packs/${name}.zip`, size: bytes.length, count: list.length };
+}
+for (const area of areas) area.pack = await writePack(`legal-skills-${area.slug}`, area.c.name, area.list);
+const allPack = await writePack('legal-skills-all', 'every skill', skills);
+
+/** "340 KB", "3.7 MB". */
+const fileSize = (bytes) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+
+const DOWNLOAD_ICON = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>`;
+
+/**
+ * Counts a pack download from a static page, where page.js is not loaded.
+ * The path names the area from the registry; nothing typed is involved.
+ */
+function packClick(path, title) {
+  if (!GC_ENDPOINT) return '';
+  return ` onclick="${escape(`try{goatcounter.count({path:${JSON.stringify(path)},title:${JSON.stringify(title)},event:true})}catch(e){}`)}"`;
+}
 /** The hub for a practice area, from a page at `root`. */
 const areaPath = (root, categoryId) => `${root}areas/${areaById.get(categoryId).slug}/`;
 /** "agent-irs-dispute" -> "irs-dispute": the agent's address under agents/. */
@@ -768,7 +807,9 @@ function areaPage(area) {
         <div class="hub-hero__actions">
           <a class="btn btn--primary" href="${root}">Describe your situation <span aria-hidden="true">→</span></a>
           <a class="btn btn--secondary" href="${root}?area=${escape(c.id)}">Open these in the app</a>
+          <a class="btn btn--secondary" href="${root}${area.pack.path}" download${packClick(`page-pack/${c.id}`, `Download pack from area page: ${c.name} (${list.length} skills)`)}>${DOWNLOAD_ICON}Download all ${list.length} as a skill pack</a>
         </div>
+        <p class="hub-pack">ZIP, ${fileSize(area.pack.size)}: one Agent Skills folder per skill (<code>SKILL.md</code> and <code>skill.json</code>), the shared safety rules and a README on installing them in your AI tool.</p>
         <nav class="jump" aria-label="Jurisdictions">
           ${places.map(({ j, list: l }) => `<a class="chip" href="#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${l.length}</small></a>`).join('\n          ')}
         </nav>
@@ -890,6 +931,7 @@ function areasPage() {
       <section class="index-hero">
         <h1>Practice areas</h1>
         <p class="lede">${skills.length} free legal skills across ${areas.length} practice areas. Pick yours to see the situations each skill handles, every skill by jurisdiction, and the agents that run a whole matter. Or <a href="${root}">describe your situation</a> and let the finder choose.</p>
+        <p class="index-pack"><a href="${root}${allPack.path}" download${packClick('page-pack/all', `Download pack from areas page: every skill (${allPack.count} skills)`)}>${DOWNLOAD_ICON}Download all ${allPack.count} as one skill pack</a> <span>ZIP, ${fileSize(allPack.size)}, with a README on installing them. Each practice area has its own pack too.</span></p>
       </section>
       <div class="area-grid">
 ${areas
@@ -1426,5 +1468,5 @@ await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 
 console.log(
-  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages, ${agents.length} agent pages, ${rendered.size} preview cards, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
+  `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages and their ${areas.length + 1} skill packs, ${agents.length} agent pages, ${rendered.size} preview cards, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
 );

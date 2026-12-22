@@ -1043,6 +1043,43 @@ a.chip:hover {
   margin-top: 24px;
 }
 
+/* Under the hub's actions: what the skill pack download contains. */
+.hub-pack {
+  margin-top: 10px;
+  max-width: 62ch;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.hub-pack code {
+  font: 12.5px var(--font-mono);
+}
+
+/* The whole catalogue as one pack, under the practice areas intro. */
+.index-pack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.index-pack a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.index-pack a:hover {
+  text-decoration: underline;
+}
+
 .hub-section {
   padding: 34px 0 14px;
   border-top: 1px solid var(--border);
