@@ -1,0 +1,394 @@
+/*
+ * Styles for the practice area pages only (scripts/area-page.mjs), written to
+ * dist/s/area.css and loaded after index.css, whose band, search box, places
+ * and rows they share.
+ */
+
+/* ---------------------------------------------------------------- title band */
+
+.area .index-band {
+  padding-top: 0;
+}
+
+.area .crumbs,
+.area .crumbs a {
+  color: var(--band-ink-soft);
+}
+
+.area .crumbs {
+  padding: 24px 0 22px;
+}
+
+.area .crumbs a:hover,
+.area .crumbs [aria-current] {
+  color: var(--band-ink);
+}
+
+.area .index-band h1 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.area .index-band p {
+  max-width: 68ch;
+}
+
+.area-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: rgba(143, 214, 193, 0.16);
+  color: #8fd6c1;
+}
+
+/* ---------------------------------------------------------------- columns */
+
+/* The agent sits beside the situations, and between them and the full list on
+   a small screen. */
+.area-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 296px;
+  grid-template-rows: auto auto auto 1fr;
+  column-gap: 36px;
+  padding: 24px 0 44px;
+}
+
+.area-cols > * {
+  grid-column: 1;
+}
+
+.area-cols > .area-side {
+  grid-column: 2;
+  grid-row: 1 / -1;
+}
+
+.area-cols > .found {
+  margin-bottom: 14px;
+}
+
+.area-cols h2 {
+  margin: 0 0 14px;
+  font-size: 22px;
+  font-weight: 680;
+  letter-spacing: -0.022em;
+  line-height: 1.25;
+  text-transform: none;
+  color: var(--ink);
+}
+
+/* ---------------------------------------------------------------- situations */
+
+.sits ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  list-style: none;
+}
+
+/* Each cell draws the line below it and to its right; the clip hides the outer ones. */
+.sit {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 15px 18px 14px;
+  box-shadow: 1px 1px 0 0 var(--border);
+}
+
+.sit[hidden] {
+  display: none;
+}
+
+.sit h3 {
+  font-size: 15.5px;
+  font-weight: 640;
+  letter-spacing: -0.012em;
+  line-height: 1.35;
+}
+
+.sit__skills {
+  display: grid;
+  justify-items: start;
+}
+
+.sit__skills a {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 4px 0;
+  font-size: 14px;
+  font-weight: 560;
+  line-height: 1.4;
+  text-decoration: none;
+}
+
+.sit__skills a:hover span {
+  text-decoration: underline;
+}
+
+/* No skill of its own for the place chosen: a general one stands in. */
+.sit__skills p {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.sit__own {
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+/* Each flag is that country's own skill. */
+.sit__own a {
+  padding: 4px;
+  border-radius: 50%;
+}
+
+.sit__own a:first-child {
+  margin-left: 4px;
+}
+
+.sit__own a:hover .flag {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+}
+
+/* ---------------------------------------------------------------- beside them */
+
+.area-side {
+  position: sticky;
+  top: 146px;
+  display: grid;
+  gap: 26px;
+  align-self: start;
+}
+
+.area-side h2 {
+  margin-bottom: 10px;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+}
+
+.run-all__main {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(110% 120% at 100% 0%, var(--band-glow), transparent 65%), var(--band);
+  color: var(--band-ink);
+  text-decoration: none;
+}
+
+.run-all__main b {
+  font-size: 17px;
+  font-weight: 660;
+  letter-spacing: -0.016em;
+  line-height: 1.3;
+}
+
+.run-all__main span,
+.run-all__main small {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--band-ink-soft);
+}
+
+.run-all__main i {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  background: #8fd6c1;
+  color: #0c221c;
+  font-size: 13.5px;
+  font-style: normal;
+  font-weight: 660;
+  transition: background 0.15s var(--ease);
+}
+
+.run-all__main i span {
+  color: inherit;
+}
+
+.run-all__main:hover i {
+  background: #a7e3d2;
+}
+
+.run-all ul {
+  margin-top: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.run-all li a {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.run-all li b {
+  font-weight: 580;
+}
+
+.run-all li a:hover b {
+  text-decoration: underline;
+}
+
+.take p {
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.take p + p {
+  margin-top: 10px;
+}
+
+.take a {
+  font-weight: 600;
+}
+
+/* ---------------------------------------------------------------- every skill */
+
+.area-skills {
+  margin-top: 40px;
+}
+
+.area .groups {
+  gap: 14px;
+}
+
+.area .group h3 {
+  font-size: 16.5px;
+  font-weight: 660;
+  letter-spacing: -0.016em;
+}
+
+/* The heading has the flag. */
+.area .group .row {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.area .group .row .flag {
+  display: none;
+}
+
+.area .row b,
+.area .row span {
+  white-space: normal;
+}
+
+.area .row span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* ---------------------------------------------------------------- answers */
+
+/* One column, because the order is the answer. */
+.answers .rows {
+  grid-template-columns: minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.answers h2 {
+  margin-top: 26px;
+  font-size: 16px;
+}
+
+.answers__area {
+  display: inline-block;
+  margin-top: 14px;
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.answers .row small {
+  display: inline-block;
+}
+
+.answers .row {
+  padding-block: 13px;
+}
+
+.answers .rows:first-child .row:first-child {
+  background: var(--accent-soft);
+}
+
+.answers .rows:first-child .row:first-child b {
+  font-size: 16.5px;
+}
+
+.area .notice {
+  margin-bottom: 40px;
+}
+
+/* ---------------------------------------------------------------- smaller screens */
+
+@media (max-width: 1040px) {
+  .area-cols {
+    display: block;
+    padding-top: 18px;
+  }
+  .area-side {
+    position: static;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 32px;
+  }
+  .answers:not([hidden]) ~ .area-side {
+    margin-top: 40px;
+  }
+}
+
+@media (max-width: 640px) {
+  .area .crumbs {
+    padding: 18px 0 16px;
+  }
+  .area .index-band h1 {
+    gap: 12px;
+  }
+  .area-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+  }
+  .area-mark svg {
+    width: 22px;
+    height: 22px;
+  }
+  .sits ul,
+  .area-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sit {
+    padding-inline: 16px;
+  }
+  /* A finger needs more room than a pointer. */
+  .sit__skills a {
+    padding: 8px 0;
+  }
+  .sit__own a {
+    padding: 8px 7px;
+  }
+  .area-skills {
+    margin-top: 34px;
+  }
+}

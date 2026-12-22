@@ -8,8 +8,9 @@
  *                                  index.css, index.js and skills.json
  *   dist/s/page.css, page.js       shared by the skill pages (fingerprinted)
  *   dist/areas/index.html          the practice areas
- *   dist/areas/<area>/index.html   one hub per practice area: situations, every
- *                                  skill by jurisdiction, and the agents
+ *   dist/areas/<area>/index.html   one hub per practice area: situations, places,
+ *                                  agents and every skill (scripts/area-page.mjs),
+ *                                  with area.css and area.js in dist/s/
  *   dist/agents/index.html         the agents
  *   dist/agents/<slug>/index.html  one page per agent, which runs it like a skill page
  *   dist/og/<kind>/<slug>.jpg      a link-preview image per skill, agent and area
@@ -39,6 +40,7 @@ import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { build, createServer } from 'vite';
+import { areaPage } from './area-page.mjs';
 import { cardHtml, renderCards } from './page-cards.mjs';
 import { skillIndexData, skillIndexPage } from './skill-index.mjs';
 
@@ -93,34 +95,45 @@ const areaSlug = (c) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-/** Who each hub is for, and what it covers, in the words a visitor would use. */
+/**
+ * Who each hub is for, and what it covers, in the words a visitor would use.
+ * `common` names the situations to list first: the finder tests rare ones
+ * first, a reader wants the common ones first.
+ */
 const AREA_COPY = {
   contracts: {
     who: 'founders, in-house teams and anyone about to sign',
+    common: ['contract-review', 'contract-exit', 'residential-eviction', 'construction'],
     intro: 'Review, redline and draft agreements: NDAs, supplier and customer terms, leases, licences and the clauses that decide who pays when it goes wrong.',
   },
   privacy: {
     who: 'privacy teams, product owners and anyone handling personal data',
+    common: ['data-request', 'data-breach'],
     intro: 'Data protection under GDPR, CCPA and their neighbours: notices, impact assessments, transfers, breaches, cookies and requests from the people whose data you hold.',
   },
   employment: {
     who: 'employers, HR teams and employees',
+    common: ['dismissal', 'discrimination', 'workplace-complaint'],
     intro: 'Hiring, pay, classification, leave, discipline and dismissal: the skills that check a decision before it becomes a claim, and help an employee see where they stand.',
   },
   litigation: {
     who: 'litigators, in-house counsel and people facing a dispute',
+    common: ['being-sued', 'demand-received', 'contract-breach', 'unpaid', 'court-motion', 'mediation', 'appeal'],
     intro: 'From a demand letter to trial: early case assessment, pleadings, discovery, privilege, deadlines, settlement and appeals.',
   },
   regulatory: {
     who: 'regulated businesses and their advisers',
+    common: ['regulator-inquiry', 'product-safety', 'financial-conduct', 'fintech-licensing', 'online-content', 'web-accessibility'],
     intro: 'Licences, sector regulators and supervisory expectations: financial services, health, consumer protection, AI, product safety and more.',
   },
   compliance: {
     who: 'compliance officers and risk teams',
+    common: ['regulatory-change', 'global-standard', 'conflict-check', 'records-retention'],
     intro: 'Design and test a programme: sanctions and AML screening, anti-bribery, whistleblowing, policies, training and board attestation.',
   },
   research: {
     who: 'lawyers, students and anyone researching the law',
+    common: ['research', 'plain-language', 'document-summary', 'case-brief', 'law-survey'],
     intro: 'Research memos, multi-jurisdiction surveys, case summaries and horizon scanning, with every claim tied to a source you can check.',
   },
   corporate: {
@@ -129,20 +142,22 @@ const AREA_COPY = {
   },
   tax: {
     who: 'taxpayers, finance teams and tax advisers',
+    common: ['tax-assessment', 'irs-dispute', 'hmrc-enquiry', 'tax-penalty', 'tax-debt', 'tax-refund'],
     intro: 'Audits, appeals, penalties, collection, sales tax nexus and cross-border disputes: the controversy side of tax, step by step.',
   },
   health: {
     who: 'patients, families and anyone whose medical claim was denied',
+    common: ['health-claim-denied', 'prior-authorization', 'medical-bill', 'surprise-bill', 'private-health-cover', 'medicare-appeal', 'medicaid-appeal', 'nhs-funding'],
     intro: 'Denied, delayed and disputed medical claims in plain language: what the letter means, your rights, the appeal and its deadlines, independent review, surprise bills, ombudsmen and public health cover, step by step.',
   },
   motor: {
     who: 'drivers, policyholders and anyone hit by a car',
-    // The finder tests rare situations first; a reader wants the common ones first.
     common: ['car-claim-denied', 'car-fault', 'car-total-loss', 'car-repair', 'car-excess', 'car-uninsured'],
     intro: 'Car insurance disputes from the driver’s side: refused, slow and low claims, who was at fault, write-off values and repairs, excess, uninsured and hit-and-run drivers, theft, premiums and cancellation, demand letters and injury claims, with the time limits and the route to an ombudsman, tribunal or court.',
   },
   estates: {
     who: 'families, executors, trustees and estate planners',
+    common: ['estate-planning', 'estate-administration', 'estate-contest', 'incapacity-planning', 'trusts', 'estate-tax'],
     intro: 'Wills, trusts, powers of attorney, estate tax, probate and disputes over an inheritance, including estates that cross borders.',
   },
 };
@@ -158,6 +173,7 @@ const areas = categories
     const order = [...common.map((id) => INTENTS.find((it) => it.id === id)), ...INTENTS.filter((it) => !common.includes(it.id))];
     const situations = order.map((it) => ({
       label: it.label,
+      only: it.only,
       skills: it.skills.map((id) => byId.get(id)).filter(Boolean),
     })).filter((it) => it.skills[0]?.category === c.id);
     const areaAgents = agents.filter((a) => a.steps.some((st) => byId.get(st.skillId)?.category === c.id));
@@ -276,7 +292,8 @@ const COPY_ICON = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" s
 
 const css = await readFile('scripts/skill-page.css', 'utf8');
 const indexCss = await readFile('scripts/skill-index.css', 'utf8');
-const indexData = skillIndexData(skills);
+const indexData = skillIndexData(skills, (id) => getCategory(id).name);
+const areaCss = await readFile('scripts/area-page.css', 'utf8');
 
 /** One page script as a single self-contained file. */
 async function bundle(entry) {
@@ -291,6 +308,7 @@ async function bundle(entry) {
 const js = await bundle('src/skill-page/main.ts');
 const notFoundJs = await bundle('src/skill-page/not-found.ts');
 const indexJs = await bundle('src/skill-page/skill-index.ts');
+const areaJs = await bundle('src/skill-page/area-page.ts');
 
 const fingerprint = (text) => createHash('sha1').update(text).digest('hex').slice(0, 10);
 const CSS_FILE = `page.css?v=${fingerprint(css)}`;
@@ -300,6 +318,12 @@ const INDEX_FILES = {
   css: `index.css?v=${fingerprint(indexCss)}`,
   js: `index.js?v=${fingerprint(indexJs)}`,
   data: `skills.json?v=${fingerprint(indexData)}`,
+};
+const AREA_FILES = {
+  indexCss: INDEX_FILES.css,
+  css: `area.css?v=${fingerprint(areaCss)}`,
+  js: `area.js?v=${fingerprint(areaJs)}`,
+  data: INDEX_FILES.data,
 };
 
 // ------------------------------------------------------------ page parts
@@ -356,7 +380,7 @@ function topbar(root, here) {
       <div class="wrap top__in">
         <a class="brand" href="${root}"><span class="brand__mark">${MARK}</span>Legal Skills</a>
         <nav aria-label="Site">
-          <a href="${root}areas/">Practice areas</a>
+          <a href="${root}areas/"${here === 'areas' ? ' aria-current="true"' : ''}>Practice areas</a>
           <a href="${root}agents/">Agents</a>
           <a href="${root}s/" data-wide${here === 's' ? ' aria-current="page"' : ''}>All skills</a>
           <a href="${root}" data-wide>Find a skill</a>
@@ -678,172 +702,6 @@ ${usedBy
 
 // ------------------------------------------------------------ practice area pages
 
-/** A skill in a hub: where it applies, what it is, and what comes back. */
-function hubCard(skill, root) {
-  const j = getJurisdiction(skill.jurisdiction);
-  const gets = skill.outputs.slice(0, 3).map((o) => o.name);
-  return `<a class="card card--hub" href="${root}s/${skill.id}/">
-              <span class="card__meta"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.short)}</span>
-              <span class="card__name">${escape(skill.name)}</span>
-              <span class="card__desc">${escape(skill.description)}</span>
-              <span class="card__gets"><b>You get</b> ${gets.map(escape).join(' · ')}${skill.outputs.length > 3 ? ` · +${skill.outputs.length - 3} more` : ''}</span>
-            </a>`;
-}
-
-function areaPage(area) {
-  const root = '../../';
-  const { c, slug, copy, list, situations, places } = area;
-  const url = `${siteUrl}areas/${slug}/`;
-  const areaAgents = area.agents;
-  const title = `${c.name}: ${list.length} free legal AI skills | Legal Skills`;
-  const description = `${list.length} free, open-source legal AI skills for ${copy.who}. ${copy.intro} Each is a ready-to-run prompt with its sources listed.`;
-
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'CollectionPage',
-        '@id': url,
-        url,
-        name: `${c.name} legal AI skills`,
-        description,
-        inLanguage: 'en',
-        isPartOf: { '@type': 'WebSite', name: 'Legal Skills', url: siteUrl },
-        about: c.name,
-        mainEntity: {
-          '@type': 'ItemList',
-          numberOfItems: list.length,
-          itemListElement: list.map((s, i) => ({ '@type': 'ListItem', position: i + 1, url: `${siteUrl}s/${s.id}/`, name: s.name })),
-        },
-      },
-      {
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Legal Skills', item: siteUrl },
-          { '@type': 'ListItem', position: 2, name: 'Practice areas', item: `${siteUrl}areas/` },
-          { '@type': 'ListItem', position: 3, name: c.name, item: url },
-        ],
-      },
-    ],
-  };
-
-  return `${head({ title, ogTitle: `${c.name} · ${list.length} free legal AI skills`, description, url, root, jsonLd, card: `areas/${area.slug}` })}
-  <body>${topbar(root)}
-    <main class="wrap">
-      <nav class="crumbs" aria-label="Breadcrumb">
-        <a href="${root}">Legal Skills</a><span aria-hidden="true">/</span>
-        <a href="${root}areas/">Practice areas</a><span aria-hidden="true">/</span>
-        <span aria-current="page">${escape(c.name)}</span>
-      </nav>
-
-      <section class="hub-hero">
-        <p class="hub-hero__kicker">Practice area · for ${escape(copy.who)}</p>
-        <h1>${escape(c.name)}</h1>
-        <p class="lede">${escape(copy.intro)}</p>
-        <dl class="hub-stats">
-          <div><dt>Skills</dt><dd>${list.length}</dd></div>
-          <div><dt>Jurisdictions</dt><dd>${places.length}</dd></div>
-          ${situations.length ? `<div><dt>Situations mapped</dt><dd>${situations.length}</dd></div>` : ''}
-          <div><dt>Cost</dt><dd>Free</dd></div>
-        </dl>
-        <div class="hub-hero__actions">
-          <a class="btn btn--primary" href="${root}">Describe your situation <span aria-hidden="true">→</span></a>
-          <a class="btn btn--secondary" href="${root}?area=${escape(c.id)}">Open these in the app</a>
-          <a class="btn btn--secondary" href="${root}${area.pack.path}" download${packClick(`page-pack/${c.id}`, `Download pack from area page: ${c.name} (${list.length} skills)`)}>${DOWNLOAD_ICON}Download all ${list.length} as a skill pack</a>
-        </div>
-        <p class="hub-pack">ZIP, ${fileSize(area.pack.size)}: one Agent Skills folder per skill (<code>SKILL.md</code> and <code>skill.json</code>), the shared safety rules and a README on installing them in your AI tool.</p>
-        <nav class="jump" aria-label="Jurisdictions">
-          ${places.map(({ j, list: l }) => `<a class="chip" href="#j-${j.id}"><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${l.length}</small></a>`).join('\n          ')}
-        </nav>
-      </section>
-${
-  situations.length
-    ? `
-      <section class="hub-section" aria-labelledby="situations">
-        <div class="hub-section__head">
-          <h2 id="situations">Start from the situation</h2>
-          <p>The situations people describe most, each with the skills that handle it, best first. When you use the finder, the place you name decides which country’s version leads.</p>
-        </div>
-        <div class="situations">
-${situations
-  .map(
-    (it) => `          <div class="situation">
-            <h3>${escape(it.label)}</h3>
-            <ol>
-${it.skills
-  .slice(0, 3)
-  .map((s) => {
-    const j = getJurisdiction(s.jurisdiction);
-    return `              <li><a href="${root}s/${s.id}/"><i class="dot" style="--c:${escape(j.color)}"></i><span>${escape(s.name)}</span><small>${escape(j.short)}</small></a></li>`;
-  })
-  .join('\n')}
-            </ol>
-          </div>`,
-  )
-  .join('\n')}
-        </div>
-      </section>`
-    : ''
-}
-${places
-  .map(
-    ({ j, list: l }) => `
-      <section class="jurisdiction" id="j-${j.id}">
-        <h2><i class="dot" style="--c:${escape(j.color)}"></i>${escape(j.name)} <small>${l.length} ${l.length === 1 ? 'skill' : 'skills'}</small></h2>
-        <div class="cards cards--hub">
-            ${l.map((s) => hubCard(s, root)).join('\n            ')}
-        </div>
-      </section>`,
-  )
-  .join('')}
-${
-  areaAgents.length
-    ? `
-      <section class="hub-section" aria-labelledby="agents">
-        <div class="hub-section__head">
-          <h2 id="agents">Hand over the whole matter</h2>
-          <p>Agents chain several skills into one workflow, pausing after each stage for you to check it. Each has its own page: fill in your facts once and run it in the AI tool you use.</p>
-        </div>
-        <div class="agents">
-${areaAgents
-  .map(
-    (a) => `          <div class="agent">
-            <h3><a href="${agentPath(root, a)}">${escape(a.name)}</a></h3>
-            <p>${escape(a.description)}</p>
-            <ol>
-${a.steps
-  .map((st) => byId.get(st.skillId))
-  .filter(Boolean)
-  .map((s) => `              <li><a href="${root}s/${s.id}/">${escape(s.name)}</a></li>`)
-  .join('\n')}
-            </ol>
-            <a class="agent__go" href="${agentPath(root, a)}">Run this agent <span aria-hidden="true">→</span></a>
-          </div>`,
-  )
-  .join('\n')}
-        </div>
-      </section>`
-    : ''
-}
-      <section class="hub-section">
-        <div class="notice">
-          <p><strong>How these skills work.</strong> Each one is a structured prompt you fill in and run in the AI tool you already use: free, no sign-up, and what you type stays in your browser. Every prompt forbids invented law, labels each claim and lists the sources it was drafted against.</p>
-          <p><strong>Not legal advice.</strong> Skills are reviewed against their sources but most are not yet signed off by a qualified lawyer; each page shows its review status. Check the output before relying on it.</p>
-        </div>
-      </section>
-
-      <section class="more">
-        <h2>Other practice areas</h2>
-        <nav class="lost__places" aria-label="Practice areas">
-          ${practiceAreaChips(root, c.id)}
-        </nav>
-      </section>
-    </main>${footer(root)}
-  </body>
-</html>
-`;
-}
-
 function areasPage() {
   const root = '../';
   const url = `${siteUrl}areas/`;
@@ -868,7 +726,7 @@ function areasPage() {
     root,
     jsonLd,
   })}
-  <body>${topbar(root)}
+  <body>${topbar(root, 'areas')}
     <main class="wrap">
       <section class="index-hero">
         <h1>Practice areas</h1>
@@ -1394,6 +1252,8 @@ for (const skill of skills) {
 await writeFile(join(OUT, 'index.css'), indexCss, 'utf8');
 await writeFile(join(OUT, 'index.js'), indexJs, 'utf8');
 await writeFile(join(OUT, 'skills.json'), indexData, 'utf8');
+await writeFile(join(OUT, 'area.css'), areaCss, 'utf8');
+await writeFile(join(OUT, 'area.js'), areaJs, 'utf8');
 await writeFile(
   join(OUT, 'index.html'),
   skillIndexPage({
@@ -1414,10 +1274,26 @@ await writeFile(
 await rm(AREAS, { recursive: true, force: true });
 await mkdir(AREAS, { recursive: true });
 await writeFile(join(AREAS, 'index.html'), areasPage(), 'utf8');
+const areaParts = {
+  siteUrl,
+  files: AREA_FILES,
+  jurisdictions,
+  head,
+  topbar,
+  footer,
+  escape,
+  fileSize,
+  agentPath,
+  flag: flagDrawing,
+  areaIcon: (id, size) => renderToStaticMarkup(createElement(CategoryIcon, { id, size })),
+  areaChips: practiceAreaChips,
+  packLink: (root, { c, list, pack }) =>
+    `<a href="${root}${pack.path}" download${packClick(`page-pack/${c.id}`, `Download pack from area page: ${c.name} (${list.length} skills)`)}>Download the skill pack</a>`,
+};
 for (const area of areas) {
   const dir = join(AREAS, area.slug);
   await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, 'index.html'), areaPage(area), 'utf8');
+  await writeFile(join(dir, 'index.html'), areaPage(area, areaParts), 'utf8');
 }
 await rm(AGENTS, { recursive: true, force: true });
 await mkdir(AGENTS, { recursive: true });

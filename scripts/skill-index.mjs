@@ -13,11 +13,11 @@
  */
 
 /** Widths up to this fold the practice areas. Matches skill-index.css and skill-index.ts. */
-const FOLD = '(max-width: 920px)';
+export const FOLD = '(max-width: 920px)';
 
-const SEARCH_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>`;
-const CLOSE_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
-const CHEVRON = `<svg class="group__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+export const SEARCH_ICON = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>`;
+export const CLOSE_ICON = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`;
+export const CHEVRON = `<svg class="group__chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
@@ -27,13 +27,21 @@ function guide(area) {
   return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
 }
 
-/** What the page's search reads beyond the names and descriptions already on the page, by skill id. */
-export function skillIndexData(skills) {
+/**
+ * What the search on this page and the practice area pages reads, by skill id.
+ * `areaName(category)` is what a result from another area is labelled with.
+ */
+export function skillIndexData(skills, areaName) {
   return JSON.stringify(
     Object.fromEntries(
       skills.map((s) => [
         s.id,
         {
+          name: s.name,
+          description: s.description,
+          jurisdiction: s.jurisdiction,
+          category: s.category,
+          area: areaName(s.category),
           tags: s.tags,
           whatItDoes: s.whatItDoes,
           whenToUse: s.whenToUse,

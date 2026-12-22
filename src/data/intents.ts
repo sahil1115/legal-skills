@@ -12,10 +12,18 @@
  * specific situations before general ones. `npm run eval:finder` checks the
  * finder against real phrasings; add a case there when adding an intent.
  */
+import type { JurisdictionId } from '../types/skill';
+
 export interface Intent {
   id: string;
   /** Shown in the finder: "Reading this as: {label}". */
   label: string;
+  /**
+   * The one place it arises in, where the wording names a body or law of that
+   * place. Its practice area page hides it once another place is chosen, even
+   * though a skill that works anywhere is in its list.
+   */
+  only?: JurisdictionId;
   /** Tested against the lowercased query. */
   patterns: RegExp[];
   /** Skills that handle it, best first. Ids must exist (the audit checks). */
@@ -303,6 +311,7 @@ export const INTENTS: Intent[] = [
     // "Medicare" is also Australia's public scheme: there, the place named keeps the US skill out.
     id: 'medicare-appeal',
     label: 'A Medicare denial or appeal',
+    only: 'us',
     patterns: [/\bmedicare\b(?! levy)/, /\bpart d\b.*\b(?:drug|plan|denied|appeal)/, /\b(?:notice of medicare non-coverage|important message from medicare|qio)\b/],
     skills: ['us-medicare-appeal-planner', 'global-health-claim-denial-decoder', 'global-medical-necessity-evidence-pack'],
     agentId: HEALTH_AGENT,
@@ -310,6 +319,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'medicaid-appeal',
     label: 'A Medicaid denial or fair hearing',
+    only: 'us',
     patterns: [/\b(?:medicaid|medi-cal|masshealth|tenncare)\b/, /\bfair hearing\b.*\b(?:benefits?|health|care|hours)\b/],
     skills: ['us-medicaid-fair-hearing', 'global-health-claim-denial-decoder', 'us-prior-authorization-denial'],
     agentId: HEALTH_AGENT,
@@ -343,6 +353,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'cross-border-care',
     label: 'Treatment in another EU country',
+    only: 'eu',
     patterns: [
       /\b(?:ehic|ghic|european health insurance card)\b/,
       /\bs2 (?:form|route|authori[sz]ation|funding)\b/,
@@ -356,6 +367,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'continuing-healthcare',
     label: 'NHS Continuing Healthcare funding',
+    only: 'uk',
     patterns: [
       /\bcontinuing (?:health ?care|care)\b/,
       /\bchc (?:funding|assessment|checklist|appeal)\b/,
@@ -369,6 +381,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'nhs-funding',
     label: 'The NHS refusing to fund a treatment',
+    only: 'uk',
     patterns: [
       /\bindividual (?:patient )?funding requests?\b/,
       /\bifr\b/,
@@ -381,6 +394,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'provincial-health',
     label: 'A provincial health plan refusal',
+    only: 'ca',
     patterns: [/\b(?:ohip|ramq|ahcip|health services appeal and review board)\b/, /\bout[- ]of[- ]country (?:prior approval|treatment|coverage)\b/],
     skills: ['ca-provincial-health-coverage-appeal', 'ca-group-benefits-claim-dispute', 'global-health-claim-denial-decoder'],
     agentId: HEALTH_AGENT,
@@ -388,6 +402,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'shield-plan',
     label: 'A Singapore Shield plan claim',
+    only: 'sg',
     patterns: [/\b(?:integrated shield|shield plan|medishield|medisave)\b/],
     skills: ['sg-integrated-shield-claim-dispute', 'global-health-claim-appeal-letter', 'global-health-claim-denial-decoder'],
     agentId: HEALTH_AGENT,
@@ -423,6 +438,7 @@ export const INTENTS: Intent[] = [
     // A bill the person cannot pay, with no refusal in it. No agent: the bill review skill is the whole job.
     id: 'medical-bill',
     label: 'A medical bill you cannot pay',
+    only: 'us',
     patterns: [
       /^(?!.*\btravel\b)(?=.*\b(?:my|our|a|the|huge|large|big|this) (?:medical|hospital|er|emergency room|ambulance|surgery) (?:bills?|debt|invoice)\b)/,
       /\bmedical (?:debt|collections?)\b/,
@@ -939,6 +955,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'irs-dispute',
     label: 'An IRS notice, audit or appeal',
+    only: 'us',
     patterns: [
       /\birs\b/,
       /\b(?:cp|lt) ?\d{2,4}[a-z]?\b/,
@@ -981,6 +998,7 @@ export const INTENTS: Intent[] = [
   {
     id: 'ai-act',
     label: 'An AI system under the EU AI Act',
+    only: 'eu',
     patterns: [
       /\bai act\b/,
       /\b(?:high[- ]risk|general[- ]purpose) ai\b/,
