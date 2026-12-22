@@ -453,11 +453,16 @@ const PLACE_WORDS: Record<string, JurisdictionId> = {
 };
 
 /**
- * Tax authorities name a country without naming a place: "HMRC opened an
- * enquiry" is a UK question. They count as a place preference and are still
- * searched as words, so the authority's own skills keep their match.
+ * Tax and health authorities name a country without naming a place: "HMRC
+ * opened an enquiry" is a UK question, and so is "the NHS won't fund it".
+ * They count as a place preference and are still searched as words, so the
+ * authority's own skills keep their match. "Medicare" is left out: the US and
+ * Australia both have one.
  */
-const AUTHORITY_PLACES: Record<string, JurisdictionId> = { irs: 'us', hmrc: 'uk', cra: 'ca', ato: 'au' };
+const AUTHORITY_PLACES: Record<string, JurisdictionId> = {
+  irs: 'us', hmrc: 'uk', cra: 'ca', ato: 'au',
+  medicaid: 'us', nhs: 'uk', ohip: 'ca', ramq: 'ca', medishield: 'sg', medisave: 'sg',
+};
 
 /** Suffixes stripped so "redundancies" finds "redundancy" and "notified" finds "notification". */
 const SUFFIXES = ['ations', 'ation', 'ments', 'ment', 'ings', 'ing', 'ies', 'ied', 'ers', 'es', 'ed', 's'];

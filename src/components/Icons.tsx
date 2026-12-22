@@ -260,6 +260,13 @@ export function CategoryIcon({ id, size = 16, className }: IconProps & { id: Cat
 }
 
 const CATEGORY_PATHS: Record<CategoryId, ReactNode> = {
+  // A heart with a pulse: care, and the claim for it.
+  health: (
+    <>
+      <path d="M19.5 12.6 12 20l-7.5-7.4A4.6 4.6 0 0 1 12 6.2a4.6 4.6 0 0 1 7.5 6.4z" />
+      <path d="M7.5 12.5h2.25l1.25-2.5 2 4 1.25-2h2.25" />
+    </>
+  ),
   // A family tree: one generation passing to the next.
   estates: (
     <>

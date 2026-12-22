@@ -28,7 +28,179 @@ export interface Intent {
 const RELATIVE =
   '(?:father|mother|dad|mum|mom|parents?|husband|wife|spouse|partner|brother|sister|son|daughter|uncle|aunt|grand(?:father|mother|parents?)|widow(?:er)?|client)';
 
+/**
+ * Health insurance situations. They come first because "won't pay" and
+ * "refused" also belong to general intents further down, and a person whose
+ * surgery claim was refused needs the health route, not debt recovery.
+ */
+const HEALTH_AGENT = 'agent-health-claim-appeal';
+
+/** Care, treatment or medical cost — never "health and safety". */
+const CARE =
+  "(?:health(?! (?:and|&) safety)|medical(?! devices?)|dental|hospital|surgery|operation|mri|ct scan|x-?rays?|scans?|chemo\\w*|medications?|medicines?|prescriptions?|physio\\w*|therapy|treatments?|specialist|insulin|biologics?|rehab\\w*)";
+/** A refusal, cut, delay or dispute. */
+const REFUSED =
+  "(?:den(?:y|ies|ied|ial)|reject\\w*|refus\\w*|declin\\w*|won't (?:pay|cover)|will not (?:pay|cover)|didn't (?:pay|cover)|did not (?:pay|cover)|not covered|underpaid|only paid part|appeal\\w*|disput\\w*|delay\\w*|stuck|no (?:answer|response|decision)|taking (?:weeks|months|too long))";
+/** Someone who pays for care. */
+const PAYER = '(?:insur\\w*|health plan|plan|claims?|cover(?:age)?|benefits?|policy)';
+/** Situations that share those words but belong elsewhere. */
+const NOT_HEALTH_CLAIM = "(?!.*\\b(?:malpractice|negligence|medical leave|sick leave|fmla|drug test\\w*|clinical trials?|workers'? comp\\w*))";
+
 export const INTENTS: Intent[] = [
+  {
+    // "Medicare" is also Australia's public scheme: there, the place named keeps the US skill out.
+    id: 'medicare-appeal',
+    label: 'A Medicare denial or appeal',
+    patterns: [/\bmedicare\b(?! levy)/, /\bpart d\b.*\b(?:drug|plan|denied|appeal)/, /\b(?:notice of medicare non-coverage|important message from medicare|qio)\b/],
+    skills: ['us-medicare-appeal-planner', 'global-health-claim-denial-decoder', 'global-medical-necessity-evidence-pack'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'medicaid-appeal',
+    label: 'A Medicaid denial or fair hearing',
+    patterns: [/\b(?:medicaid|medi-cal|masshealth|tenncare)\b/, /\bfair hearing\b.*\b(?:benefits?|health|care|hours)\b/],
+    skills: ['us-medicaid-fair-hearing', 'global-health-claim-denial-decoder', 'us-prior-authorization-denial'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'surprise-bill',
+    label: 'A surprise medical bill',
+    patterns: [
+      /\bsurprise (?:medical |hospital )?bills?\b/,
+      /\bbalance[- ]bill\w*/,
+      /\bno surprises act\b/,
+      /\bout[- ]of[- ]network\b/,
+      /\bair ambulance\b/,
+      /\bgood faith estimate\b/,
+    ],
+    skills: ['us-surprise-medical-bill-checker', 'us-medical-bill-financial-assistance', 'us-health-insurance-appeal-planner'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    // Before the general refusal intent: where the policy was sold decides the route, not where care happened.
+    id: 'travel-medical',
+    label: 'A travel insurance medical claim',
+    patterns: [
+      /\btravel (?:medical |health )?insur\w*\b.*\b(?:medical|hospital|doctor|ill|illness|sick|injur\w*|evacuat\w*|repatriat\w*|treatment|surgery|bills?|claims?)\b/,
+      /\b(?:medical|hospital|doctor|treatment) (?:bills?|costs?|expenses?|treatment)? ?(?:abroad|overseas|on holiday|on vacation)\b/,
+      /\b(?:medical evacuation|medevac|medical repatriation)\b/,
+    ],
+    skills: ['cross-travel-medical-claim-dispute', 'global-health-claim-appeal-letter', 'eu-cross-border-healthcare-reimbursement'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'cross-border-care',
+    label: 'Treatment in another EU country',
+    patterns: [
+      /\b(?:ehic|ghic|european health insurance card)\b/,
+      /\bs2 (?:form|route|authori[sz]ation|funding)\b/,
+      /\bs2\b.*\b(?:surgery|treatment|operation|care|hospital|refus\w*|denied|reject\w*)\b/,
+      /\bcross[- ]border (?:health ?care|treatment|care)\b/,
+      /\b(?:treatment|surgery|operation|care) in another (?:eu |eea )?(?:country|member state)\b/,
+    ],
+    skills: ['eu-cross-border-healthcare-reimbursement', 'cross-travel-medical-claim-dispute', 'global-health-claim-appeal-letter'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'continuing-healthcare',
+    label: 'NHS Continuing Healthcare funding',
+    patterns: [
+      /\bcontinuing (?:health ?care|care)\b/,
+      /\bchc (?:funding|assessment|checklist|appeal)\b/,
+      /\bdecision support tool\b/,
+      /\b(?:nhs|council) (?:won't|will not|refuses? to|refused to) (?:\w+ ){0,2}(?:fund|pay)\b.*\bcare\b/,
+      /\bcare home (?:fees|funding)\b/,
+    ],
+    skills: ['uk-nhs-continuing-healthcare-appeal', 'global-health-claim-denial-decoder', 'global-medical-necessity-evidence-pack'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'nhs-funding',
+    label: 'The NHS refusing to fund a treatment',
+    patterns: [
+      /\bindividual (?:patient )?funding requests?\b/,
+      /\bifr\b/,
+      /\bnhs\b.*\b(?:won't|will not|refus\w*|declin\w*|not) (?:\w+ ){0,2}(?:fund\w*|pay|commission\w*|available)\b/,
+      /\bnice[- ](?:approved|recommended)\b/,
+    ],
+    skills: ['uk-nhs-individual-funding-request', 'global-medical-necessity-evidence-pack', 'uk-private-medical-insurance-complaint'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'provincial-health',
+    label: 'A provincial health plan refusal',
+    patterns: [/\b(?:ohip|ramq|ahcip|health services appeal and review board)\b/, /\bout[- ]of[- ]country (?:prior approval|treatment|coverage)\b/],
+    skills: ['ca-provincial-health-coverage-appeal', 'ca-group-benefits-claim-dispute', 'global-health-claim-denial-decoder'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'shield-plan',
+    label: 'A Singapore Shield plan claim',
+    patterns: [/\b(?:integrated shield|shield plan|medishield|medisave)\b/],
+    skills: ['sg-integrated-shield-claim-dispute', 'global-health-claim-appeal-letter', 'global-health-claim-denial-decoder'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'prior-authorization',
+    label: 'Treatment refused approval in advance',
+    patterns: [
+      /\bprior (?:authori[sz]ations?|auths?|approvals?)\b/,
+      /\bpre-?authori[sz]ations?\b/,
+      /\bpre-?certifications?\b/,
+      /\bstep therapy\b/,
+      /\bpeer[- ]to[- ]peer\b/,
+      /\b(?:needs?|requires?) (?:a )?pa\b/,
+    ],
+    skills: ['us-prior-authorization-denial', 'global-medical-necessity-evidence-pack', 'sg-integrated-shield-claim-dispute', 'uk-private-medical-insurance-complaint', 'us-health-insurance-appeal-planner'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    id: 'private-health-cover',
+    label: 'A private health insurance dispute',
+    patterns: [
+      /\bprivate (?:health|medical) (?:insurance|insurer|fund|cover|policy)\b/,
+      /\b(?:health|hospital|extras) (?:insurance |cover )?waiting periods?\b/,
+      /\bpre-?existing (?:medical )?conditions?\b/,
+      /\b(?:bupa|axa health|vitality health|aviva health|wpa|medibank|hcf|nib|great-west life|canada life|sun life|manulife)\b.*\b(?:claim|refus\w*|denied|declin\w*|reject\w*|cover\w*|pay)\b/,
+      /\b(?:extended health|group benefits|special authori[sz]ation|paramedical)\b.*\b(?:claim|refus\w*|denied|declin\w*|reject\w*|cover\w*)\b/,
+    ],
+    skills: ['uk-private-medical-insurance-complaint', 'au-private-health-insurance-dispute', 'ca-group-benefits-claim-dispute', 'sg-integrated-shield-claim-dispute', 'us-health-insurance-appeal-planner', 'global-health-claim-denial-decoder'],
+    agentId: HEALTH_AGENT,
+  },
+  {
+    // A bill the person cannot pay, with no refusal in it. No agent: the bill review skill is the whole job.
+    id: 'medical-bill',
+    label: 'A medical bill you cannot pay',
+    patterns: [
+      /^(?!.*\btravel\b)(?=.*\b(?:my|our|a|the|huge|large|big|this) (?:medical|hospital|er|emergency room|ambulance|surgery) (?:bills?|debt|invoice)\b)/,
+      /\bmedical (?:debt|collections?)\b/,
+      /\bcharity care\b/,
+      /\bhospital (?:financial assistance|charity|payment plan)\b/,
+      /\bitemi[sz]ed (?:hospital |medical )?bill\b/,
+      /\bcan't (?:afford|pay) (?:my |the |a |our )?(?:medical|hospital)\b/,
+    ],
+    skills: ['us-medical-bill-financial-assistance', 'us-surprise-medical-bill-checker', 'global-health-claim-denial-decoder'],
+  },
+  {
+    id: 'health-claim-denied',
+    label: 'A denied or disputed health insurance claim',
+    patterns: [
+      new RegExp(`^${NOT_HEALTH_CLAIM}(?=.*\\b${CARE})(?=.*\\b${REFUSED})(?=.*\\b${PAYER}\\b)`),
+      /\b(?:not medically necessary|medical necessity|explanation of benefits|letter of medical necessity)\b/,
+      /\b(?:health|medical|dental) (?:insurance|insurer|plan|claim)s? (?:appeal|dispute|complaint)\b/,
+    ],
+    skills: [
+      'global-health-claim-denial-decoder',
+      'global-health-claim-appeal-letter',
+      'us-health-insurance-appeal-planner',
+      'uk-private-medical-insurance-complaint',
+      'au-private-health-insurance-dispute',
+      'ca-group-benefits-claim-dispute',
+      'sg-integrated-shield-claim-dispute',
+      'global-medical-necessity-evidence-pack',
+    ],
+    agentId: HEALTH_AGENT,
+  },
   {
     // "will" is also a verb, so a will is only recognised next to a word that makes it a document.
     id: 'estate-contest',

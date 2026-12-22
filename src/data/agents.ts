@@ -1036,6 +1036,91 @@ Open with one line: whether one standard works everywhere, or works with the car
     reviewStatus: 'unverified',
     version: '1.0.0',
   },
+  {
+    id: 'agent-health-claim-appeal',
+    name: 'Health Claim Appeal Agent',
+    description: 'Takes a denied or cut medical claim from the insurer’s letter to a ready-to-send appeal, with the evidence and deadlines.',
+    whatItDoes:
+      'Takes a health insurance refusal from "what does this letter mean?" to an appeal ready to send. It first decodes the letter in plain words: the deadline, the reason, whether it is a paperwork fix or a real disagreement, and the rights that usually apply where the cover was bought. If the refusal turns on medical judgement, it then plans the evidence: the insurer’s criteria one by one, a request to the doctor for a letter of medical necessity, and the records to gather. Finally it writes the appeal letter answering each reason, with the enclosures, a delay chaser and a contact log. It ends with an appeal package and the next step if the insurer says no.',
+    whenToUse:
+      'When a health insurer or health plan, anywhere, has refused, reduced or delayed a medical claim or a request to approve treatment, and you want to go from the letter to a finished appeal in one sitting. Use the decoder alone if you only need to understand the letter, and the skill for your country to confirm the route after the insurer.',
+    inputs: [
+      { name: 'The letter', description: 'The denial letter, explanation of benefits or message from the insurer, in full, with its date.', required: true },
+      { name: 'Where', description: 'The country (and state, province or region) where the cover was bought and where the treatment happened.', required: true },
+      { name: 'Your details', description: 'Name, policy or member number, claim number, the patient if different, and the date and place of treatment.', required: true },
+      { name: 'Treatment and history', description: 'What the treatment is, who recommended it, how long the condition has lasted and what has been tried.' },
+      { name: 'Records and evidence', description: 'Doctor’s letters, notes, test results, bills and the policy wording you already hold.' },
+      { name: 'What has happened so far', description: 'Calls, forms, earlier letters, and whether the treatment has already happened.' },
+    ],
+    outputs: [
+      { name: 'Plain-language decoding', description: 'The deadline, the reason, the reason type, your rights and the next 14 days.' },
+      { name: 'Evidence plan', description: 'The criteria map, the request to your doctor and the records checklist, if medical judgement is involved.' },
+      { name: 'Appeal letter', description: 'A ready-to-send appeal with numbered enclosures, a delay chaser and a contact log.' },
+      { name: 'Appeal package', description: 'Everything to send, the deadline, and the next step if the appeal fails.' },
+    ],
+    steps: [
+      {
+        skillId: 'global-health-claim-denial-decoder',
+        purpose: 'Explains the letter in plain words, finds the deadline, sorts the reason and says whether it is a paperwork fix or an appeal.',
+        handoff: 'Pass the deadline, the quoted reasons, the reason type, the urgency, and whether a paperwork fix is enough to the evidence stage.',
+        review: 'Check the deadline against the letter and confirm the reason type. If urgent treatment is pending, confirm the doctor will ask for an urgent review.',
+      },
+      {
+        skillId: 'global-medical-necessity-evidence-pack',
+        purpose: 'Maps the insurer’s criteria to evidence and drafts the request to the doctor for a letter of medical necessity.',
+        gate: 'Run this stage only if the refusal turns on medical judgement, such as "not medically necessary", "experimental", "criteria not met", step therapy or a pre-existing condition. If it is purely a paperwork, eligibility or billing point, skip it, say why, and carry the documents needed for the fix to the appeal stage.',
+        handoff: 'Pass the criteria map, the evidence to enclose and what is still missing to the appeal stage.',
+        review: 'Confirm which records you have, that your doctor will write the letter, and when it will be ready.',
+      },
+      {
+        skillId: 'global-health-claim-appeal-letter',
+        purpose: 'Writes the appeal letter answering each reason, with enclosures, a delay chaser and a contact log.',
+        handoff: 'Pass the letter, the enclosures and the sending plan to the appeal package.',
+        review: 'Check every fact in the letter is true, add your doctor’s letter, and decide how you will send it.',
+      },
+    ],
+    intro: `You are running the Health Claim Appeal Agent: a three-stage workflow from a health insurance refusal to an appeal ready to send. The person is a patient or family member, not a lawyer: write every stage in plain, calm language. Run the stages in order. Each stage gives you a role, inputs, tasks, rules and an output format. Follow them within that stage, then carry its output forward as the next stage's starting point.
+
+AGENT INPUTS (supplied once; use these wherever a stage asks for the same thing, and never ask for them twice)
+- The letter: <the denial letter, explanation of benefits or message from the insurer, in full, with its date>
+- Where: <country, and state, province or region, where the cover was bought and where the treatment happened>
+- Your details: <name, policy or member number, claim number, the patient if different, date and place of treatment>
+- Treatment and history (optional): <the treatment, who recommended it, how long the condition has lasted, what has been tried>
+- Records and evidence (optional): <doctor's letters, notes, test results, bills, policy wording>
+- What has happened so far (optional): <calls, forms, earlier letters; whether the treatment has already happened>
+
+HOW TO RUN
+- Head each stage's output with its stage number and name.
+- After each stage, write a short HANDOFF block stating exactly what you are carrying forward.
+- The deadline found in the first stage governs everything. Repeat it at the top of every stage. If treatment is urgent, say so at the top of every stage and make the appeal a request for an urgent review.
+- If the first stage finds a paperwork fix that would settle the claim, say so plainly: the person should try it first, and the appeal is the fallback.
+- Never invent a medical fact, a policy term or a deadline. Missing facts stay as placeholders through every stage.
+- Where the route after the insurer depends on the country, name the skill for that country and mark the route [VERIFY].
+- Do not soften an earlier stage's finding in a later stage. If a later stage contradicts an earlier one, say so and explain which is right.`,
+    finalOutput: `FINAL — APPEAL PACKAGE
+After the last stage, write one page the person can keep beside them:
+1. The deadline, the latest safe date to send, and whether to ask for an urgent review.
+2. What the insurer decided and why, in one plain sentence.
+3. What is being sent: the letter and each enclosure, in order, with what is still missing and who will provide it.
+4. How to send it and what proof to keep.
+5. What happens next and when to chase, and the next step if the appeal fails (independent review, ombudsman or regulator), marked [VERIFY] for the place.
+6. Open questions and [VERIFY] items, collected from every stage.
+7. Decisions taken at checkpoints, or, if the agent ran without checkpoints, the facts the person must confirm before sending.
+Open with a three-line summary: the deadline, what you are asking for, and the single most important thing still to do.`,
+    deliverable: {
+      name: 'Appeal package',
+      description: 'The decoded refusal, the evidence plan, the appeal letter and enclosures, the deadline and the next step',
+    },
+    example: {
+      scenario:
+        'A woman’s health plan refuses an MRI of her spine as "not medically necessary" after six weeks of back pain with numbness in one leg; the letter gives 180 days to appeal.',
+      result:
+        'The decoder dates the deadline and classifies a medical-necessity refusal; the evidence stage maps the plan’s criteria and finds the physiotherapy notes and the neurological findings missing, and drafts a request to her doctor; the appeal answers the reason with those enclosures; the package lists what to send, a target date, and the independent review step if the plan says no.',
+    },
+    lastReviewed: '2026-12-22',
+    reviewStatus: 'unverified',
+    version: '1.0.0',
+  },
 ];
 
 export const agentsById = new Map<string, Agent>(agents.map((a) => [a.id, a]));

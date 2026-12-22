@@ -10,17 +10,21 @@ import { globalPracticeSkills } from './global-practice';
 import { globalEstatesSkills } from './global-estates';
 import { globalDealsSkills } from './global-deals';
 import { globalProceedingsSkills } from './global-proceedings';
+import { globalHealthSkills } from './global-health';
 import { usSkills } from './us';
 import { ukSkills } from './uk';
 import { euSkills } from './eu';
 import { caSkills } from './ca';
 import { caEstatesSkills } from './ca-estates';
+import { caHealthSkills } from './ca-health';
 import { auSkills } from './au';
 import { sgSkills } from './sg';
 import { sgEstatesSkills } from './sg-estates';
+import { sgHealthSkills } from './sg-health';
 import { crossSkills } from './cross';
 import { crossMarketsSkills } from './cross-markets';
 import { crossDisputesSkills } from './cross-disputes';
+import { crossHealthSkills } from './cross-health';
 import { ID_ALIASES } from './aliases';
 
 export { ID_ALIASES };
@@ -43,17 +47,21 @@ export const skills: Skill[] = [
   ...globalEstatesSkills,
   ...globalDealsSkills,
   ...globalProceedingsSkills,
+  ...globalHealthSkills,
   ...usSkills,
   ...ukSkills,
   ...euSkills,
   ...caSkills,
   ...caEstatesSkills,
+  ...caHealthSkills,
   ...auSkills,
   ...sgSkills,
   ...sgEstatesSkills,
+  ...sgHealthSkills,
   ...crossSkills,
   ...crossMarketsSkills,
   ...crossDisputesSkills,
+  ...crossHealthSkills,
 ];
 
 export const skillsById = new Map<string, Skill>(skills.map((s) => [s.id, s]));

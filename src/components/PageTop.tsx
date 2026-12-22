@@ -96,7 +96,7 @@ export function Hero({ onOpen, onBrowse, onBrowseAll, onOpenAgent, prefill }: He
         </h1>
         <p className="hero__lede">
           Describe what you are working on and get a structured, jurisdiction-specific prompt for
-          contracts, privacy, employment, disputes, regulatory, tax and estate planning work, ready
+          contracts, privacy, employment, disputes, regulatory, tax, estate planning and health insurance claims, ready
           to run in any model.
         </p>
 

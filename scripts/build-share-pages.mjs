@@ -127,6 +127,10 @@ const AREA_COPY = {
     who: 'taxpayers, finance teams and tax advisers',
     intro: 'Audits, appeals, penalties, collection, sales tax nexus and cross-border disputes: the controversy side of tax, step by step.',
   },
+  health: {
+    who: 'patients, families and anyone whose medical claim was denied',
+    intro: 'Denied, delayed and disputed medical claims in plain language: what the letter means, your rights, the appeal and its deadlines, independent review, surprise bills, ombudsmen and public health cover, step by step.',
+  },
   estates: {
     who: 'families, executors, trustees and estate planners',
     intro: 'Wills, trusts, powers of attorney, estate tax, probate and disputes over an inheritance, including estates that cross borders.',
@@ -685,7 +689,7 @@ function indexPage() {
 
   return `${head({
     title: `All ${skills.length} legal AI skills by jurisdiction — Legal Skills`,
-    description: `Browse ${skills.length} free, open-source legal AI prompts for ${groups.length} jurisdictions: contracts, privacy, employment, disputes, regulatory, compliance, corporate, tax, and estates and trusts.`,
+    description: `Browse ${skills.length} free, open-source legal AI prompts for ${groups.length} jurisdictions: contracts, privacy, employment, disputes, regulatory, compliance, corporate, tax, estates and trusts, and health insurance claims.`,
     url,
     root,
     jsonLd,

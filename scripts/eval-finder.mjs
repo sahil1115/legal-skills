@@ -185,6 +185,27 @@ const CASES = [
   ['explain our case to the mediator', ['global-mediation-statement-builder'], null],
   // Traps: everyday words the new intents must not grab.
   ['the expert in our team will review the contract', ['global-contract-triage', 'global-smart-redline', 'global-contract-key-terms-summary'], 'agent-contract-review'],
+  // Health insurance: patients and families, in their own words.
+  ['my health insurance denied my claim', ['global-health-claim-denial-decoder', 'global-health-claim-appeal-letter', 'us-health-insurance-appeal-planner'], 'agent-health-claim-appeal'],
+  ['insurer refused to pay for my surgery saying not medically necessary', ['global-health-claim-denial-decoder', 'global-medical-necessity-evidence-pack', 'global-health-claim-appeal-letter'], 'agent-health-claim-appeal'],
+  ['my health plan in Texas denied my MRI', ['us-health-insurance-appeal-planner', 'us-prior-authorization-denial'], 'agent-health-claim-appeal'],
+  ['Medicare denied my claim for a wheelchair', ['us-medicare-appeal-planner'], 'agent-health-claim-appeal'],
+  ['the hospital says mum is ready for discharge and Medicare will stop paying', ['us-medicare-appeal-planner'], 'agent-health-claim-appeal'],
+  ['Medicaid cut my home care hours', ['us-medicaid-fair-hearing'], 'agent-health-claim-appeal'],
+  ['surprise bill from an out-of-network anesthesiologist', ['us-surprise-medical-bill-checker'], 'agent-health-claim-appeal'],
+  ["I can't afford my hospital bill", ['us-medical-bill-financial-assistance'], null],
+  ['prior authorization denied for my medication', ['us-prior-authorization-denial'], 'agent-health-claim-appeal'],
+  ['private medical insurance refused my claim in the UK as pre-existing', ['uk-private-medical-insurance-complaint'], 'agent-health-claim-appeal'],
+  ['NHS continuing healthcare refused for my dad', ['uk-nhs-continuing-healthcare-appeal'], 'agent-health-claim-appeal'],
+  ["the NHS won't fund the drug my consultant recommends", ['uk-nhs-individual-funding-request'], 'agent-health-claim-appeal'],
+  ['refused an S2 for surgery in Germany', ['eu-cross-border-healthcare-reimbursement'], 'agent-health-claim-appeal'],
+  ['OHIP refused to pay for my treatment in the US', ['ca-provincial-health-coverage-appeal'], 'agent-health-claim-appeal'],
+  ['my extended health benefits claim was declined in Canada', ['ca-group-benefits-claim-dispute'], 'agent-health-claim-appeal'],
+  ['private health insurer in Australia says my knee is a pre-existing condition', ['au-private-health-insurance-dispute'], 'agent-health-claim-appeal'],
+  ['my integrated shield plan claim was rejected in Singapore', ['sg-integrated-shield-claim-dispute'], 'agent-health-claim-appeal'],
+  ["travel insurance won't pay my hospital bill from Bali", ['cross-travel-medical-claim-dispute'], 'agent-health-claim-appeal'],
+  // Traps for the health intents.
+  ['employee asked for medical leave and we refused', ['us-ada-fmla-interactive-process', 'uk-acas-disciplinary-checker', 'global-workplace-investigation-planner'], null],
 ];
 
 const server = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });

@@ -7,6 +7,7 @@ import { ukRegulatorySkills } from './regulatory';
 import { ukTaxSkills } from './tax';
 import { ukPropertyInsuranceSkills } from './property-insurance';
 import { ukEstatesSkills } from './estates';
+import { ukHealthInsuranceSkills } from './health-insurance';
 
 /**
  * United Kingdom skills — post-Brexit domestic law.
@@ -29,4 +30,5 @@ export const ukSkills: Skill[] = [
   ...ukTaxSkills,
   ...ukPropertyInsuranceSkills,
   ...ukEstatesSkills,
+  ...ukHealthInsuranceSkills,
 ];

@@ -4,6 +4,7 @@ import { auCommercialSkills } from './commercial';
 import { auCorporateSkills } from './corporate';
 import { auRegulatorySkills } from './regulatory';
 import { auEstatesSkills } from './estates';
+import { auHealthSkills } from './health';
 
 /**
  * Australia skills — Commonwealth law: ACL, Fair Work, Privacy, SOCI, DDO,
@@ -22,4 +23,5 @@ export const auSkills: Skill[] = [
   ...auCorporateSkills,
   ...auRegulatorySkills,
   ...auEstatesSkills,
+  ...auHealthSkills,
 ];

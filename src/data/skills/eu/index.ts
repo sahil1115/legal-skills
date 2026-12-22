@@ -4,6 +4,7 @@ import { euRegulatorySkills } from './regulatory';
 import { euEmploymentSkills } from './employment';
 import { euComplianceSkills } from './compliance';
 import { euEstatesSkills } from './estates';
+import { euHealthSkills } from './health';
 
 /**
  * European Union skills — EU-level instruments plus member-state implementation.
@@ -21,4 +22,5 @@ export const euSkills: Skill[] = [
   ...euEmploymentSkills,
   ...euComplianceSkills,
   ...euEstatesSkills,
+  ...euHealthSkills,
 ];
