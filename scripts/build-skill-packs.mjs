@@ -5,13 +5,16 @@
  *   skills/<id>/SKILL.md   Agent Skills-compatible package, one directory each
  *   skills/<id>/skill.json Machine-readable export
  *   index.json             The whole catalogue, for programmatic consumers
+ *   LEGAL-SAFETY.md        The shared rules, for auditing in one place
+ *   README.md              What is here and how to use it
  *
  * This is the same registry and the same transforms the web app uses — see
- * `src/lib/export.ts`. Nothing here is browser-specific, so a package can be
+ * `packEntries` in `src/lib/export.ts`, which also builds the catalogue's
+ * downloadable packs. Nothing here is browser-specific, so a package can be
  * produced in CI and attached to a release without the app being involved.
  */
 import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createServer } from 'vite';
 
 const OUT = 'dist-packs';
@@ -23,57 +26,23 @@ const server = await createServer({
 });
 
 const { skills } = await server.ssrLoadModule('/src/data/skills/index.ts');
-const { toSkillMarkdown, toSkillJson } = await server.ssrLoadModule('/src/lib/export.ts');
-const { LEGAL_SAFETY_BLOCK } = await server.ssrLoadModule('/src/data/safety.ts');
+const { packEntries } = await server.ssrLoadModule('/src/lib/export.ts');
+
+// The same files, in the same layout, as the catalogue's "Download as skill
+// pack", here for every skill.
+const siteUrl = process.env.VITE_SITE_URL?.trim() || 'https://sahil1115.github.io/legal-skills/';
+const entries = packEntries(skills, {
+  title: 'every skill',
+  generated: new Date().toISOString().slice(0, 10),
+  siteUrl,
+});
 
 await rm(OUT, { recursive: true, force: true });
-await mkdir(join(OUT, 'skills'), { recursive: true });
-
-for (const skill of skills) {
-  const dir = join(OUT, 'skills', skill.id);
-  await mkdir(dir, { recursive: true });
-  await writeFile(join(dir, 'SKILL.md'), toSkillMarkdown(skill), 'utf8');
-  await writeFile(join(dir, 'skill.json'), toSkillJson(skill), 'utf8');
+for (const { path, text } of entries) {
+  const file = join(OUT, ...path.split('/'));
+  await mkdir(dirname(file), { recursive: true });
+  await writeFile(file, text, 'utf8');
 }
-
-await writeFile(
-  join(OUT, 'index.json'),
-  `${JSON.stringify(
-    {
-      specVersion: '1.0',
-      generated: new Date().toISOString().slice(0, 10),
-      license: 'MIT',
-      count: skills.length,
-      skills: skills.map((s) => ({
-        id: s.id,
-        name: s.name,
-        description: s.description,
-        jurisdiction: s.jurisdiction,
-        category: s.category,
-        industries: s.industries ?? [],
-        tags: s.tags,
-        version: s.version,
-        lastReviewed: s.lastReviewed,
-        reviewStatus: s.reviewStatus,
-        sourceCount: s.sources.length,
-        relatedSkills: s.relatedSkills ?? [],
-        path: `skills/${s.id}/SKILL.md`,
-      })),
-    },
-    null,
-    2,
-  )}\n`,
-  'utf8',
-);
-
-await writeFile(join(OUT, 'LEGAL-SAFETY.md'), `# Shared legal-safety rules
-
-Every skill package in this directory has these rules composed into its
-instructions. They are reproduced here so the guarantee is auditable in one
-place rather than only inside every skill file.
-
-${LEGAL_SAFETY_BLOCK}
-`, 'utf8');
 
 console.log(`Wrote ${skills.length} skill packs to ${OUT}/`);
 await server.close();

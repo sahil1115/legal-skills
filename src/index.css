@@ -1210,11 +1210,22 @@ svg {
   color: var(--ink-muted);
 }
 
+.agent__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 8px;
+}
+
+.agent__links .pack-btn {
+  font-size: 13px;
+}
+
 .agent__page-link {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  margin-top: 8px;
   font-size: 13px;
   font-weight: 560;
   color: var(--accent);
@@ -2198,6 +2209,34 @@ kbd {
   padding: 0 0 12px;
   font-size: 13px;
   color: var(--ink-muted);
+}
+
+.results-bar__actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 16px;
+}
+
+/* "Download as a skill pack": a link-style button with its icon and state. */
+.pack-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pack-btn[data-state='working'] {
+  cursor: progress;
+  opacity: 0.75;
+}
+
+.pack-btn[data-state='done'] {
+  color: var(--accent-ink);
+}
+
+.pack-btn[data-state='failed'] {
+  color: var(--slot-ink);
 }
 
 .results-bar strong {

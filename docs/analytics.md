@@ -128,6 +128,7 @@ transmit any query string and would miss the hash this app routes on.
 | Event | `example-run/uk-statutory-demand-winding-up-response` | `Example run: …` | "Run this example myself" under a sample answer |
 | Event | `download-skill-md/eu-ai-act-classifier` | `Download skill-md: …` | SKILL.md download started |
 | Event | `download-json/eu-ai-act-classifier` | `Download json: …` | JSON download started |
+| Event | `download-pack/filtered` | `Download pack: filtered (8 skills)` | A skill pack downloaded from the catalogue: `all` for the whole catalogue, `filtered` for a filtered or searched view, or the agent id (`download-pack/agent-irs-dispute`) from an agent. The title carries the number of skills; the filters and any search text are never sent |
 | Event | `outbound/github-repo` | `Outbound: github-repo` | Repository link clicked |
 | Event | `outbound/legal-source/eur-lex.europa.eu` | `Outbound: eur-lex.europa.eu` | A cited source link clicked |
 
@@ -151,6 +152,7 @@ never a path or query string.
 | Which practice areas people browse into | **Paths**, filter `shelf/` |
 | Which download SKILL.md | **Paths**, filter `download-skill-md/` |
 | Which download JSON | **Paths**, filter `download-json/` |
+| How many install skills in bulk | **Paths**, filter `download-pack/` (titles give the pack size) |
 | Which jurisdiction / category | Titles carry both, e.g. `(eu / regulatory)`. Jurisdiction is also the skill id prefix, so filtering `copy/eu-` gives EU copies |
 
 There is deliberately **no separate "skill viewed" event**: each skill has its

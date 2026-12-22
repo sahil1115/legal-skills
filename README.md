@@ -38,6 +38,7 @@ Each skill carries what it does, when to use it, inputs, expected outputs, a ful
 ### Features
 
 - **Describe-your-situation finder** in the hero: type a problem in plain words ("a supplier sent us a statutory demand") and get the best-fitting skills, ranked by relevance and by any jurisdiction mentioned, with keyboard navigation and one-click examples. It says how it read the problem ("Reading this as: Being sued · United States") and, when the situation calls for a whole workflow, offers the matching agent beside the skills, opening it in the Agents tab in one step. `npm run eval:finder` holds it to a fixed set of real-world situations
+- **Download any view as a skill pack:** the catalogue's results bar offers "Download these N as a skill pack" for whatever is in view (all 348, one jurisdiction and practice area, a tag, a search), and each agent offers "Download as a pack". One ZIP holds an Agent Skills folder per skill (`skills/<id>/SKILL.md` and `skill.json`), `index.json`, `LEGAL-SAFETY.md` and a README on installing them; an agent's pack adds `AGENT.md`, the agent's whole prompt with review checkpoints, and lists its skills in stage order. It is built in the browser (a small ZIP writer over the standard CompressionStream, no dependency) from the same transforms as `npm run packs`, so the files are byte-for-byte what CI produces. Names come only from the filters: anything typed in the search box stays out of the file name and the README
 - **No dead ends: the Situation Brief.** For anything no skill is built for (a car accident, a parking fine, a neighbour's fence) the finder no longer shows a confident list of near-misses. When the best match is weak and the situation is not one it recognises, it says "No skill built for this yet" and leads with the Situation Brief, a skill that gives a first look at any situation anywhere: what kind of problem it is, deadlines to check, options from a letter to a court, evidence to keep, what not to do and who can help. The closest skills follow under "Closest skills · check they fit". Otherwise the brief waits on its own row under the matches ("None of these quite right?"), and the catalogue offers it over "no exact match" results. What was typed goes into its prompt like any other skill's. The bar is deliberately conservative, and `npm run eval:finder` checks that the brief never leads for a situation a skill answers and always leads for a set that none does
 - **Every skill starts with your situation:** the skill sheet opens on a "Your situation" box, then the fill-in details, then the live prompt; what the skill does, when to use it, its outputs, example and sources follow for anyone still deciding. Whatever is written there goes into the prompt above the INPUTS block, under a heading telling the model to take facts from it and ask about anything missing. Open a skill from the finder and what you described is already in the box; open it from the catalogue or a shared link and the box is empty, with "Try the example" to start from the skill's own scenario. It travels with you to related skills and clears in one click, so a visitor goes from describing a problem to a ready-to-run prompt without typing it twice. Searches under three words are treated as searches and not carried. Like fill-in answers it lives in memory for the tab only, and shared links never include it
 - **See what you get:** under the hero, five situations each open a sample answer you can read: the deadline table, the draft letter, the risk rating, laid out as a document with its [CONFIRMED], [INFERRED], [UNKNOWN] and [VERIFY] labels. "Get this for my situation" opens the skill; "Run this example myself" opens it with the scenario already in the prompt, so anyone can get the answer first-hand. The samples (`src/data/sampleAnswers.ts`) were written by an AI model following each skill's own prompt and shortened; no lawyer has reviewed them, and the page says so. The audit checks that each part is an output the skill really has. Alongside sit the four standing rules every prompt carries: never invent law, label every claim, ask instead of assuming, show the sources
@@ -148,7 +149,7 @@ If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env
 
 ## Downloads and Agent Skills
 
-Every skill exports in two formats from its detail view, and in bulk via `npm run packs`.
+Every skill exports in two formats from its detail view. Any catalogue view, and any agent, downloads as one installable pack from the browser, and `npm run packs` writes every skill in the same layout.
 
 ### SKILL.md — Agent Skills-compatible
 
@@ -180,9 +181,12 @@ npm run packs
 # dist-packs/skills/<id>/skill.json
 # dist-packs/index.json        catalogue manifest
 # dist-packs/LEGAL-SAFETY.md   the shared rules, for auditing in one place
+# dist-packs/README.md         what is here and how to install it
 ```
 
-`scripts/build-skill-packs.mjs` calls the same pure transforms in [`src/lib/export.ts`](src/lib/export.ts) that the browser uses — one registry, one set of transforms, no drift. **The project remains provider-neutral: no format targets a specific vendor's runtime.**
+The catalogue's "Download as a skill pack" produces the same layout for whatever is in view, zipped in the browser by [`src/lib/zip.ts`](src/lib/zip.ts). An agent's pack also carries `AGENT.md`, its composed prompt.
+
+`scripts/build-skill-packs.mjs` calls the same pure transforms in [`src/lib/export.ts`](src/lib/export.ts) (`packEntries`) that the browser uses — one registry, one set of transforms, no drift. **The project remains provider-neutral: no format targets a specific vendor's runtime.**
 
 ---
 
@@ -211,7 +215,9 @@ src/
 │   └── disclaimer.ts
 ├── lib/
 │   ├── search.ts           # Keyword and situation search, facet filtering and counts, sorting
-│   ├── export.ts           # SKILL.md / JSON transforms + download
+│   ├── export.ts           # SKILL.md / JSON transforms, pack layout (README, manifest, safety) + download
+│   ├── zip.ts              # Dependency-free ZIP writer (CRC-32, deflate via CompressionStream)
+│   ├── pack.ts             # Download a catalogue view or an agent as a skill pack
 │   ├── fill.ts             # Fill-in fields parsed from a prompt's INPUTS block, and the carried situation
 │   ├── situation.ts        # The visitor's situation per skill or agent, in memory: from the finder, carried along, or typed in
 │   ├── clipboard.ts        # Synchronous copy, shared by the app and the skill pages
@@ -353,7 +359,7 @@ skill has its own URL, so it appears as its own path); which prompts are copied
 (`copy/<skill-id>`); which prompts are opened in an AI tool and which tool
 (`open-<tool>/<skill-id>`, with `-filled` when details were filled in or a situation was written in or carried in, and `finder-open-<tool>/<skill-id>` as well when it was opened from the finder's preview); which agents are copied or opened and in which tool (`agent-copy/<agent-id>`, `agent-open-<tool>/<agent-id>`, with `-filled` when inputs were filled in or a situation carried); how often the Situation Brief is opened when the finder led with it, from its row under the matches, or from the catalogue (`finder-brief/top`, `finder-brief/fallback`, `catalogue-brief`); which skills are shared (`share-link/…`, `share-native/…`);
 which skills are downloaded and in which format
-(`download-skill-md/…`, `download-json/…`); and clicks to the repository and
+(`download-skill-md/…`, `download-json/…`); which skill packs are downloaded and how big (`download-pack/all`, `download-pack/filtered`, `download-pack/<agent-id>`, with the skill count in the title; never the search text); and clicks to the repository and
 cited-source links (`outbound/…`). On the static skill pages and practice area hubs: pageviews by path,
 prompt copies (`page-copy/<skill-id>`), prompts opened in an AI tool
 (`page-run-<tool>/<skill-id>`, as well as the usual `open-<tool>/…`), both with

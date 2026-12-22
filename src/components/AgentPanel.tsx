@@ -28,7 +28,9 @@ import {
   shareSituation,
   subscribeSituations,
 } from '../lib/situation';
-import { trackAgentPromptCopied, trackAgentPromptLaunched } from '../lib/analytics';
+import { trackAgentPromptCopied, trackAgentPromptLaunched, trackPackDownloaded } from '../lib/analytics';
+import { PackButton } from './PackButton';
+import { agentPackExtras } from '../lib/pack';
 import { LaunchMenu } from './LaunchMenu';
 import { PromptFields } from './PromptFields';
 import { SituationCard } from './SituationCard';
@@ -69,6 +71,7 @@ const AGENT_FORM_INTRO =
  */
 export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
   const [checkpoints, setCheckpoints] = useState(true);
+  const packExtras = useMemo(() => agentPackExtras(agent), [agent]);
   const [showPrompt, setShowPrompt] = useState(false);
   const { copy, status } = useCopyToClipboard();
 
@@ -179,10 +182,21 @@ export function AgentPanel({ agent, onOpenSkill }: AgentPanelProps) {
           </h3>
           <p className="agent__desc">{agent.description}</p>
           {/* Its static page: a plain address to share or bookmark, readable without the app. */}
-          <a className="agent__page-link" href={`agents/${agent.id.replace(/^agent-/, '')}/`}>
-            Its own page, to share or bookmark
-            <ArrowRightIcon size={13} />
-          </a>
+          <span className="agent__links">
+            <a className="agent__page-link" href={`agents/${agent.id.replace(/^agent-/, '')}/`}>
+              Its own page, to share or bookmark
+              <ArrowRightIcon size={13} />
+            </a>
+            {/* Its stages as one pack, to install where the agent will run. */}
+            <PackButton
+              ids={agent.steps.map((step) => step.skillId)}
+              title={`${agent.name}, with the ${agent.steps.length} skills it runs`}
+              filename={`legal-skills-${agent.id.replace(/^agent-/, '')}.zip`}
+              label="Download as a pack"
+              extras={packExtras}
+              onDownloaded={(count) => trackPackDownloaded({ agentId: agent.id }, count)}
+            />
+          </span>
         </div>
       </header>
 

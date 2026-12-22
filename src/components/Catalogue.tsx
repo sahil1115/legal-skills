@@ -10,7 +10,9 @@ import { FilterPanel } from './FilterPanel';
 import { JurisdictionFlag } from './Flag';
 import { SkillCard, SkillRow } from './SkillCard';
 import { CatalogueShelves } from './CatalogueShelves';
-import { trackCatalogueBriefOpened, trackShelfSeeAll } from '../lib/analytics';
+import { trackCatalogueBriefOpened, trackPackDownloaded, trackShelfSeeAll } from '../lib/analytics';
+import { catalogPackName } from '../lib/pack';
+import { PackButton } from './PackButton';
 import { getSkill } from '../data/catalog';
 import { BRIEF_ID } from '../lib/search';
 import { carrySituation, isSituation } from '../lib/situation';
@@ -103,6 +105,8 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
   const shelved = unfiltered && !oneList;
   const areaCount = new Set(results.map(({ skill }) => skill.category)).size;
   const shelfSkills = useMemo(() => results.map(({ skill }) => skill), [results]);
+  const packIds = useMemo(() => results.map(({ skill }) => skill.id), [results]);
+  const packName = useMemo(() => catalogPackName(filters), [filters]);
 
   const seeAll = useCallback(
     (id: CategoryId) => {
@@ -256,17 +260,35 @@ export function Catalogue({ api, onOpen }: CatalogueProps) {
               </>
             )}
           </span>
-          {isFiltered ? (
-            <button type="button" className="link-btn" onClick={clearFilters}>
-              Reset all
-            </button>
-          ) : (
-            unfiltered && (
-              <button type="button" className="link-btn" onClick={() => setOneList(!oneList)}>
-                {oneList ? 'Group by practice area' : 'Show as one list'}
+          <span className="results-bar__actions">
+            {/* Everything in view, in one file to install. Not for closest
+                matches, which are a fallback rather than a selection. */}
+            {!approximate && results.length > 0 && (
+              <PackButton
+                ids={packIds}
+                {...packName}
+                label={
+                  results.length === total
+                    ? `Download all ${total} as a skill pack`
+                    : results.length === 1
+                      ? 'Download as a skill pack'
+                      : `Download these ${results.length} as a skill pack`
+                }
+                onDownloaded={(count) => trackPackDownloaded(isFiltered ? 'filtered' : 'all', count)}
+              />
+            )}
+            {isFiltered ? (
+              <button type="button" className="link-btn" onClick={clearFilters}>
+                Reset all
               </button>
-            )
-          )}
+            ) : (
+              unfiltered && (
+                <button type="button" className="link-btn" onClick={() => setOneList(!oneList)}>
+                  {oneList ? 'Group by practice area' : 'Show as one list'}
+                </button>
+              )
+            )}
+          </span>
         </div>
 
         <ActiveFilters api={api} />

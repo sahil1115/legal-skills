@@ -1,5 +1,5 @@
 import type { Skill } from '../types/skill';
-import { composePrompt } from '../data/safety';
+import { composePrompt, LEGAL_SAFETY_BLOCK } from '../data/safety';
 import { DEFAULT_DISCLAIMER } from '../data/disclaimer';
 import { getJurisdiction } from '../data/jurisdictions';
 import { getCategory } from '../data/categories';
@@ -153,6 +153,150 @@ export function toSkillJson(skill: Skill): string {
   )}\n`;
 }
 
+// --- Skill packs ------------------------------------------------------------
+//
+// A pack is a folder of skills ready to install: one Agent Skills folder per
+// skill, a manifest, the shared safety rules and a README saying how to use
+// it. The same layout comes from `npm run packs` (every skill) and from the
+// catalogue's "Download as skill pack" (whatever the visitor is looking at),
+// so a pack from either is the same shape.
+
+/** Where each skill's files sit inside a pack. */
+export function packSkillDir(skill: Pick<Skill, 'id'>): string {
+  return `skills/${skill.id}`;
+}
+
+/** index.json: the pack's manifest, for programmatic consumers. */
+export function toPackManifest(skills: Skill[], generated: string): string {
+  return `${JSON.stringify(
+    {
+      specVersion: '1.0',
+      generated,
+      license: 'MIT',
+      count: skills.length,
+      skills: skills.map((s) => ({
+        id: s.id,
+        name: s.name,
+        description: s.description,
+        jurisdiction: s.jurisdiction,
+        category: s.category,
+        industries: s.industries ?? [],
+        tags: s.tags,
+        version: s.version,
+        lastReviewed: s.lastReviewed,
+        reviewStatus: s.reviewStatus,
+        sourceCount: s.sources.length,
+        relatedSkills: s.relatedSkills ?? [],
+        path: `${packSkillDir(s)}/SKILL.md`,
+      })),
+    },
+    null,
+    2,
+  )}\n`;
+}
+
+/** LEGAL-SAFETY.md: the rules every skill in the pack carries, in one place. */
+export function toSafetyDoc(): string {
+  return `# Shared legal-safety rules
+
+Every skill package in this directory has these rules composed into its
+instructions. They are reproduced here so the guarantee is auditable in one
+place rather than only inside every skill file.
+
+${LEGAL_SAFETY_BLOCK}
+`;
+}
+
+export interface PackInfo {
+  /** What the pack holds, e.g. "United Kingdom · Employment". */
+  title: string;
+  /** ISO date the pack was made. */
+  generated: string;
+  /** Where the catalogue lives, so the reader can find updates. */
+  siteUrl: string;
+  /**
+   * How the README lists the skills: grouped by practice area (the default),
+   * or numbered in the order given, as an agent's stages run.
+   */
+  order?: 'area' | 'given';
+  /** A paragraph for the README about any extra files, such as AGENT.md. */
+  note?: string;
+}
+
+/**
+ * README.md: what is in the pack and how to use it. Provider-neutral, like
+ * the skills: it describes the Agent Skills layout and the copy-and-paste
+ * route that works anywhere, and leaves tool-specific steps to each tool.
+ */
+export function toPackReadme(skills: Skill[], info: PackInfo): string {
+  const byArea = new Map<string, Skill[]>();
+  for (const s of skills) {
+    const area = getCategory(s.category).name;
+    byArea.set(area, [...(byArea.get(area) ?? []), s]);
+  }
+  const line = (s: Skill) =>
+    `**${s.name}** (${getJurisdiction(s.jurisdiction).name}) — ${s.description} \`${packSkillDir(s)}/\``;
+  const list =
+    info.order === 'given'
+      ? skills.map((s, i) => `${i + 1}. ${line(s)}`).join('\n')
+      : [...byArea]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([area, group]) => `### ${area}\n\n${group.map((s) => `- ${line(s)}`).join('\n')}`)
+          .join('\n\n');
+  const count = `${skills.length} ${skills.length === 1 ? 'skill' : 'skills'}`;
+
+  return `# Legal Skills pack: ${info.title}
+
+${count}, packed on ${info.generated} from ${info.siteUrl}
+
+Each folder in \`skills/\` is one skill in the Agent Skills format: a
+\`SKILL.md\` file whose frontmatter gives the skill's \`name\` and
+\`description\`, followed by its instructions, with the shared legal-safety
+rules already composed in. Each folder also has a \`skill.json\` with the same
+skill as structured data.
+
+## Using the skills
+
+- **In a tool that supports Agent Skills:** copy the folders inside
+  \`skills/\` into the skills folder your tool reads (its documentation says
+  where; many read one per project and one per user). The tool then picks the
+  right skill from its description when your request matches.
+- **In a chat app that accepts uploaded skills:** upload one skill at a time,
+  as a zip of that skill's folder.
+- **In any other AI tool:** open a skill's \`SKILL.md\`, copy everything under
+  "Instructions", paste it into a new chat or a project's custom
+  instructions, and replace the placeholders in angle brackets with your
+  facts.
+
+The skills are unverified drafts unless their \`review_status\` says
+otherwise. They support legal work; they are not legal advice. See
+\`LEGAL-SAFETY.md\` for the rules every skill carries, and \`index.json\` for
+a machine-readable list of what is here.
+${info.note ? `\n${info.note}\n` : ''}
+## What is in this pack
+
+${list}
+`;
+}
+
+/** Every file in a pack, in the layout above, with any extra files after the README. */
+export function packEntries(
+  skills: Skill[],
+  info: PackInfo,
+  extras: { path: string; text: string }[] = [],
+): { path: string; text: string }[] {
+  return [
+    { path: 'README.md', text: toPackReadme(skills, info) },
+    ...extras,
+    { path: 'LEGAL-SAFETY.md', text: toSafetyDoc() },
+    { path: 'index.json', text: toPackManifest(skills, info.generated) },
+    ...skills.flatMap((s) => [
+      { path: `${packSkillDir(s)}/SKILL.md`, text: toSkillMarkdown(s) },
+      { path: `${packSkillDir(s)}/skill.json`, text: toSkillJson(s) },
+    ]),
+  ];
+}
+
 /**
  * Triggers a client-side file download. Uses an object URL and a synthetic
  * click — no network, no backend, nothing leaves the browser.
@@ -160,9 +304,12 @@ export function toSkillJson(skill: Skill): string {
  * Returns whether the download was actually initiated, so callers can report
  * a completed action rather than an attempted one.
  */
-export function downloadFile(filename: string, contents: string, mime: string): boolean {
+export function downloadFile(filename: string, contents: string | Uint8Array, mime: string): boolean {
   try {
-    const blob = new Blob([contents], { type: `${mime};charset=utf-8` });
+    const blob =
+      typeof contents === 'string'
+        ? new Blob([contents], { type: `${mime};charset=utf-8` })
+        : new Blob([contents as BlobPart], { type: mime });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;

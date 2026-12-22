@@ -258,6 +258,16 @@ export function trackSkillDownloaded(skill: SkillSummary, format: DownloadFormat
 }
 
 /**
+ * A skill pack downloaded: the catalogue's whole set, a filtered view of it,
+ * or the skills an agent runs. Records which of those and how many skills,
+ * never the filters' search text. The agent id comes from the static registry.
+ */
+export function trackPackDownloaded(scope: 'all' | 'filtered' | { agentId: string }, count: number): void {
+  const where = typeof scope === 'string' ? scope : scope.agentId;
+  send({ path: `download-pack/${where}`, title: `Download pack: ${where} (${count} skills)`, event: true });
+}
+
+/**
  * Outbound destinations we care about.
  *
  * A closed union rather than a free string: it keeps the recorded values to a
