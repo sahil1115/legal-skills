@@ -35,7 +35,7 @@ export async function downloadSkillPack(
     await loadSkillDetails();
     const skills = ids.map((id) => getFullSkill(id));
     if (skills.length === 0 || skills.some((s) => s === undefined)) return false;
-    const siteUrl = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+    const siteUrl = siteAddress();
     const bytes = await zipBytes(
       packEntries(
         skills as NonNullable<(typeof skills)[number]>[],
@@ -53,6 +53,18 @@ export async function downloadSkillPack(
   } catch {
     return false;
   }
+}
+
+/**
+ * The catalogue's address for a pack's README: the canonical URL the build
+ * wrote into the page (VITE_SITE_URL), or, without one, the folder the app is
+ * served from. The base is relative, so it resolves against the page, not the
+ * origin, or a site under a path would lose it.
+ */
+function siteAddress(): string {
+  const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href;
+  if (canonical && /^https?:/.test(canonical)) return canonical;
+  return new URL(import.meta.env.BASE_URL, window.location.href).href.replace(/[?#].*$/, '');
 }
 
 /**
