@@ -13,6 +13,7 @@ export const agents: Agent[] = [
   {
     id: 'agent-contract-review',
     name: 'Contract Review Agent',
+    category: 'contracts',
     description: 'Triages an inbound agreement, redlines it against your playbook and extracts its obligations in one run.',
     whatItDoes:
       'Takes one inbound agreement through the three stages a legal team usually runs separately. It scores the contract and decides how much review it needs; redlines it against your playbook with replacement text and a covering note; and extracts the obligations the business would be signing up to, marked by whether they hold as drafted or only if the redlines are accepted. By default it pauses after each stage so you can confirm the lane, accept or reject each redline and fix owners before it moves on, and your decisions carry into the next stage. It ends with a single briefing for the reviewer, so the person signing off reads one page instead of three outputs.',
@@ -100,6 +101,7 @@ Open with a three-line summary: lane, number of blockers, recommendation (sign /
   {
     id: 'agent-dispute-strategy',
     name: 'Dispute Strategy Agent',
+    category: 'litigation',
     description: 'Builds the chronology, tests the claim, sets a settlement range and drafts the demand letter for a new dispute.',
     whatItDoes:
       'Takes a new dispute from a pile of documents to a decision and a letter ready to send. It first puts the documents into a sourced chronology and finds the gaps and conflicts. Then it tests each claim and defence against that evidence and compares litigation, arbitration and negotiated outcomes. It values the claims, prices costs and recovery risk, and sets an opening figure, a target and a walk-away point. Finally it drafts a demand letter built on the approved facts and position, with a risk check before anything is sent. By default it pauses after each stage so you can correct the facts, choose the claims to run and approve the numbers before the letter is written.',
@@ -196,6 +198,7 @@ Open with a three-line summary: recommendation, settlement range, next deadline.
   {
     id: 'agent-breach-response',
     name: 'Data Breach Response Agent',
+    category: 'privacy',
     description: 'Fixes the incident timeline, maps every notification deadline and briefs the executive who must decide.',
     whatItDoes:
       'Runs the first legal hours of a personal data breach. It builds a sourced timeline from alerts, logs and messages, and pins down the moment the organisation became aware, because every notification clock starts there. It then maps each regime that applies, by country and by the organisation’s role, and orders the notifications by the earliest deadline, with the actions due in the next 24 hours first. Finally it turns that plan into a short, plain briefing for the executive who has to make the calls, without losing a caveat that matters. It ends with a one-page decision sheet: the next deadline, who notifies whom, and the facts still open.',
@@ -281,6 +284,7 @@ Open with a three-line summary: awareness time, the next deadline, the number of
   {
     id: 'agent-acquisition-review',
     name: 'Acquisition Review Agent',
+    category: 'corporate',
     description: 'Takes a buyer from data room red flags to purchase agreement protections and a closing checklist.',
     whatItDoes:
       'Runs the buyer’s legal review of an acquisition from diligence to closing. It reviews the data room and ranks the red flags, the consents needed and the proposed fix for each. It then checks whether the purchase agreement and disclosure letter actually protect the buyer against those red flags, through warranties, specific indemnities, limitations or insurance, and drafts the changes where they do not. Finally it turns the agreed conditions, consents and deliverables into an owned closing checklist with a critical path measured against the long-stop date. It ends with a briefing for the deal committee.',
@@ -366,6 +370,7 @@ Open with a three-line summary: recommendation, number of uncovered red flags, e
   {
     id: 'agent-regulatory-change',
     name: 'Regulatory Change Agent',
+    category: 'regulatory',
     description: 'Ranks new regulatory developments, maps the top one into obligations and drafts the policy that meets them.',
     whatItDoes:
       'Turns a batch of regulatory news into a change the business can adopt. It first ranks the developments by their impact on your business profile and assigns owners, separating what needs action from what to watch. It then takes the development that most needs action and breaks its text into an obligations register: who must do what, by when and with what proof, with a gap view against your existing controls. Finally it drafts or updates the internal policy that implements those obligations, with owners, controls and a map back to each source requirement. It ends with a briefing for compliance leadership.',
@@ -452,6 +457,7 @@ Open with a three-line summary: the development taken forward, the number of gap
   {
     id: 'agent-research-memo',
     name: 'Research Memo Agent',
+    category: 'research',
     description: 'Researches a legal question, checks every authority relied on, and writes the memo with the gaps shown.',
     whatItDoes:
       'Takes a legal question to a memorandum a supervisor can rely on as far as it goes. It first frames the question and reasons to an answer, giving a confidence level for each point. It then pulls out every authority the analysis relies on and builds a worksheet for checking each one against the primary source, ranking the load-bearing ones first. Only then does it write the memo, carrying a [VERIFY] flag on any authority that has not been confirmed, and setting out counter-arguments and research gaps. It ends with a cover note saying what was checked and what remains open.',
@@ -535,6 +541,7 @@ Open with one line: whether the memo is ready to send, ready after the listed ch
   {
     id: 'agent-workplace-investigation',
     name: 'Workplace Investigation Agent',
+    category: 'employment',
     description: 'Builds the chronology of a workplace complaint, plans a fair investigation and briefs the person who must act on it.',
     whatItDoes:
       'Takes a complaint about harassment, bullying, discrimination or other misconduct from the first email to an investigation that can start fairly. It first builds a sourced chronology from the complaint and the documents, with the people involved, the key events and the gaps the evidence leaves. It then checks whether anything needs escalating before an internal process can go ahead, and sets the terms of reference, the plan, the interview outlines and the fairness checks. Finally it writes a plain-language note for the HR lead or manager who has to act this week. It ends with a start brief: what is alleged in neutral terms, the escalation decision, the scope and the first steps.',
@@ -619,6 +626,7 @@ Open with one line: whether the investigation can start now, can start once an e
   {
     id: 'agent-executor',
     name: 'Executor Agent',
+    category: 'estates',
     description: 'Gives a new executor a 90-day plan, works out the digital estate, and drafts a clear update for the family.',
     whatItDoes:
       'Helps someone who has just become an executor or administrator, in any country, get through the first three months. It first sets out who is likely to be in charge, whether the executor can act yet, a dated 90-day plan, what not to do yet, where to find assets and debts, and the first letters to send. It then inventories the online accounts, devices and any crypto, works out lawful access and the safe handling of keys, and writes instructions for each. Finally it drafts a plain-language update for the beneficiaries and family that explains what happens next without promising what it cannot. It ends with a single action plan for the executor.',
@@ -702,6 +710,7 @@ Open with two lines: who is likely to be in charge of the estate, and whether th
   {
     id: 'agent-irs-dispute',
     name: 'IRS Dispute Agent',
+    category: 'tax',
     description: 'Identifies an IRS notice and every deadline, sets the dispute strategy, and drafts the Appeals protest when there is one to file.',
     whatItDoes:
       'Takes a US taxpayer from an IRS letter to a decision. It first identifies exactly what the notice is, calculates every response deadline from the date printed on it, maps the rights it carries, and sets the right first move. It then builds a dispute strategy: the procedural route, each issue valued on the evidence, the options compared, and the reserve and disclosure points for a business. Where the notice is an examination report or 30-day letter and the strategy favours Appeals, it drafts the formal protest issue by issue, with a hazards assessment and a plan for the conference. It ends with a decision brief that leads with the deadline that matters most.',
@@ -787,6 +796,7 @@ Open with the earliest deadline, whether it can be extended, and the consequence
   {
     id: 'agent-transfer-pricing',
     name: 'Transfer Pricing Dispute Agent',
+    category: 'tax',
     description: 'Defends a transfer pricing audit, plans treaty relief from double tax, and sets the dispute strategy for the tax director.',
     whatItDoes:
       'Takes a group from a transfer pricing challenge to a decision on how to fight it and how to avoid paying tax twice. It first tests the authority’s case: how each transaction should be delineated from the contracts and the conduct, who controls the risks, and whether the method, comparables and documentation hold up. It then maps the routes to relief from double taxation, including the mutual agreement procedure, any arbitration and an advance pricing agreement for later years, with every deadline and how each interacts with domestic appeals. Finally it values the issues and compares the options in a strategy memo. It ends with a briefing for the tax director.',
@@ -872,6 +882,7 @@ Open with a three-line summary: the exposure, the recommended route, and the fir
   {
     id: 'agent-ai-act',
     name: 'AI Act Compliance Agent',
+    category: 'regulatory',
     description: 'Classifies an AI system under the EU AI Act, builds the technical file if it is high-risk, and sets up the governance to run it.',
     whatItDoes:
       'Takes an AI system from "does the AI Act apply to this?" to a compliance plan. It first decides whether the system is in scope, what role the organisation plays, which risk tier applies and the obligations that follow, including any for general-purpose models. If the system is high-risk and the organisation is its provider, it then maps the Annex IV technical documentation, the evidence for each part and the gaps to close before the application date. Finally it builds the governance around it: an AI use policy, an inventory, a risk triage process and owners, mapped to the AI Act and any other frameworks chosen. It ends with a briefing for the product and compliance leads.',
@@ -956,6 +967,7 @@ Open with a three-line summary: the risk tier, the date to plan to, and the numb
   {
     id: 'agent-global-standard',
     name: 'Global Standard Agent',
+    category: 'compliance',
     description: 'Compares one obligation across several countries, resolves the conflicts into one standard, and writes the policy that applies it.',
     whatItDoes:
       'Turns "every country does this differently" into one way of working. It first compares a single obligation across the regimes that apply, such as breach notification, access requests or record retention, finding the strictest rule on each point and the gaps a single process would leave. It then resolves the requirements into one operating standard: where the strictest rule can simply be adopted, where the rules truly conflict and a decision is needed, and where a local carve-out is unavoidable. Finally it drafts the internal policy that implements the standard, with owners, controls and a map back to each country’s requirement. It ends with a decision record for the people who must approve it.',
@@ -1039,6 +1051,7 @@ Open with one line: whether one standard works everywhere, or works with the car
   {
     id: 'agent-health-claim-appeal',
     name: 'Health Claim Appeal Agent',
+    category: 'health',
     description: 'Takes a denied or cut medical claim from the insurer’s letter to a ready-to-send appeal, with the evidence and deadlines.',
     whatItDoes:
       'Takes a health insurance refusal from "what does this letter mean?" to an appeal ready to send. It first decodes the letter in plain words: the deadline, the reason, whether it is a paperwork fix or a real disagreement, and the rights that usually apply where the cover was bought. If the refusal turns on medical judgement, it then plans the evidence: the insurer’s criteria one by one, a request to the doctor for a letter of medical necessity, and the records to gather. Finally it writes the appeal letter answering each reason, with the enclosures, a delay chaser and a contact log. It ends with an appeal package and the next step if the insurer says no.',

@@ -28,6 +28,22 @@ const TABS: { id: TabId; label: string; count: number | null }[] = [
   { id: 'connectors', label: 'Connectors', count: null },
 ];
 
+/** The section's heading says what the open tab is for. */
+const TAB_HEADS: Record<TabId, { title: string; lede: string }> = {
+  skills: {
+    title: 'Skills for every legal need',
+    lede: 'Filter by jurisdiction, practice area, task type and industry, or search everything — names, tags and the prompts themselves.',
+  },
+  agents: {
+    title: 'Run a whole matter',
+    lede: 'Give the agent your facts once, then copy one prompt into the AI tool you already use. It works through every stage and ends with a document to act on.',
+  },
+  connectors: {
+    title: 'Connect your documents',
+    lede: 'Not built yet: a way for skills to read from where your documents already live.',
+  },
+};
+
 interface AppProps {
   /** Anything typed into the pre-rendered finder before the app loaded. */
   prefill?: FinderPrefill;
@@ -184,12 +200,9 @@ export default function App({ prefill }: AppProps) {
             <div className="catalogue__head">
               <div>
                 <h2 className="catalogue__title" id="catalogue-title">
-                  Skills for every legal need
+                  {TAB_HEADS[tab].title}
                 </h2>
-                <p className="catalogue__lede">
-                  Filter by jurisdiction, practice area, task type and industry, or search
-                  everything — names, tags and the prompts themselves.
-                </p>
+                <p className="catalogue__lede">{TAB_HEADS[tab].lede}</p>
               </div>
 
               <div className="segmented" role="tablist" aria-label="Library sections">

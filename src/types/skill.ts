@@ -263,6 +263,8 @@ export interface Agent {
   /** Stable, URL-safe identifier. Convention: `agent-<slug>`. */
   id: string;
   name: string;
+  /** The practice area its deliverable belongs to, shown beside it on the home page. */
+  category: CategoryId;
   description: string;
   whatItDoes: string;
   whenToUse: string;

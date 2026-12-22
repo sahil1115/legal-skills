@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import type { SkillInput } from '../types/skill';
 import { isFilled, type FieldValues, type PromptField } from '../lib/fill';
 
@@ -11,6 +11,8 @@ interface PromptFieldsProps {
   onClear: () => void;
   /** Overrides the opening line, e.g. for an agent's once-only inputs. */
   intro?: string;
+  /** Holds the optional fields behind one button, so the form opens short. */
+  collapseOptional?: boolean;
 }
 
 const DEFAULT_INTRO =
@@ -30,8 +32,25 @@ export function PromptFields({
   onChange,
   onClear,
   intro = DEFAULT_INTRO,
+  collapseOptional = false,
 }: PromptFieldsProps) {
   const id = useId();
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  // Never hides an answer: with an optional field already filled, all show.
+  const [expanded, setExpanded] = useState(
+    () => !collapseOptional || fields.some((f) => f.optional && isFilled(values[f.key])),
+  );
+  const optional = fields.filter((f) => f.optional);
+  const collapsed = !expanded && optional.length > 0 && optional.length < fields.length;
+  const shown = collapsed ? fields.filter((f) => !f.optional) : fields;
+
+  // The button that was pressed goes away, so focus moves to what it revealed.
+  const expand = () => {
+    setExpanded(true);
+    requestAnimationFrame(() =>
+      fieldsRef.current?.querySelector<HTMLTextAreaElement>('[data-optional] textarea')?.focus(),
+    );
+  };
   const filled = fields.filter((f) => isFilled(values[f.key])).length;
 
   const describe = (name: string) =>
@@ -59,12 +78,17 @@ export function PromptFields({
         </div>
       </div>
 
-      <div className="fill__fields">
-        {fields.map((field, i) => {
-          const fieldId = `${id}-${i}`;
+      <div className="fill__fields" ref={fieldsRef}>
+        {shown.map((field) => {
+          const fieldId = `${id}-${field.line}`;
           const help = describe(field.name);
           return (
-            <div className="fill__field" key={field.key}>
+            <div
+              className="fill__field"
+              key={field.key}
+              data-field={field.key}
+              data-optional={field.optional || undefined}
+            >
               <label className="fill__label" htmlFor={fieldId}>
                 {field.name}
                 {field.optional && <span className="deflist__optional">optional</span>}
@@ -85,6 +109,14 @@ export function PromptFields({
             </div>
           );
         })}
+        {collapsed && (
+          <button type="button" className="fill__more" onClick={expand}>
+            <span className="fill__more-label">
+              Add {optional.length} optional {optional.length === 1 ? 'detail' : 'details'}
+            </span>
+            <span className="fill__more-names">{optional.map((f) => f.name).join(' · ')}</span>
+          </button>
+        )}
       </div>
 
       <p className="fill__privacy">
