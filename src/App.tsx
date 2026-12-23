@@ -15,6 +15,7 @@ import { agents, agentsById } from './data/agents';
 import { AGENT_ITEMS, CONNECTOR_ITEMS } from './data/roadmap';
 import { AgentIcon, ConnectorIcon, SkillIcon } from './components/Icons';
 import { REPO_URL } from './config';
+import { ZIGPON_LINK } from './zigpon';
 import {
   analyticsEnabled,
   initAnalytics,
@@ -286,8 +287,10 @@ export default function App({ prefill }: AppProps) {
             <strong>Legal Skills is not a law firm and does not give legal advice.</strong> Every
             skill here produces AI-assisted research and drafting support that must be reviewed by a
             qualified lawyer in the relevant jurisdiction before you rely on it. The app is entirely
-            client-side: no accounts, no cookies, no API keys, and nothing you type is sent
-            anywhere.
+            client-side: no accounts, {!ZIGPON_LINK && 'no cookies, '}no API keys, and nothing you type
+            is sent anywhere.
+            {ZIGPON_LINK &&
+              ' Cloudflare, which delivers this site, sets a security cookie and counts visits.'}
             {analyticsEnabled() &&
               ' Visits and clicks are counted anonymously, to see which skills get used.'}
           </p>

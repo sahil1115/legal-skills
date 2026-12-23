@@ -1338,11 +1338,14 @@ await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
 // The home page's head comes from index.html, not head().
 const homeCanonical = `<link rel="canonical" href="${siteUrl}" />`;
 if (!html.includes(homeCanonical)) throw new Error('dist/index.html has no canonical link to its own address.');
-await writeFile(
-  join(DIST, 'index.html'),
-  html.replace(homeCanonical, `<link rel="canonical" href="${canonical(siteUrl)}" />`),
-  'utf8',
-);
+let homePage = html.replace(homeCanonical, `<link rel="canonical" href="${canonical(siteUrl)}" />`);
+if (onZigpon) {
+  // Cloudflare sets a security cookie on every zigpon.com page.
+  const claim = 'No sign-up, no cookies, and';
+  if (!html.includes(claim)) throw new Error(`index.html no longer says "${claim}".`);
+  homePage = homePage.replace(claim, 'No sign-up, and');
+}
+await writeFile(join(DIST, 'index.html'), homePage, 'utf8');
 
 console.log(
   `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages and their ${areas.length + 1} skill packs, ${agents.length} agent pages, ${rendered.size} preview cards, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,
