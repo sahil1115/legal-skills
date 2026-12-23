@@ -147,6 +147,8 @@ The per-page preview images are drawn during `npm run build` by a headless Chrom
 
 If you fork and deploy elsewhere, set `VITE_SITE_URL` (see [`.env.example`](.env.example)) so link previews, skill pages and the sitemap point at your site.
 
+A second copy runs at [zigpon.com/legal-skills](https://zigpon.com/legal-skills/), built with `VITE_SITE_URL=https://zigpon.com/legal-skills/` and no analytics. Search engines are asked to list the US and car insurance skills there and everything else here, so neither copy competes with the other (`zigponPages` in `scripts/build-share-pages.mjs`).
+
 ---
 
 ## Downloads and Agent Skills

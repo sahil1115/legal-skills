@@ -19,6 +19,7 @@
  *                                  (scripts/page-cards.mjs; og.png without a browser)
  *   dist/404.html                  served by GitHub Pages for any missing address
  *   dist/sitemap.xml               the home page, the index, the hubs and every skill page
+ *                                  (less those zigpon.com lists: see zigponPages)
  *
  * Why: the app routes skills by URL hash, which neither search engines nor
  * link-preview crawlers see. These pages are plain HTML at real paths, so a
@@ -75,6 +76,7 @@ const { JurisdictionFlag } = await server.ssrLoadModule('/src/components/Flag.ts
 const { CategoryIcon } = await server.ssrLoadModule('/src/components/Icons.tsx');
 const { packEntries } = await server.ssrLoadModule('/src/lib/export.ts');
 const { zipBytes } = await server.ssrLoadModule('/src/lib/zip.ts');
+const { ZIGPON_URL, ZIGPON_LINK } = await server.ssrLoadModule('/src/zigpon.ts');
 await server.close();
 
 const REPO_URL = process.env.VITE_REPO_URL?.trim() || 'https://github.com/sahil1115/legal-skills';
@@ -224,6 +226,30 @@ const areaPath = (root, categoryId) => `${root}areas/${areaById.get(categoryId).
 const agentSlug = (agent) => agent.id.replace(/^agent-/, '');
 /** An agent's page, from a page at `root`. */
 const agentPath = (root, agent) => `${root}agents/${agentSlug(agent)}/`;
+
+/*
+ * The pages search engines should list at zigpon.com instead of here: the US and
+ * car insurance skills, and the pages that lead to them. Zigpon's copy marks every
+ * other page noindex; the GitHub Pages copy names Zigpon's as the canonical address
+ * of these. Each sitemap lists only its own. Copies elsewhere are not affected.
+ */
+const zigponPages = new Set([
+  '',
+  's/',
+  areaPath('', 'motor'),
+  ...skills.filter((s) => s.jurisdiction === 'us' || s.category === 'motor').map((s) => `s/${s.id}/`),
+]);
+const onZigpon = siteUrl === ZIGPON_URL;
+const onGitHubPages = siteUrl === 'https://sahil1115.github.io/legal-skills/';
+/** Whether this copy is the one to list the page, given its full address. */
+function listedHere(url) {
+  const shared = zigponPages.has(url.slice(siteUrl.length));
+  if (onZigpon) return shared;
+  return !(onGitHubPages && shared);
+}
+const robots = (url) => (onZigpon && !listedHere(url) ? 'noindex, follow' : 'index, follow');
+const canonical = (url) => (onZigpon || listedHere(url) ? url : ZIGPON_URL + url.slice(siteUrl.length));
+
 /** The practice areas an agent works in: those with a stage in them. */
 const agentAreas = (agent) => areas.filter((a) => a.agents.includes(agent));
 /** The agents that run each skill, for the skill's own page. */
@@ -353,8 +379,8 @@ function head({ title, description, url, root, ogTitle, jsonLd, card, styles = [
     <meta name="theme-color" content="#14130f" media="(prefers-color-scheme: dark)" />
     <title>${escape(title)}</title>
     <meta name="description" content="${escape(description)}" />
-    <meta name="robots" content="index, follow" />
-    <link rel="canonical" href="${escape(url)}" />
+    <meta name="robots" content="${robots(url)}" />
+    <link rel="canonical" href="${escape(canonical(url))}" />
     <link rel="icon" type="image/svg+xml" href="${root}favicon.svg" />
     <link rel="apple-touch-icon" href="${root}apple-touch-icon.png" />
     ${[CSS_FILE, ...styles].map((file) => `<link rel="stylesheet" href="${root}s/${file}" />`).join('\n    ')}
@@ -375,10 +401,14 @@ function head({ title, description, url, root, ogTitle, jsonLd, card, styles = [
 
 /** `here` is the section the page is the front of, e.g. 's'. */
 function topbar(root, here) {
+  const home = `<a class="brand" href="${root}"><span class="brand__mark">${MARK}</span>Legal Skills</a>`;
+  const brand = ZIGPON_LINK
+    ? `<div class="brand-by">${home}<a class="brand-by__link" href="${escape(ZIGPON_LINK)}">by Zigpon</a></div>`
+    : home;
   return `
     <header class="top">
       <div class="wrap top__in">
-        <a class="brand" href="${root}"><span class="brand__mark">${MARK}</span>Legal Skills</a>
+        ${brand}
         <nav aria-label="Site">
           <a href="${root}areas/"${here === 'areas' ? ' aria-current="true"' : ''}>Practice areas</a>
           <a href="${root}agents/">Agents</a>
@@ -1125,7 +1155,7 @@ function sitemap() {
     ...agents.map((a) => [agentPath(siteUrl, a), a.lastReviewed]),
     ...areas.map((a) => [areaPath(siteUrl, a.c.id), a.list.map((s) => s.lastReviewed).sort().at(-1)]),
     ...skills.map((s) => [`${siteUrl}s/${s.id}/`, s.lastReviewed]),
-  ];
+  ].filter(([url]) => listedHere(url));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([loc, lastmod]) => `  <url><loc>${escape(loc)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}
@@ -1305,6 +1335,14 @@ for (const agent of agents) {
 }
 await writeFile(join(DIST, '404.html'), notFoundPage(), 'utf8');
 await writeFile(join(DIST, 'sitemap.xml'), sitemap(), 'utf8');
+// The home page's head comes from index.html, not head().
+const homeCanonical = `<link rel="canonical" href="${siteUrl}" />`;
+if (!html.includes(homeCanonical)) throw new Error('dist/index.html has no canonical link to its own address.');
+await writeFile(
+  join(DIST, 'index.html'),
+  html.replace(homeCanonical, `<link rel="canonical" href="${canonical(siteUrl)}" />`),
+  'utf8',
+);
 
 console.log(
   `Wrote ${skills.length} skill pages, the skill index, ${areas.length} practice area pages and their ${areas.length + 1} skill packs, ${agents.length} agent pages, ${rendered.size} preview cards, 404.html and sitemap.xml (${siteUrl}s/<id>/)${GC_ENDPOINT ? ', with analytics' : ''}`,

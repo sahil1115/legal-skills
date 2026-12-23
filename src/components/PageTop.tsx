@@ -4,6 +4,7 @@ import { jurisdictions } from '../data/jurisdictions';
 import { categories } from '../data/categories';
 import { REPO_URL } from '../config';
 import { trackOutboundLink } from '../lib/analytics';
+import { ZIGPON_LINK } from '../zigpon';
 import { HeroFinder } from './HeroFinder';
 import { ArrowDownIcon, GithubIcon, MoonIcon, ScaleIcon, SunIcon } from './Icons';
 
@@ -29,7 +30,16 @@ export function Topbar({ theme, onToggleTheme }: TopbarProps) {
           <span className="brand__mark">
             <ScaleIcon size={17} />
           </span>
-          Legal Skills
+          {ZIGPON_LINK ? (
+            <span className="brand__names">
+              Legal Skills
+              <a className="brand__by" href={ZIGPON_LINK}>
+                by Zigpon
+              </a>
+            </span>
+          ) : (
+            'Legal Skills'
+          )}
         </div>
         <div className="topbar__actions">
           {/* The static skill index. Pre-rendered with the page top, so even a

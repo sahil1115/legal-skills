@@ -214,6 +214,27 @@ svg {
   place-items: center;
 }
 
+/* Only on zigpon.com's copy (src/zigpon.ts). */
+.brand__names {
+  display: flex;
+  flex-direction: column;
+  line-height: 16px;
+}
+
+.brand__by {
+  margin: 0 -6px -8px;
+  padding: 0 6px 8px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 540;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+
+.brand__by:hover {
+  text-decoration: underline;
+}
+
 .topbar__actions {
   display: flex;
   align-items: center;

@@ -16,6 +16,7 @@ import { AGENT_ITEMS, CONNECTOR_ITEMS } from './data/roadmap';
 import { AgentIcon, ConnectorIcon, SkillIcon } from './components/Icons';
 import { REPO_URL } from './config';
 import {
+  analyticsEnabled,
   initAnalytics,
   trackOutboundLink,
   trackPageView,
@@ -286,7 +287,9 @@ export default function App({ prefill }: AppProps) {
             skill here produces AI-assisted research and drafting support that must be reviewed by a
             qualified lawyer in the relevant jurisdiction before you rely on it. The app is entirely
             client-side: no accounts, no cookies, no API keys, and nothing you type is sent
-            anywhere. Visits and clicks are counted anonymously, to see which skills get used.
+            anywhere.
+            {analyticsEnabled() &&
+              ' Visits and clicks are counted anonymously, to see which skills get used.'}
           </p>
           <nav className="footer__links">
             {/* The static index, which links every skill page; also in the top bar. */}
